@@ -31,7 +31,7 @@ public class ChatClientJudgeService(IChatClient chatClient) : IJudgeService
 
         try
         {
-            var result = JsonSerializer.Deserialize<JudgeResultJson>(content,
+            var result = JsonSerializer.Deserialize<JudgeResultJson>(ExtractJson(content),
                 new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
             return new(result?.IsPassing ?? false, result?.Rationale ?? "No rationale provided",
                 result?.Confidence ?? 0);
@@ -40,6 +40,31 @@ public class ChatClientJudgeService(IChatClient chatClient) : IJudgeService
         {
             return new(false, $"Failed to parse judge JSON: {ex.Message}. Raw content: {content}", 0);
         }
+    }
+
+    /// <summary>
+    ///     Drops a <c>```json … ```</c> or <c>``` … ```</c> fence, then keeps the outermost <c>{…}</c>
+    ///     (the extraction <c>ChatClientTextGenerator</c> uses). A reply with no object is returned
+    ///     unchanged, so it parses or fails exactly as before. Providers that ignore
+    ///     <see cref="ChatOptions.ResponseFormat" /> (the Anthropic adapter does) often wrap the JSON.
+    /// </summary>
+    private static string ExtractJson(string reply)
+    {
+        var text = reply.Trim();
+        var fenceStart = text.IndexOf("```", StringComparison.Ordinal);
+        if (fenceStart >= 0)
+        {
+            var bodyStart = text.IndexOf('\n', fenceStart);
+            var fenceEnd = bodyStart < 0 ? -1 : text.IndexOf("```", bodyStart, StringComparison.Ordinal);
+            if (fenceEnd > bodyStart)
+            {
+                text = text[(bodyStart + 1)..fenceEnd];
+            }
+        }
+
+        var start = text.IndexOf('{');
+        var end = text.LastIndexOf('}');
+        return start >= 0 && end > start ? text[start..(end + 1)] : text;
     }
 
     private record JudgeResultJson(bool IsPassing, string Rationale, double Confidence);

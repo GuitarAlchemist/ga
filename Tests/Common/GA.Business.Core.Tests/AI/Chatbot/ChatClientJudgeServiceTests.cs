@@ -41,6 +41,19 @@ public class ChatClientJudgeServiceTests
         Assert.That(result, Is.EqualTo(new JudgeResult(true, "Names the root, third and fifth.", 0.85)));
     }
 
+    [TestCase("```json\n{\"isPassing\": true, \"rationale\": \"fenced\", \"confidence\": 0.75}\n```")]
+    [TestCase("Here is my verdict:\n```\n{\"isPassing\": true, \"rationale\": \"fenced\", \"confidence\": 0.75}\n```\nHope that helps.")]
+    [TestCase("Verdict: {\"isPassing\": true, \"rationale\": \"fenced\", \"confidence\": 0.75} (end)")]
+    public async Task EvaluateAsync_ParsesAVerdictWrappedInAFenceOrProse(string reply)
+    {
+        // Claude ignores ChatOptions.ResponseFormat, so the reply may arrive fenced.
+        var judge = new ChatClientJudgeService(new RecordingChatClient(reply));
+
+        var result = await judge.EvaluateAsync("text", "prompt", "rubric");
+
+        Assert.That(result, Is.EqualTo(new JudgeResult(true, "fenced", 0.75)));
+    }
+
     [Test]
     public async Task EvaluateAsync_ReportsAReplyThatIsNotJsonAsAFailure()
     {
