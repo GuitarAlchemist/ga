@@ -182,7 +182,10 @@ jobs:
         run: |
           set -uo pipefail
           for set in conversations conversations2; do
-            "$RUNNER_TEMP/eval-bin/convo" "$GAAPI_URL" "Tools/chatbot-eval/cases/$set.yaml" "$EVAL_DIR/$set.json" | tee "$EVAL_DIR/$set.log"
+            # -stream: the SSE endpoint the chat page, SignalR and AG-UI use; the JSON
+            # endpoint can answer differently (a streamed turn used to skip the voicing
+            # agent's search and decline).
+            "$RUNNER_TEMP/eval-bin/convo" -stream "$GAAPI_URL" "Tools/chatbot-eval/cases/$set.yaml" "$EVAL_DIR/$set.json" | tee "$EVAL_DIR/$set.log"
             code=${PIPESTATUS[0]}
             # 1 = some cases failed (that is data); anything else is a broken run.
             if [ "$code" -ne 0 ] && [ "$code" -ne 1 ]; then echo "::error::convo exited $code on $set"; exit "$code"; fi
