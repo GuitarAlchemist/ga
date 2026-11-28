@@ -193,18 +193,9 @@ public static class AiServiceExtensions
             // Register voicing-specific search services (from VoicingSearchServiceExtensions)
             services.AddVoicingSearchServices(configuration);
 
-            // Register batch embedding service (used by VoicingIndexInitializationService)
-            // BaseAddress is already configured by the "Ollama" named HttpClient registration above.
-            services.AddTransient<GA.Data.SemanticKernel.Embeddings.IBatchEmbeddingService, GA.Data.SemanticKernel.Embeddings.BatchOllamaEmbeddingService>(sp =>
-            {
-                var factory = sp.GetRequiredService<IHttpClientFactory>();
-                var client = factory.CreateClient("Ollama");
-                return new GA.Data.SemanticKernel.Embeddings.BatchOllamaEmbeddingService(
-                    client,
-                    configuration["Ollama:EmbeddingModel"] ?? "nomic-embed-text",
-                    10,
-                    sp.GetService<ILogger<GA.Data.SemanticKernel.Embeddings.BatchOllamaEmbeddingService>>());
-            });
+            // Batch embedding service (used by VoicingIndexInitializationService): the
+            // AI:EmbeddingProvider generator, the one SemanticKnowledgeSource embeds queries with.
+            services.AddTransient<GA.Data.SemanticKernel.Embeddings.IBatchEmbeddingService, EmbeddingGeneratorBatchService>();
         }
         /// <summary>
         ///     Add chatbot services (orchestrator, knowledge source, embedding)
@@ -221,11 +212,8 @@ public static class AiServiceExtensions
             services.Configure<KokoroTtsOptions>(
                 configuration.GetSection(KokoroTtsOptions.SectionName));
 
-            // Register Ollama embedding service (used by knowledge source)
-            services.AddSingleton<OllamaEmbeddingService>();
-
             // OPTIC-K bridge: NL → structured intent → 112-dim compact vector.
-            // Lives alongside the Ollama service so either path can be wired without disturbing
+            // Lives alongside the text-embedding path so either can be wired without disturbing
             // the other. SemanticKnowledgeSource picks the OPTK path when both are available.
             //
             // Extractor is two-tiered: deterministic typed parser first (~1 ms, $0, handles
@@ -247,7 +235,8 @@ public static class AiServiceExtensions
             // Register shared agentic orchestration stack (ProductionOrchestrator → SemanticRouter → agents)
             services.AddChatbotOrchestration();
 
-            // GaApi narrator: OllamaGroundedNarrator (reads Ollama:Endpoint from config)
+            // GaApi narrator: despite its name, OllamaGroundedNarrator generates through
+            // ITextGenerator (the chat client unless AI:Generate:Provider=ollama).
             services.AddScoped<IGroundedNarrator, OllamaGroundedNarrator>();
 
             // Algedonic signal service (evaluates belief transitions → pain/pleasure signals)

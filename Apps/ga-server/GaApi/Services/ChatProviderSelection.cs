@@ -33,6 +33,9 @@ public sealed record ChatProviderSelection(
 
     public bool IsDocker => string.Equals(Provider, "docker", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>True when GaApi runs on Ollama, the only case where its services may call Ollama.</summary>
+    public bool IsOllama => string.Equals(Provider, "ollama", StringComparison.OrdinalIgnoreCase);
+
     public static ChatProviderSelection FromConfiguration(IConfiguration configuration)
     {
         var provider = configuration["AI:ChatProvider"] ?? "ollama";
