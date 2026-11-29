@@ -76,10 +76,10 @@
     }
   ],
   "meta": {
-    "commitSha": "2f7da4cca42c4b9fd3cc673bd4e4a8f767e4fd9b",
-    "generatedAt": "2026-11-28T14:43:12.127360+00:00",
+    "commitSha": "b9f35fb647c854fc7a9f4510da8e2a96466e34cd",
+    "generatedAt": "2026-11-29T02:49:58.717187+00:00",
     "repoCount": 5,
-    "totalPRs": 40
+    "totalPRs": 51
   },
   "repos": [
     {
@@ -113,8 +113,140 @@
         "verdict": "warn"
       },
       "name": "ga",
-      "prCount": 22,
+      "prCount": 33,
       "prs": [
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-11-29T02:12:18Z",
+          "failingChecks": 1,
+          "headRef": "chore/mutation-testing",
+          "isDraft": false,
+          "mergeable": "UNKNOWN",
+          "number": 943,
+          "title": "chore(test): add weekly mutation testing over the chord code",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/943"
+        },
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-11-29T01:42:36Z",
+          "failingChecks": 0,
+          "headRef": "fix/note-list-not-a-chord",
+          "isDraft": false,
+          "mergeable": "UNKNOWN",
+          "number": 942,
+          "title": "fix(voicing): read a list of note names as a tuning, not a chord",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/942"
+        },
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-11-29T01:18:13Z",
+          "failingChecks": 0,
+          "headRef": "fix/optick-voicing-shape",
+          "isDraft": false,
+          "mergeable": "UNKNOWN",
+          "number": 941,
+          "title": "fix(search): honor chord tones, shell and drop-2 on the OPTK path",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/941"
+        },
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-11-29T01:02:49Z",
+          "failingChecks": 0,
+          "headRef": "feat/ground-llm-path",
+          "isDraft": false,
+          "mergeable": "UNKNOWN",
+          "number": 940,
+          "title": "feat(agents): ground LLM agent answers in chord and fret tools",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/940"
+        },
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-11-29T00:14:57Z",
+          "failingChecks": 0,
+          "headRef": "fix/improvisation-key-aware-modes",
+          "isDraft": false,
+          "mergeable": "UNKNOWN",
+          "number": 939,
+          "title": "fix(chat): give each chord of a diatonic progression the mode of its degree",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/939"
+        },
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-11-29T00:04:20Z",
+          "failingChecks": 0,
+          "headRef": "fix/modes-characteristic-intervals",
+          "isDraft": false,
+          "mergeable": "UNKNOWN",
+          "number": 938,
+          "title": "fix(chat): compute a mode's characteristic intervals from its formula",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/938"
+        },
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-11-28T23:55:11Z",
+          "failingChecks": 0,
+          "headRef": "fix/catalog-skill-meta-sections",
+          "isDraft": false,
+          "mergeable": "UNKNOWN",
+          "number": 937,
+          "title": "fix(chat): strip refusal and hand-off sections from catalog skill answers",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/937"
+        },
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-11-28T23:35:20Z",
+          "failingChecks": 1,
+          "headRef": "chore/delete-dead-chat-projects",
+          "isDraft": false,
+          "mergeable": "UNKNOWN",
+          "number": 936,
+          "title": "chore: delete dead GaChatbot console, its tests and DocumentProcessing service",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/936"
+        },
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-11-28T23:27:35Z",
+          "failingChecks": 1,
+          "headRef": "feat/convo-streaming",
+          "isDraft": false,
+          "mergeable": "MERGEABLE",
+          "number": 935,
+          "title": "feat(eval): measure the chatbot through the streaming endpoint",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/935"
+        },
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-11-28T23:27:33Z",
+          "failingChecks": 0,
+          "headRef": "feat/gaapi-no-ollama",
+          "isDraft": false,
+          "mergeable": "MERGEABLE",
+          "number": 934,
+          "title": "feat(gaapi)!: GaApi off Ollama by default (claude + onnx defaults, provider-neutral services)",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/934"
+        },
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-11-28T23:26:22Z",
+          "failingChecks": 0,
+          "headRef": "fix/streamed-voicing-decline",
+          "isDraft": false,
+          "mergeable": "UNKNOWN",
+          "number": 933,
+          "title": "fix(chat): give streamed turns the voicing agent's search and decline",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/933"
+        },
         {
           "ageDays": 1,
           "author": "spareilleux",
@@ -164,7 +296,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/929"
         },
         {
-          "ageDays": 8,
+          "ageDays": 9,
           "author": "spareilleux",
           "createdAt": "2026-11-20T00:44:58Z",
           "failingChecks": 0,
@@ -176,7 +308,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/926"
         },
         {
-          "ageDays": 8,
+          "ageDays": 9,
           "author": "spareilleux",
           "createdAt": "2026-11-20T00:24:16Z",
           "failingChecks": 0,
@@ -224,7 +356,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/921"
         },
         {
-          "ageDays": 9,
+          "ageDays": 10,
           "author": "spareilleux",
           "createdAt": "2026-11-19T00:15:08Z",
           "failingChecks": 2,
@@ -236,7 +368,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/916"
         },
         {
-          "ageDays": 9,
+          "ageDays": 10,
           "author": "spareilleux",
           "createdAt": "2026-11-18T22:50:17Z",
           "failingChecks": 0,
@@ -248,7 +380,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/913"
         },
         {
-          "ageDays": 10,
+          "ageDays": 11,
           "author": "spareilleux",
           "createdAt": "2026-11-17T23:11:44Z",
           "failingChecks": 1,
@@ -260,7 +392,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/909"
         },
         {
-          "ageDays": 12,
+          "ageDays": 13,
           "author": "spareilleux",
           "createdAt": "2026-11-15T15:34:57Z",
           "failingChecks": 0,
@@ -272,7 +404,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/859"
         },
         {
-          "ageDays": 13,
+          "ageDays": 14,
           "author": "spareilleux",
           "createdAt": "2026-11-14T22:37:49Z",
           "failingChecks": 1,
@@ -308,7 +440,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/853"
         },
         {
-          "ageDays": 16,
+          "ageDays": 17,
           "author": "spareilleux",
           "createdAt": "2026-11-12T00:09:00Z",
           "failingChecks": 1,
@@ -320,7 +452,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/851"
         },
         {
-          "ageDays": 37,
+          "ageDays": 38,
           "author": "spareilleux",
           "createdAt": "2026-10-21T16:58:52Z",
           "failingChecks": 0,
@@ -356,7 +488,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/807"
         },
         {
-          "ageDays": 58,
+          "ageDays": 59,
           "author": "spareilleux",
           "createdAt": "2026-09-30T23:34:07Z",
           "failingChecks": 0,
@@ -414,13 +546,13 @@
           "failingChecks": 0,
           "headRef": "feat/ixforge-ladybug",
           "isDraft": true,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 565,
           "title": "feat(ixforge): queries on the Desktop, automatic updates, LadybugDB graph (stacked on #544)",
           "url": "https://github.com/GuitarAlchemist/ix/pull/565"
         },
         {
-          "ageDays": 11,
+          "ageDays": 12,
           "author": "spareilleux",
           "createdAt": "2026-11-17T00:36:49Z",
           "failingChecks": 0,
@@ -432,7 +564,7 @@
           "url": "https://github.com/GuitarAlchemist/ix/pull/563"
         },
         {
-          "ageDays": 12,
+          "ageDays": 13,
           "author": "spareilleux",
           "createdAt": "2026-11-15T15:29:51Z",
           "failingChecks": 3,
@@ -444,7 +576,7 @@
           "url": "https://github.com/GuitarAlchemist/ix/pull/546"
         },
         {
-          "ageDays": 13,
+          "ageDays": 14,
           "author": "app/openai-code-agent",
           "createdAt": "2026-11-15T00:44:38Z",
           "failingChecks": 0,
@@ -456,7 +588,7 @@
           "url": "https://github.com/GuitarAlchemist/ix/pull/543"
         },
         {
-          "ageDays": 13,
+          "ageDays": 14,
           "author": "app/anthropic-code-agent",
           "createdAt": "2026-11-15T00:44:33Z",
           "failingChecks": 0,
@@ -468,7 +600,7 @@
           "url": "https://github.com/GuitarAlchemist/ix/pull/542"
         },
         {
-          "ageDays": 13,
+          "ageDays": 14,
           "author": "spareilleux",
           "createdAt": "2026-11-14T23:55:54Z",
           "failingChecks": 0,
@@ -496,7 +628,7 @@
       "prCount": 5,
       "prs": [
         {
-          "ageDays": 46,
+          "ageDays": 47,
           "author": "spareilleux",
           "createdAt": "2026-10-13T02:09:29Z",
           "failingChecks": 0,
@@ -598,7 +730,7 @@
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/1114"
         },
         {
-          "ageDays": 74,
+          "ageDays": 75,
           "author": "spareilleux",
           "createdAt": "2026-09-14T21:16:08Z",
           "failingChecks": 1,
@@ -622,19 +754,19 @@
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/1084"
         },
         {
-          "ageDays": 105,
+          "ageDays": 106,
           "author": "spareilleux",
           "createdAt": "2026-08-14T18:13:24Z",
           "failingChecks": 1,
           "headRef": "codex/epistemic-research-governance",
           "isDraft": false,
-          "mergeable": "MERGEABLE",
+          "mergeable": "UNKNOWN",
           "number": 994,
           "title": "feat: govern Gaia epistemic research proposals",
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/994"
         },
         {
-          "ageDays": 132,
+          "ageDays": 133,
           "author": "spareilleux",
           "createdAt": "2026-07-18T22:08:16Z",
           "failingChecks": 3,
