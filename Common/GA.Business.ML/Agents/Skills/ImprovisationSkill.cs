@@ -170,18 +170,17 @@ public sealed partial class ImprovisationSkill(
 
         var structured = await extractor.ExtractAsync(message, cancellationToken).ConfigureAwait(false);
 
+        // No chord to work on ("Which scale should I solo with?" after "a 12-bar blues in A"):
+        // decline, so the agent that reads the conversation answers instead of the user
+        // being told to name a chord they already gave.
         if (string.IsNullOrWhiteSpace(structured.ChordSymbol))
         {
             return new AgentResponse
             {
+                Declined = true,
                 AgentId = $"skill.{Name.ToLowerInvariant()}",
-                Result =
-                    "I couldn't find a chord name in your request. Name one chord " +
-                    "(e.g. 'Cmaj7', 'G7', 'Am7b5') and I'll suggest scales to improvise " +
-                    "over it, or a run of chords (e.g. 'Am F C G') and I'll give the " +
-                    "arpeggio and scales for each. Roman-numeral progressions (ii-V-I) " +
-                    "need concrete chord symbols — name the chords in your key.",
-                Confidence = 0.2f,
+                Result = "Name a chord (e.g. 'Cmaj7') or a run of chords (e.g. 'Am F C G').",
+                Confidence = 0.1f,
                 Evidence = [],
                 Assumptions = ["Typed parser produced no ChordSymbol from the query."],
             };

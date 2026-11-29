@@ -400,6 +400,31 @@ public class ImprovisationSkillTests
         });
     }
 
+    // Long sessions (2026-11-29): after "I'm practicing a 12-bar blues in A" and "What are the
+    // three chords?", "Which scale should I solo with?" got "I couldn't find a chord name in
+    // your request" as the answer. With no chord to work on, the skill hands the turn to the
+    // agent that reads the conversation.
+    [TestCase("Which scale should I solo with?")]
+    [TestCase("Which scale can I improvise with over the first four chords?")]
+    public async Task ExecuteAsync_NoChordInTheQuestion_Declines(string question)
+    {
+        ChatHistoryTurn[] history =
+        [
+            new("user", "I'm practicing a 12-bar blues in A."),
+            new("assistant", "The form uses A7, D7 and E7."),
+        ];
+        IOrchestratorSkill skill = new ImprovisationSkill(
+            NullLogger<ImprovisationSkill>.Instance, new GA.Business.ML.Search.TypedMusicalQueryExtractor());
+
+        var response = await skill.ExecuteAsync(question, history);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.Declined, Is.True);
+            Assert.That(response.Result, Does.Not.Contain("couldn't find a chord name"));
+        });
+    }
+
     [Test]
     public void MajorTriadAdvice_NamesNoFixedKey()
     {
