@@ -76,10 +76,10 @@
     }
   ],
   "meta": {
-    "commitSha": "055a0ab3b9d337d84dd3830c8d4ec0e33e23f3cd",
-    "generatedAt": "2026-11-29T02:53:09.713961+00:00",
+    "commitSha": "511c6ce536e55b7d9d3ec673eff42ee7a8e0f18c",
+    "generatedAt": "2026-11-29T03:00:17.836024+00:00",
     "repoCount": 5,
-    "totalPRs": 44
+    "totalPRs": 41
   },
   "repos": [
     {
@@ -113,32 +113,8 @@
         "verdict": "warn"
       },
       "name": "ga",
-      "prCount": 26,
+      "prCount": 23,
       "prs": [
-        {
-          "ageDays": 0,
-          "author": "spareilleux",
-          "createdAt": "2026-11-29T02:12:18Z",
-          "failingChecks": 1,
-          "headRef": "chore/mutation-testing",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 943,
-          "title": "chore(test): add weekly mutation testing over the chord code",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/943"
-        },
-        {
-          "ageDays": 0,
-          "author": "spareilleux",
-          "createdAt": "2026-11-28T23:35:20Z",
-          "failingChecks": 1,
-          "headRef": "chore/delete-dead-chat-projects",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 936,
-          "title": "chore: delete dead GaChatbot console, its tests and DocumentProcessing service",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/936"
-        },
         {
           "ageDays": 0,
           "author": "spareilleux",
@@ -210,18 +186,6 @@
           "number": 929,
           "title": "refactor(orchestration): put single-prompt generation behind ITextGenerator",
           "url": "https://github.com/GuitarAlchemist/ga/pull/929"
-        },
-        {
-          "ageDays": 9,
-          "author": "spareilleux",
-          "createdAt": "2026-11-20T00:44:58Z",
-          "failingChecks": 0,
-          "headRef": "fix/beginner-chords-followup",
-          "isDraft": false,
-          "mergeable": "MERGEABLE",
-          "number": 926,
-          "title": "fix(chat): let the beginner-chords catalogue decline follow-up turns",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/926"
         },
         {
           "ageDays": 9,
