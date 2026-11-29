@@ -227,10 +227,10 @@ public class OptickHardPromptBatteryTests
     [TestCase("How do I finger Fmaj7?")]
     [TestCase("Show me a Dm7 chord")]
     [TestCase("How do I play Bb?")]
-    // The two shape queries below get back only 2-3 voicings, all inversions: the shape filter runs
-    // after the candidate pool is cut, so no root-position drop-2 or shell is left to put first.
-    [TestCase("Show me drop-2 voicings for Cmaj7", Ignore = "Recall gap: only Cmaj7/E is left after the shape filter")]
-    [TestCase("Give me a G7 shell voicing", Ignore = "Recall gap: only G7/B is left after the shape filter")]
+    // Needs an index built after b58095f8 (roots from the chord, not the top note): on the
+    // 2026-04-19 index root-position voicings lost the ROOT and MODAL partitions to inversions.
+    [TestCase("Show me drop-2 voicings for Cmaj7", Ignore = "Corpus gap: the root-position drop-2 x-5-4-5-3-x is not in the index")]
+    [TestCase("Give me a G7 shell voicing")]
     public async Task P13_FirstResult_HasTheRootInTheBassAndTheThird(string query)
     {
         SkipIfNoStrategy();
