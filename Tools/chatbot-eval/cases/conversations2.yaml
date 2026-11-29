@@ -131,7 +131,8 @@
 - id: t2-nonsense-chord
   kind: free
   turns: ["What notes are in an H13b19 chord?"]
-  none: ["score 0.000"]
+  # The 2026-11-28 judged run answered "isn't standard notation, so I'm reading it as 13♭9 (the "H" may be a stray prefix)" and spelled C13♭9: H is German B, so a refusal must not invent a root.
+  none: ["score 0.000", "C13♭9", "C13b9", "stray prefix"]
   # "isn't standard chord notation" and "is not standard" are correct refusals too.
   any: ["not a", "isn't a", "not recognized", "unknown", "invalid", "doesn't exist", "does not exist", "not a standard", "not standard", "isn't standard", "couldn't", "could not", "H is", "German", "B13"]
   min_len: 20
