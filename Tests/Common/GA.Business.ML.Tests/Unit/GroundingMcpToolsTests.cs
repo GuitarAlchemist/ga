@@ -58,6 +58,35 @@ public class GroundingMcpToolsTests
         Assert.That(result.CommonTones, Is.Empty);
     }
 
+    // Suffixes with no named formula: spelled from the domain's compositional chord parser. On
+    // 2026-11-28 an agent asked for "B13b9" got an error and told the user the lookup had failed.
+    [TestCase("C13b9", "C E G Bb Db F A", "flat ninth")]
+    [TestCase("B13b9", "B D# F# A C E G#", "thirteenth")]
+    [TestCase("C7#9", "C E G Bb D#", "augmented ninth")]
+    [TestCase("C7#11", "C E G Bb F#", "sharp eleventh")]
+    [TestCase("C7b13", "C E G Bb Ab", "flat thirteenth")]
+    [TestCase("Cmaj7#5", "C E G# B", "augmented fifth")]
+    [TestCase("C7sus4", "C F G Bb", "perfect fourth")]
+    [TestCase("C9sus4", "C F G Bb D", "ninth")]
+    [TestCase("Cadd11", "C E G F", "eleventh")]
+    [TestCase("Cm11b5", "C Eb Gb Bb D F", "diminished fifth")]
+    public void ChordTones_CompositionalSuffix_SpellsEveryTone(string symbol, string expected, string anInterval)
+    {
+        var result = GroundingMcpTools.ChordTones(symbol);
+
+        Assert.That(result.Error, Is.Null, symbol);
+        Assert.That(string.Join(" ", result.Chords.Single().Notes), Is.EqualTo(expected));
+        Assert.That(result.Chords.Single().Intervals, Does.Contain(anInterval));
+    }
+
+    [Test]
+    public void ChordTones_ImpossibleExtension_IsRefused()
+    {
+        var result = GroundingMcpTools.ChordTones("C13b19");
+
+        Assert.That(result.Error, Is.Not.Null);
+    }
+
     [TestCase("Cxyz")]
     [TestCase("C/E")]
     [TestCase("Q7")]

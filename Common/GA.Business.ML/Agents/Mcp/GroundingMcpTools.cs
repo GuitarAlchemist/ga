@@ -12,8 +12,9 @@ using ModelContextProtocol.Server;
 /// two kinds: chord spellings and common tones (Dmaj7 written as DmMaj7, Cmaj7→Am7, Dm→G7), and the note
 /// on a given string and fret (open Dsus4, open C). <see cref="GuitarAlchemistAgentBase"/> hands these
 /// tools to every agent call. Unlike <see cref="ChordMcpTools.GetChordInfo"/>, whose scope follows the
-/// chordinfo SKILL.md, <see cref="ChordTones"/> reads every quality <see cref="ChordVocabulary"/> spells,
-/// and refuses a quality it cannot read rather than answering with a major triad.
+/// chordinfo SKILL.md, <see cref="ChordTones"/> reads every quality <see cref="ChordVocabulary"/> spells and
+/// any suffix its compositional parser reads (13b9, 7#11, 7sus4), and refuses one it cannot read rather than
+/// answering with a major triad.
 /// </remarks>
 [McpServerToolType]
 public sealed class GroundingMcpTools
@@ -32,7 +33,8 @@ public sealed class GroundingMcpTools
         "Spell the notes of a chord symbol, or of two chords and compare them. With two chords it also returns " +
         "the common tones and the notes found only in each chord (compared by pitch, so B and Cb are common). " +
         "Examples: 'Dsus4' returns D G A; 'Cmaj7' and 'Am7' share C E G, B only in Cmaj7, A only in Am7. " +
-        "Reads triads, sus2/sus4, 6, 7, maj7, m7, dim7, m7b5, altered 7ths, 9, 11 and 13 chords.")]
+        "Reads triads, sus2/sus4, 6, 7, maj7, m7, dim7, m7b5, 9, 11 and 13 chords, and altered or added " +
+        "tones such as 13b9, 7#11, 7b13, maj7#5, 7sus4 and add11. An error means the symbol is not a chord.")]
     public static ChordTonesResult ChordTones(
         [Description("A chord symbol: root plus quality, e.g. 'Dm7', 'Dsus4', 'G7', 'Bbmaj7'.")]
         string first,
@@ -95,20 +97,66 @@ public sealed class GroundingMcpTools
         var root = ChordVocabulary.NormalizeRoot(t[..rootLength]);
         if (!ChordVocabulary.TryGetPitchClass(root, out var rootPc)) return false;
 
-        // Only qualities with a spelling formula; GetFormula would turn anything else into a major triad.
+        // A quality with a named formula keeps its formula (GetFormula would turn anything else into a
+        // major triad). Any other suffix ("13b9", "7#11", "7sus4") is read by the compositional parser,
+        // which refuses what it cannot read ("13b19").
         var quality = ChordVocabulary.NormalizeQuality(t[rootLength..]);
-        if (!ChordVocabulary.ParserSuffixes.ContainsKey(quality)) return false;
+        if (ChordVocabulary.ParserSuffixes.ContainsKey(quality))
+        {
+            var formula = ChordVocabulary.GetFormula(quality);
+            chord = new SpelledChord(
+                t,
+                root,
+                formula.Quality,
+                [.. formula.Intervals.Zip(formula.LetterSteps, (i, steps) => ChordSpelling.Spell(root, rootPc + i, steps))],
+                [.. formula.IntervalNames],
+                [.. formula.Intervals.Select(i => (rootPc + i) % 12)]);
+            return true;
+        }
 
-        var formula = ChordVocabulary.GetFormula(quality);
+        if (!ChordVocabulary.TryGetPitchClassesStrict(t, out var pitchClasses)) return false;
+
+        var tones = Degrees([.. pitchClasses.Select(pc => ((pc - rootPc) % 12 + 12) % 12)]);
         chord = new SpelledChord(
             t,
             root,
-            formula.Quality,
-            [.. formula.Intervals.Zip(formula.LetterSteps, (i, steps) => ChordSpelling.Spell(root, rootPc + i, steps))],
-            [.. formula.IntervalNames],
-            [.. formula.Intervals.Select(i => (rootPc + i) % 12)]);
+            t[rootLength..],
+            [.. tones.Select(tone => ChordSpelling.Spell(root, rootPc + tone.Semitones, tone.LetterSteps))],
+            [.. tones.Select(tone => tone.Name)],
+            [.. pitchClasses]);
         return true;
     }
+
+    // The parser lists tones root first, then third, fifth, sixth, seventh, then extensions: a tone whose
+    // interval above the root is smaller than the previous one's has wrapped past the octave.
+    private static (int Semitones, int LetterSteps, string Name)[] Degrees(int[] intervals)
+    {
+        var extension = false;
+        var result = new (int, int, string)[intervals.Length];
+        for (var i = 0; i < intervals.Length; i++)
+        {
+            extension |= i > 0 && intervals[i] < intervals[i - 1];
+            result[i] = extension && ExtensionDegrees.TryGetValue(intervals[i], out var ext)
+                ? (intervals[i], ext.LetterSteps, ext.Name)
+                : (intervals[i], ChordDegrees[intervals[i]].LetterSteps, ChordDegrees[intervals[i]].Name);
+        }
+
+        return result;
+    }
+
+    private static readonly (int LetterSteps, string Name)[] ChordDegrees =
+    [
+        (0, "root"), (1, "minor second"), (1, "major second"), (2, "minor third"), (2, "major third"),
+        (3, "perfect fourth"), (4, "diminished fifth"), (4, "perfect fifth"), (4, "augmented fifth"),
+        (5, "major sixth"), (6, "minor seventh"), (6, "major seventh"),
+    ];
+
+    private static readonly Dictionary<int, (int LetterSteps, string Name)> ExtensionDegrees = new()
+    {
+        [1] = (1, "flat ninth"), [2] = (1, "ninth"), [3] = (1, "sharp ninth"),
+        [5] = (3, "eleventh"), [6] = (3, "sharp eleventh"),
+        [8] = (5, "flat thirteenth"), [9] = (5, "thirteenth"),
+    };
 }
 
 /// <summary>One chord spelled by <see cref="GroundingMcpTools.ChordTones"/>.</summary>

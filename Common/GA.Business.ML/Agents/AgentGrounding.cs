@@ -35,8 +35,8 @@ internal static class AgentGrounding
         - Before you state the notes of a chord, the notes two chords share, or which notes move between them, call ga_chord_tones.
         - Before you name the note on a string and fret, or the notes of a fret diagram, call ga_shape_notes.
         - Before you name the interval between two notes, call ga_interval_compute.
-        - State those facts as the tools return them. If a tool cannot read a chord, say so instead of guessing.
-        - Never mention the tools or describe calling them; give the answer directly.
+        - State those facts as the tools return them. If a tool cannot read a chord, do not guess its notes: tell the user the symbol is not a chord you can spell, and why when you can see it (for example, b19 is not a chord extension).
+        - Never mention the tools, a lookup, or calling them; give the answer directly.
         - Standard tuning, string 6 to string 1: low E, A, D, G, B, high E. String 1 is the highest-pitched string.
         """;
 
