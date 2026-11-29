@@ -81,6 +81,11 @@ public class TypedMusicalQueryExtractorTests
     [TestCase("Voicings for G C D", "G")]
     [TestCase("Bb voicings in the E shape", "Bb")]
     [TestCase("C E G B as a Cmaj7 voicing", "Cmaj7")]
+    // Found by mutation testing (Stryker.NET, 2026-11-29): chords with a quality, and a one-letter
+    // word next to three notes, are not note names.
+    [TestCase("Am Dm Em Am", "Am")]
+    [TestCase("C#m7 F#m7 Bbmaj7 Ebm7", "C#m7")]
+    [TestCase("Strum E A D a few times", "E")]
     public async Task Extract_ChordOutsideANoteList_IsStillRead(string query, string chord)
     {
         var q = await _typed.ExtractAsync(query);
