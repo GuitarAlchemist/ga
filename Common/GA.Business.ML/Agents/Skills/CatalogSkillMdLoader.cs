@@ -154,6 +154,19 @@ internal static class CatalogSkillMdLoader
         "when to use",
         "authoring notes",
         "implementation notes",
+        "out of scope",
+    ];
+
+    /// <summary>
+    /// Heading prefixes of meta-sections that SKILL.md authors write in
+    /// several variants ("When to refuse", "When to refuse / clarify",
+    /// "When to call other skills instead"). They hold refusal and hand-off
+    /// rules for the model, and reached users verbatim until 2026-11-28.
+    /// </summary>
+    private static readonly string[] MetaSectionHeadingPrefixes =
+    [
+        "when to refuse",
+        "when to call other skills",
     ];
 
     private static bool IsMetaSectionHeading(string trimmedLine)
@@ -168,6 +181,10 @@ internal static class CatalogSkillMdLoader
         foreach (var meta in MetaSectionHeadings)
         {
             if (headingText == meta) return true;
+        }
+        foreach (var prefix in MetaSectionHeadingPrefixes)
+        {
+            if (headingText.StartsWith(prefix, StringComparison.Ordinal)) return true;
         }
         return false;
     }

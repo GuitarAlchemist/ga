@@ -17,7 +17,7 @@ seam, #8b dead `ChatbotSessionOrchestrator` methods) **all gate on one question:
 is GaApi the single canonical chat host?** The freeze docs explicitly refuse to
 act until it is answered:
 
-- `Apps/ga-server/GA.AI.Service/DEPRECATED.md` — delete only once the canonical
+- Apps/ga-server/GA.AI.Service/DEPRECATED.md — delete only once the canonical
   surface is chosen; coupled to the GaChatbot.Api freeze-flip ("removed in the
   same pass"). Frozen 2026-05-07 per a Codex CLI review.
 - `docs/architecture/audit-2026-04-25.md:69` — `ChatbotSessionOrchestrator`

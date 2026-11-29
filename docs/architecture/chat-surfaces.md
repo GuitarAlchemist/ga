@@ -15,16 +15,16 @@ Conventions used throughout:
 
 ## 0. Status update — 2026-11-18
 
-GaApi is the single chat host ([ADR-0005](../adr/0005-gaapi-single-canonical-chat-host.md)). Since 2026-11-18 the production GaApi on `:5262` (deployed by `Scripts/deploy-gaapi.ps1`, runbook [`docs/runbooks/gaapi-deploy.md`](../runbooks/gaapi-deploy.md)) serves `/chatbot/*`, `/api/chatbot/*` and `/api/a2a/*` on `demos.guitaralchemist.com`; the page is `Apps/ga-server/GaApi/wwwroot/chatbot/index.html`. The same day GaChatbot.Api (:5252) was retired: the project, its tests, `Scripts/deploy-chatbot.ps1`, `Scripts/start-chatbot-api.ps1`, `Scripts/start-chatbot-dev.ps1` and the `GA-Chatbot-5252` task are gone. The prompt and session corpora (`Tests/Apps/GaApi.Tests/Corpus/`) run against an in-process GaApi.
+GaApi is the single chat host ([ADR-0005](../adr/0005-gaapi-single-canonical-chat-host.md)). Since 2026-11-18 the production GaApi on `:5262` (deployed by `Scripts/deploy-gaapi.ps1`, runbook [`docs/runbooks/gaapi-deploy.md`](../runbooks/gaapi-deploy.md)) serves `/chatbot/*`, `/api/chatbot/*` and `/api/a2a/*` on `demos.guitaralchemist.com`; the page is `Apps/ga-server/GaApi/wwwroot/chatbot/index.html`. The same day GaChatbot.Api (:5252) was retired: the project, its tests, Scripts/deploy-chatbot.ps1, Scripts/start-chatbot-api.ps1, Scripts/start-chatbot-dev.ps1 and the `GA-Chatbot-5252` task are gone. The prompt and session corpora (`Tests/Apps/GaApi.Tests/Corpus/`) run against an in-process GaApi.
 
 Sections below that describe GaChatbot.Api as a live host are kept for history.
 
 ## 0a. Status update — 2026-05-13 (superseded by §0)
 
-`GaChatbot.Api` (port 5252) is now the canonical deployable for `/chatbot/` and `/api/chatbot/*` — cloudflared (`~/.cloudflared/config.yml`) routes the prefixes accordingly. The chatbot HTML lives in `Apps/GaChatbot.Api/wwwroot/index.html` (single source of truth) and is served via `UseDefaultFiles` + `UseStaticFiles`. Two distinct canonicals coexist today:
+`GaChatbot.Api` (port 5252) is now the canonical deployable for `/chatbot/` and `/api/chatbot/*` — cloudflared (`~/.cloudflared/config.yml`) routes the prefixes accordingly. The chatbot HTML lives in Apps/GaChatbot.Api/wwwroot/index.html (single source of truth) and is served via `UseDefaultFiles` + `UseStaticFiles`. Two distinct canonicals coexist today:
 
 1. **Harmonic Nebula UI canonical** — `POST /api/nebula/chat` → `NebulaChatController` → `NebulaSidekickService` (Claude Haiku 4.5 / Ollama). Unchanged. Section 1 below.
-2. **Public demo chatbot canonical** — `https://demos.guitaralchemist.com/chatbot/` is served by **GaChatbot.Api** (`Apps/GaChatbot.Api/wwwroot/index.html`). Network calls: `POST /api/chatbot/chat` (REST, JSON in / JSON out with `trace.steps` for the agentic trace badge), `GET /api/chatbot/{status,examples,demo}`. The HTML uses **fetch + REST** — no SignalR. Section 2 below.
+2. **Public demo chatbot canonical** — `https://demos.guitaralchemist.com/chatbot/` is served by **GaChatbot.Api** (Apps/GaChatbot.Api/wwwroot/index.html). Network calls: `POST /api/chatbot/chat` (REST, JSON in / JSON out with `trace.steps` for the agentic trace badge), `GET /api/chatbot/{status,examples,demo}`. The HTML uses **fetch + REST** — no SignalR. Section 2 below.
 
 GaApi's `wwwroot/chatbot/index.html` and `ChatbotHub` (SignalR) are now dead in the deployed flow — the cloudflared `/chatbot/*` ingress points to GaChatbot.Api, not GaApi. The GaApi `/api/chatbot/*` controller endpoints remain reachable only via direct `localhost:5232` (kept for tests + back-compat callers; not exercised by the demo).
 
@@ -33,7 +33,7 @@ GaApi's `wwwroot/chatbot/index.html` and `ChatbotHub` (SignalR) are now dead in 
 | Functional cluster | Canonical today | Notes |
 |---|---|---|
 | Harmonic Nebula UI | `POST /api/nebula/chat` (GaApi) | unchanged |
-| Public chatbot demo at `demos.guitaralchemist.com/chatbot/` | `POST /api/chatbot/chat` on **GaChatbot.Api** (5252) | HTML at `Apps/GaChatbot.Api/wwwroot/index.html`; trace badge fed by `result.trace` |
+| Public chatbot demo at `demos.guitaralchemist.com/chatbot/` | `POST /api/chatbot/chat` on **GaChatbot.Api** (5252) | HTML at Apps/GaChatbot.Api/wwwroot/index.html; trace badge fed by `result.trace` |
 | AG-UI streaming for Prime Radiant / ga-client | `POST /api/chatbot/agui/stream` on **GaApi** | also duplicated in GaChatbot.Api but ga-client still hits GaApi directly |
 | In-process chat (CLI / console) | `IHarmonicChatOrchestrator` (`= ProductionOrchestrator`) via DI | unchanged |
 
@@ -48,7 +48,7 @@ GaApi's `wwwroot/chatbot/index.html` and `ChatbotHub` (SignalR) are now dead in 
   `Apps/`.
 - `AllProjects.AppHost/Program.cs` starts `GaApi`, does not register
   `GaChatbot.Api`, and keeps `GA.AI.Service` commented out as `ai-service`.
-- `Scripts/start-chatbot-api.ps1` can start `GaChatbot.Api` manually; that is
+- Scripts/start-chatbot-api.ps1 can start `GaChatbot.Api` manually; that is
   not the same as making it the public deployed chatbot host.
 
 ---
@@ -177,12 +177,9 @@ Reachability is separate and never runs inference: `IChatProviderAvailability` (
 | `<ChatWidget>` (`ReactComponents/ga-react-components/src/components/PrimeRadiant/ChatWidget.tsx:917`) | `POST /api/chatbot/chat` | Non-streaming. Used inside the Prime Radiant operator console. |
 | `<TriageDropZone>` (`ReactComponents/ga-react-components/src/components/PrimeRadiant/TriageDropZone.tsx:82`) | `POST /api/chatbot/ask` | **No matching server endpoint exists.** Likely 404 today — see Open Questions. |
 | `<ForceRadiant>` (`ReactComponents/ga-react-components/src/components/PrimeRadiant/ForceRadiant.tsx:3502`), `HealthBindingEngine.ts:198` | `GET/HEAD /api/chatbot/status` | Health probe only. |
-| Apps/GaChatbot Console (`Apps/GaChatbot/Program.cs:25`) | _(no HTTP)_ | In-process: instantiates `ProductionOrchestrator` directly via DI and calls `AnswerAsync`. Console REPL. |
 | Apps/GaChatbotCli (`Apps/GaChatbotCli/Program.cs:55,91`) | _(no HTTP)_ | In-process: resolves `IHarmonicChatOrchestrator` (= `ProductionOrchestrator`) via DI. Single-shot or `--interactive` REPL. JSON output mode for tooling. |
 | Apps/ga-dashboard (no chat component on disk today) | `(grep hit; not deeply audited here)` | Angular shell. Not on the critical path for 2026-04 work. |
 | `GA.AI.Service.Controllers.ChatController` (removed in #467) | _(no caller found)_ | The microservice itself isn't started by the Aspire AppHost (commented at `AllProjects.AppHost/Program.cs:87`), so no live consumer is reachable through the standard dev flow. |
-
-`Apps/GaChatbot` Blazor pages: **none found** under `Apps/GaChatbot/**/*.razor`. The `GaChatbot` project is a console host, not a Blazor app — earlier MEMORY notes about "Blazor in-process chat" are stale.
 
 ---
 
@@ -190,7 +187,7 @@ Reachability is separate and never runs inference: `IChatProviderAvailability` (
 
 > **Historical.** GaChatbot.Api was deleted on 2026-11-18 after its routes moved to GaApi (§0). This section describes it as it was.
 
-`Apps/GaChatbot.Api` is a thin ASP.NET Web API host whose stated purpose is "the public chatbot, separately deployable, talks to the same orchestrator". It compiles, has 90 passing tests (post-2026-05-07-fix), exposes a controller surface that **collides path-for-path with GaApi's `ChatbotController`**, but is not started by Aspire AppHost and is not on `demos.guitaralchemist.com`'s ingress.
+Apps/GaChatbot.Api is a thin ASP.NET Web API host whose stated purpose is "the public chatbot, separately deployable, talks to the same orchestrator". It compiles, has 90 passing tests (post-2026-05-07-fix), exposes a controller surface that **collides path-for-path with GaApi's `ChatbotController`**, but is not started by Aspire AppHost and is not on `demos.guitaralchemist.com`'s ingress.
 
 ### Routes (GaChatbot.Api)
 
@@ -223,7 +220,7 @@ The two controllers are **not feature-equivalent**:
 
 ### Canonical-deployable decision (resolved 2026-05-13, kept for history)
 
-> **Superseded by §0a, then by §0.** The public `/chatbot/` demo is now served by `GaChatbot.Api` (`Apps/GaChatbot.Api/wwwroot/index.html`, which uses `fetch` against `api/chatbot/*` and no SignalR), and cloudflared routes `/chatbot/` and `/api/chatbot/*` there. The analysis below describes the situation before that switch.
+> **Superseded by §0a, then by §0.** The public `/chatbot/` demo is now served by `GaChatbot.Api` (Apps/GaChatbot.Api/wwwroot/index.html, which uses `fetch` against `api/chatbot/*` and no SignalR), and cloudflared routes `/chatbot/` and `/api/chatbot/*` there. The analysis below describes the situation before that switch.
 
 At the time (2026-05-07), the deployed `https://demos.guitaralchemist.com/chatbot/` static SPA calls `/hubs/chatbot` (SignalR on GaApi). To make `GaChatbot.Api` the canonical deployable for the public chatbot, one of these three paths has to be chosen:
 
@@ -231,7 +228,7 @@ At the time (2026-05-07), the deployed `https://demos.guitaralchemist.com/chatbo
 |---|---|---|---|
 | **A. Promote `GaChatbot.Api` and switch the SPA to its REST/SSE surface** | Rebuild `wwwroot/chatbot/index.html` to call `/api/chatbot/chat/stream` (SSE) instead of SignalR. Add `GaChatbot.Api` to Aspire AppHost. Rewrite cloudflared ingress: `^/chatbot(/.*)?$` and `^/api/chatbot/.*$` → `GaChatbot.Api`'s port; `/hubs/chatbot` either retired or kept on GaApi for non-SPA callers. | High — touches three components (frontend, AppHost, tunnel config); SignalR consumers (none currently in JS, but possibly future ones) lose the hub. | Recommended if the goal is "thin public host for the demo, full app gateway for everything else." |
 | **B. Move `ChatbotHub` into `GaChatbot.Api`** | Keep the SignalR contract, just relocate the hub. SPA changes from `/hubs/chatbot → GaApi` to `/hubs/chatbot → GaChatbot.Api`. AppHost adds the new project; tunnel routes `^/hubs/chatbot$` and `^/chatbot(/.*)?$` to `GaChatbot.Api`. | Medium — the hub's deps (`ProductionOrchestrator`, `LlmConcurrencyGate`, `ConversationHistoryStore`, etc.) all live in `GA.Business.Core.Orchestration`, so they cross the host boundary cleanly via DI. | Recommended if you want minimum frontend change. |
-| **C. Cut `GaChatbot.Api`** | Treat `GaChatbot.Api` as exploratory; keep its `Grounding`/`Trace`/readiness improvements but port them into `GaApi.ChatbotController` and `GaApi.ChatbotHub`. Delete `Apps/GaChatbot.Api`. | Lowest external — no deployable changes. Highest internal — refactor of GaApi controllers. | Recommended only if the multi-host story has no near-term need (independent scaling, public-vs-internal separation, etc.). |
+| **C. Cut `GaChatbot.Api`** | Treat `GaChatbot.Api` as exploratory; keep its `Grounding`/`Trace`/readiness improvements but port them into `GaApi.ChatbotController` and `GaApi.ChatbotHub`. Delete Apps/GaChatbot.Api. | Lowest external — no deployable changes. Highest internal — refactor of GaApi controllers. | Recommended only if the multi-host story has no near-term need (independent scaling, public-vs-internal separation, etc.). |
 
 **Before the 2026-05-13 switch**, both `GaChatbot.Api` and `GaApi.ChatbotController` were 🟡 parallel-to-canonical for the public chatbot REST surface and `GaApi.ChatbotHub` was the de-facto canonical for the deployed demo. Since the switch, see the §0a matrix: `GaChatbot.Api` is canonical for the demo and the GaApi chatbot HTML and hub are not in the deployed flow.
 
@@ -392,7 +389,6 @@ flowchart LR
 
 ## 9. Open questions (unverified claims)
 
-- Is `Apps/GaChatbot` (console REPL) still reachable in the Aspire `start-all` flow? `AllProjects.AppHost/Program.cs:135` adds a different project (`GuitarAlchemistChatbot.csproj`); the `Apps/GaChatbot` project appears to be a separate console host that is never started by Aspire.
 - Does `AgUiChatController` have any active frontend consumer beyond `<GAChatPanel>` and the ga-client `chatAtoms`? ~~Confirm whether the legacy SSE endpoints (`/chat/stream`, `/chat`) can be retired.~~ **Resolved (#204):** not yet — both still have first-party callers; see §6b for the support decision + revisit trigger.
 - Are there any `ChatbotHub` consumers besides the deployed public `/chatbot/` static SPA (`GaApi's wwwroot/chatbot/index.html`)? Confirm before relocating or retiring the hub.
 - `POST /api/chatbot/ask` is called by `TriageDropZone` but no controller action implements it — does this fail silently or is it served by a route fallback elsewhere?

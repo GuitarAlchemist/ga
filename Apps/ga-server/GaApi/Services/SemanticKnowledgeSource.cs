@@ -4,14 +4,19 @@ using System.Text;
 using GA.Business.ML.Rag.Models;
 using GA.Business.ML.Notation;
 using GA.Business.ML.Search;
+using Microsoft.Extensions.AI;
 
 /// <summary>
 ///     Implementation that bridges EnhancedVoicingSearchService to the chatbot.
 ///     Converts voicing search results into LLM-friendly content with YAML analysis.
 /// </summary>
+/// <remarks>
+///     Text-embedding strategies embed the query with the generator selected by
+///     <c>AI:EmbeddingProvider</c>, the same one that embeds the indexed voicings.
+/// </remarks>
 public sealed class SemanticKnowledgeSource(
     EnhancedVoicingSearchService voicingSearch,
-    OllamaEmbeddingService embeddingService,
+    IEmbeddingGenerator<string, Embedding<float>> embeddingGenerator,
     IMusicalQueryExtractor queryExtractor,
     MusicalQueryEncoder queryEncoder,
     ILogger<SemanticKnowledgeSource> logger)
@@ -53,10 +58,10 @@ public sealed class SemanticKnowledgeSource(
                 return vec;
             }
 
-            async Task<double[]> OllamaVectorAsync(string text)
+            async Task<double[]> TextVectorAsync(string text)
             {
                 var t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-                var floats = await embeddingService.GenerateEmbeddingAsync(text);
+                var floats = (await embeddingGenerator.GenerateVectorAsync(text, cancellationToken: cancellationToken)).ToArray();
                 embedMs = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
                 var doubles = new double[floats.Length];
                 for (var i = 0; i < floats.Length; i++) doubles[i] = floats[i];
@@ -64,7 +69,7 @@ public sealed class SemanticKnowledgeSource(
                 return doubles;
             }
 
-            mode = optickActive ? "optk" : "ollama";
+            mode = optickActive ? "optk" : "text";
 
             var searchStart = System.Diagnostics.Stopwatch.GetTimestamp();
             List<VoicingSearchResult> results;
@@ -89,7 +94,7 @@ public sealed class SemanticKnowledgeSource(
             }
             else
             {
-                results = await voicingSearch.SearchAsync(query, OllamaVectorAsync, limit, cancellationToken: cancellationToken);
+                results = await voicingSearch.SearchAsync(query, TextVectorAsync, limit, cancellationToken: cancellationToken);
             }
             var total = System.Diagnostics.Stopwatch.GetElapsedTime(searchStart).TotalMilliseconds;
             searchMs = Math.Max(0, total - extractMs - encodeMs - embedMs);

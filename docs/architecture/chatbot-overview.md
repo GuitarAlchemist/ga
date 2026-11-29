@@ -35,7 +35,7 @@ GA currently has multiple live chat surfaces:
 | SignalR `/hubs/chatbot` | De-facto public `/chatbot/` demo path served by GaApi. |
 | `POST /api/chatbot/agui/stream` | AG-UI streaming path for ga-client / Prime Radiant surfaces. |
 | `POST /api/chatbot/chat` and `/chat/stream` | REST/SSE sibling surfaces over the same orchestrator substrate. |
-| `Apps/GaChatbot.Api` | Retired 2026-11-18 (ADR-0005). The production GaApi on :5262 serves the public chatbot. |
+| Apps/GaChatbot.Api | Retired 2026-11-18 (ADR-0005). The production GaApi on :5262 serves the public chatbot. |
 | `GA.AI.Service` | Frozen. Do not add new code unless the architecture decision changes. |
 
 ```mermaid

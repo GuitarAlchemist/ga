@@ -22,7 +22,7 @@ auto-rebuilt and auto-deployed on every relevant push to main.
 ## What gets deployed
 
 `vite.config.demos.ts` builds the contents of
-`ReactComponents/ga-react-components/index.html` and `src/main.tsx`
+`ReactComponents/ga-react-components/index.html` and `ReactComponents/ga-react-components/src/main.tsx`
 as a standard SPA (not a library). All test routes
 (`/test/fleet`, `/test/modal-meadow`, etc.) ship as a single static
 bundle plus `404.html` fallback so React Router's `BrowserRouter`

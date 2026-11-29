@@ -16,6 +16,9 @@ using Services;
 /// </summary>
 public static class AiServiceExtensions
 {
+    /// <summary>The embedding provider used when <c>AI:EmbeddingProvider</c> is unset.</summary>
+    public const string DefaultEmbeddingProvider = GA.Business.ML.Extensions.AiServiceExtensions.DefaultEmbeddingProvider;
+
     extension(IServiceCollection services)
     {
         /// <summary>
@@ -39,8 +42,14 @@ public static class AiServiceExtensions
             //    purpose-aware IEmbeddingGeneratorFactory through the same shared registration
             //    as GaChatbot.Api, so AI:Embedding:Routing:Model (e.g. bge-large) reaches the
             //    semantic intent router together with AI:Routing:MinConfidence.
-            var embeddingProvider = configuration["AI:EmbeddingProvider"] ?? "ollama";
+            //    Ollama is being phased out: the in-process ONNX models are the default, and
+            //    Ollama embeds only with AI:EmbeddingProvider=ollama.
+            var embeddingProvider = configuration["AI:EmbeddingProvider"] ?? DefaultEmbeddingProvider;
             services.AddTextEmbeddings(embeddingProvider, configuration);
+            // ONNX models load on first use; build them at startup so a missing
+            // AI:Embedding:*:OnnxDir stops the host with the key to set.
+            if (string.Equals(embeddingProvider, "onnx", StringComparison.OrdinalIgnoreCase))
+                services.AddHostedService<OnnxEmbeddingStartupCheck>();
 
             // 4. Register Repository
             services.AddSingleton<ITabCorpusRepository, InMemoryTabCorpusRepository>();
@@ -57,6 +66,7 @@ public static class AiServiceExtensions
 
             return services;
         }
+
         /// <summary>
         ///     Add LLM (Large Language Model) services
         /// </summary>
@@ -111,7 +121,8 @@ public static class AiServiceExtensions
             // appsettings.Development.json). Anthropic costs ~$0.10–0.20 per
             // soak run vs Ollama's hosting requirements; for the public demo
             // and Phase 3 measurement Haiku 4.5 wins on tool-use reliability.
-            // Falls back to Ollama for offline / cost-sensitive setups.
+            // claude is the default; AI:ChatProvider=ollama keeps Ollama for offline /
+            // cost-sensitive setups while it is phased out.
             //
             // EAGER (claude): build the client now, not via a Singleton lambda. The
             // lambda variant deferred CreateChatClient until first request,
@@ -126,9 +137,21 @@ public static class AiServiceExtensions
             // over when the primary times out or is unreachable.
             if (selection.IsClaude)
             {
-                var anthropicClient = GA.Providers.Anthropic.AnthropicProvider.CreateChatClient(
-                    configuration,
-                    configuration["Anthropic:Model"]);
+                IChatClient anthropicClient;
+                try
+                {
+                    anthropicClient = GA.Providers.Anthropic.AnthropicProvider.CreateChatClient(
+                        configuration,
+                        configuration["Anthropic:Model"]);
+                }
+                catch (InvalidOperationException ex) when (configuration["AI:ChatProvider"] is null)
+                {
+                    // Configuration boundary: say why Anthropic was chosen when nobody chose it.
+                    throw new InvalidOperationException(
+                        $"AI:ChatProvider is unset and defaults to {ChatProviderSelection.DefaultProvider}. {ex.Message} " +
+                        "Or set AI:ChatProvider=ollama to run on Ollama.",
+                        ex);
+                }
                 services.AddSingleton<IChatClient>(sp =>
                     RecordingGenerationOutcomes(WithCascadeFallback(anthropicClient, selection, configuration, sp), sp));
             }
@@ -193,18 +216,9 @@ public static class AiServiceExtensions
             // Register voicing-specific search services (from VoicingSearchServiceExtensions)
             services.AddVoicingSearchServices(configuration);
 
-            // Register batch embedding service (used by VoicingIndexInitializationService)
-            // BaseAddress is already configured by the "Ollama" named HttpClient registration above.
-            services.AddTransient<GA.Data.SemanticKernel.Embeddings.IBatchEmbeddingService, GA.Data.SemanticKernel.Embeddings.BatchOllamaEmbeddingService>(sp =>
-            {
-                var factory = sp.GetRequiredService<IHttpClientFactory>();
-                var client = factory.CreateClient("Ollama");
-                return new GA.Data.SemanticKernel.Embeddings.BatchOllamaEmbeddingService(
-                    client,
-                    configuration["Ollama:EmbeddingModel"] ?? "nomic-embed-text",
-                    10,
-                    sp.GetService<ILogger<GA.Data.SemanticKernel.Embeddings.BatchOllamaEmbeddingService>>());
-            });
+            // Batch embedding service (used by VoicingIndexInitializationService): the
+            // AI:EmbeddingProvider generator, the one SemanticKnowledgeSource embeds queries with.
+            services.AddTransient<GA.Data.SemanticKernel.Embeddings.IBatchEmbeddingService, EmbeddingGeneratorBatchService>();
         }
         /// <summary>
         ///     Add chatbot services (orchestrator, knowledge source, embedding)
@@ -221,11 +235,8 @@ public static class AiServiceExtensions
             services.Configure<KokoroTtsOptions>(
                 configuration.GetSection(KokoroTtsOptions.SectionName));
 
-            // Register Ollama embedding service (used by knowledge source)
-            services.AddSingleton<OllamaEmbeddingService>();
-
             // OPTIC-K bridge: NL → structured intent → 112-dim compact vector.
-            // Lives alongside the Ollama service so either path can be wired without disturbing
+            // Lives alongside the text-embedding path so either can be wired without disturbing
             // the other. SemanticKnowledgeSource picks the OPTK path when both are available.
             //
             // Extractor is two-tiered: deterministic typed parser first (~1 ms, $0, handles
@@ -247,7 +258,8 @@ public static class AiServiceExtensions
             // Register shared agentic orchestration stack (ProductionOrchestrator → SemanticRouter → agents)
             services.AddChatbotOrchestration();
 
-            // GaApi narrator: OllamaGroundedNarrator (reads Ollama:Endpoint from config)
+            // GaApi narrator: despite its name, OllamaGroundedNarrator generates through
+            // ITextGenerator (the chat client unless AI:Generate:Provider=ollama).
             services.AddScoped<IGroundedNarrator, OllamaGroundedNarrator>();
 
             // Algedonic signal service (evaluates belief transitions → pain/pleasure signals)

@@ -375,3 +375,6 @@ state/quality/domain-invariants/*.jsonl
 # Frugal deep-research source cache — regenerable; not committed until write-discipline
 # hardening lands (v0.2 still lets agents write synthesis memos / fetch-fail stubs — see BACKLOG).
 state/research-cache/
+
+# Stryker.NET mutation testing output
+StrykerOutput/
