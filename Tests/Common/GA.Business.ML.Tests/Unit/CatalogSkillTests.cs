@@ -7,9 +7,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 /// <summary>
 /// Verification harness for the catalog SKILL.md skills graduated in
-/// PR #124 and wired in PR #126: <c>circle-of-fifths</c>,
-/// <c>genre-essentials</c>, <c>what-can-you-do</c>. <c>practice-routine</c>
-/// became a reference skill on 2026-11-29 (see <c>PracticeRoutineSkill</c>).
+/// PR #124 and wired in PR #126: <c>genre-essentials</c>, <c>what-can-you-do</c>.
+/// <c>practice-routine</c> and <c>circle-of-fifths</c> became reference skills on
+/// 2026-11-29 (see <c>PracticeRoutineSkill</c>, <c>CircleOfFifthsSkill</c>).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -42,7 +42,6 @@ public class CatalogSkillTests
 
     private static readonly CatalogSkillCase[] Cases =
     [
-        new(typeof(CircleOfFifthsSkill),  "circle-of-fifths",  "circle-of-fifths"),
         new(typeof(GenreEssentialsSkill), "genre-essentials",  "genre-essentials"),
         new(typeof(WhatCanYouDoSkill),    "what-can-you-do",   "what-can-you-do"),
     ];

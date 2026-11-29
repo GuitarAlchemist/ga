@@ -74,9 +74,6 @@ public class SkillParityMatrixTests
 
         // Catalog skills graduated 2026-05-05 — body lives in SKILL.md,
         // C# class supplies routing metadata + emits the body verbatim.
-        new("circle-of-fifths",      "circle-of-fifths",
-            typeof(GA.Business.ML.Agents.Skills.CircleOfFifthsSkill),
-            [], "catalog"),
         new("genre-essentials",      "genre-essentials",
             typeof(GA.Business.ML.Agents.Skills.GenreEssentialsSkill),
             [], "catalog"),
@@ -114,6 +111,12 @@ public class SkillParityMatrixTests
         // Catalog until 2026-11-29: it returned all six templates for any question.
         new("practice-routine",      "practice-routine",
             typeof(GA.Business.ML.Agents.Skills.PracticeRoutineSkill),
+            [], "reference"),
+
+        // Catalog until 2026-11-29: it returned the whole page, so "how do I use the circle to
+        // find a key's chords" got no method. One key's signature is still answered directly.
+        new("circle-of-fifths",      "circle-of-fifths",
+            typeof(GA.Business.ML.Agents.Skills.CircleOfFifthsSkill),
             [], "reference"),
 
         // MCP-tool-driven skills (SKILL.md → ga_* tool → IOrchestratorSkill)
