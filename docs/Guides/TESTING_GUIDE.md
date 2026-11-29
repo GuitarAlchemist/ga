@@ -346,6 +346,27 @@ reportgenerator -reports:coverage.opencover.xml -targetdir:coverage-report
 start coverage-report/index.html
 ```
 
+## Mutation Testing
+
+Coverage says which lines a test runs. Mutation testing says whether a test would notice if a line were wrong: [Stryker.NET](https://learn.microsoft.com/en-us/dotnet/core/testing/mutation-testing) changes the code one small edit at a time (a `<` becomes `<=`, an `&&` becomes `||`) and reruns the tests. A change that no test fails on, a *surviving mutant*, is a missing test.
+
+The scope is the deterministic code that musical correctness rests on, listed under `mutate` in `Tests/Common/GA.Business.ML.Tests/stryker-config.json`. Add a file there when its logic decides a musical fact.
+
+```powershell
+dotnet tool restore
+cd Tests/Common/GA.Business.ML.Tests
+dotnet stryker              # report in StrykerOutput/<date>/reports/mutation-report.html
+dotnet stryker -m "**/Search/TypedMusicalQueryExtractor.cs"   # one file
+```
+
+`.github/workflows/mutation-testing.yml` runs it every Sunday, commits a per-file summary to `state/quality/mutation/<date>.json`, and keeps the HTML report as an artifact.
+
+Reading the result:
+
+- For each survivor, ask whether a user could see the difference. If yes, add the test case that kills it. If not, it is an *equivalent mutant*: the edit does not change behaviour (for example `First()` to `FirstOrDefault()` on a non-empty group).
+- Most survivors in word lists (mode names, stop words) are low value.
+- A timeout counts as a detected mutant, so the score moves with machine load: the 2026-11-29 pilot saw 36, then 15 timeouts on the same file. Compare killed and survived counts, not only the score.
+
 ## Next Steps
 
 ### Pending Tests
@@ -355,10 +376,9 @@ start coverage-report/index.html
 4. **Frontend Tests** - React component tests (Jest + React Testing Library)
 
 ### Test Improvements
-1. Add mutation testing (Stryker.NET)
-2. Add property-based testing (FsCheck)
-3. Add load testing (NBomber)
-4. Add contract testing (Pact)
+1. Add property-based testing (FsCheck)
+2. Add load testing (NBomber)
+3. Add contract testing (Pact)
 
 ## Resources
 
