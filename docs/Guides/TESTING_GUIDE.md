@@ -43,7 +43,7 @@ Tests/Common/GA.Business.Core.Tests/
 ```
 
 ### Integration Tests
-Located in `Tests/GaApi.Tests/` and `Tests/BSPIntegrationTests/`
+Located in `Tests/Apps/GaApi.Tests/`
 
 ### E2E Tests (Playwright)
 Located in `Tests/GuitarAlchemistChatbot.Tests.Playwright/` and `Tests/FloorManager.Tests.Playwright/`
