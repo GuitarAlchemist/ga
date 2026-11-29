@@ -121,12 +121,7 @@ var musicTheoryService = builder.AddProject("music-theory-service", @"..\Apps\ga
 // ============================================================================
 
 // Add GaApi (API Gateway with YARP reverse proxy)
-// AI providers are explicit: GaApi defaults to claude + onnx, and the ONNX embedders need model
-// directories a dev machine may not have. Override from the AppHost configuration
-// (GaApi:ChatProvider / GaApi:EmbeddingProvider, e.g. user secrets) to run another provider.
 builder.AddProject("gaapi", @"..\Apps\ga-server\GaApi\GaApi.csproj")
-    .WithEnvironment("AI__ChatProvider", builder.Configuration["GaApi:ChatProvider"] ?? "claude")
-    .WithEnvironment("AI__EmbeddingProvider", builder.Configuration["GaApi:EmbeddingProvider"] ?? "ollama")
     .WithReference(mongoDatabase)
     .WithReference(redis)
     .WithReference(musicTheoryService)
