@@ -44,4 +44,40 @@ public class CapoSkillTests
 
         Assert.That(response.Result, Does.Contain("play a **G shape**"));
     }
+
+    // Long session (2026-11-29): after "I'm working on a song that uses G D Em C.", both
+    // follow-ups declined here and the LLM answered "A, B, F#m and D" (D + 2 is E, not B).
+    [TestCase("If I put a capo on the 2nd fret and keep the same shapes, what key does it sound in?")]
+    [TestCase("What chord names would I play without a capo to sound the same?")]
+    public async Task FollowUp_TransposesTheEarlierProgression(string question)
+    {
+        GA.Business.ML.Agents.ChatHistoryTurn[] history =
+        [
+            new("user", "I'm working on a song that uses G D Em C."),
+            new("assistant", "That's I–V–vi–IV in G major."),
+            new("user", "If I put a capo on the 2nd fret and keep the same shapes, what key does it sound in?"),
+            new("assistant", "It sounds in A major."),
+        ];
+        GA.Business.ML.Agents.IOrchestratorSkill skill = Capo;
+
+        var response = await skill.ExecuteAsync(question, history.Take(question.StartsWith("If") ? 2 : 4).ToList());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.Declined, Is.False, response.Result);
+            Assert.That(response.Result, Does.Contain("**G – D – Em – C** sound as **A – E – F#m – D**"));
+            Assert.That(response.Result, Does.Contain("**A major**"));
+        });
+    }
+
+    [Test]
+    public async Task FollowUp_WithoutAnEarlierProgression_Declines()
+    {
+        GA.Business.ML.Agents.ChatHistoryTurn[] history = [new("user", "I just bought a capo."), new("assistant", "Nice!")];
+        GA.Business.ML.Agents.IOrchestratorSkill skill = Capo;
+
+        var response = await skill.ExecuteAsync("If I put it on the 2nd fret, what changes?", history);
+
+        Assert.That(response.Declined, Is.True, response.Result);
+    }
 }

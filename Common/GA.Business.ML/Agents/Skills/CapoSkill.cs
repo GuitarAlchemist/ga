@@ -111,6 +111,79 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
         return Task.FromResult(CannotHandle());
     }
 
+    private static readonly Regex AnyCapoFret = new(CapoFret("n"), RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>
+    /// A follow-up about a progression stated earlier ("I'm working on a song that uses G D Em C."
+    /// then "If I put a capo on the 2nd fret and keep the same shapes, what key does it sound in?")
+    /// transposes that progression. The fret comes from this message or, failing that, from the
+    /// latest user turn that names one ("What chord names would I play without a capo?").
+    /// </summary>
+    public async Task<AgentResponse> ExecuteAsync(
+        string message,
+        IReadOnlyList<ChatHistoryTurn> history,
+        CancellationToken cancellationToken = default)
+    {
+        var direct = await ExecuteAsync(message, cancellationToken).ConfigureAwait(false);
+        if (!direct.Declined) return direct;
+
+        var fret = FretIn(message);
+        IReadOnlyList<string> shapes = [];
+        for (var i = history.Count - 1; i >= 0; i--)
+        {
+            if (!history[i].Role.Equals("user", StringComparison.OrdinalIgnoreCase)) continue;
+            fret ??= FretIn(history[i].Content);
+            if (shapes.Count == 0 && KeyIdentificationSkill.LongestChordRun(history[i].Content) is { Count: >= 2 } run)
+                shapes = run;
+        }
+        if (fret is not { } n || n is < 1 or > 12 || shapes.Count == 0) return direct;
+
+        var key = GA.Domain.Services.Tonal.KeyIdentificationService.Identify(shapes).FirstOrDefault();
+        var minorKey = key?.Key.EndsWith("minor", StringComparison.OrdinalIgnoreCase) == true;
+        int? keyPc = key is not null && TryParseRoot(key.Key.Split(' ')[0], out var kpc, out _) ? (kpc + n) % 12 : null;
+        var useFlats = keyPc is { } pc && (minorKey ? pc is 2 or 7 or 0 or 5 or 10 or 3 : pc is 5 or 10 or 3 or 8 or 1);
+        var sounding = shapes.Select(s => TransposeChord(s, n, useFlats)).ToList();
+        if (sounding.Any(s => s is null)) return direct;
+
+        var shapeList = string.Join(" – ", shapes);
+        var soundingList = string.Join(" – ", sounding);
+        var sb = new StringBuilder();
+        sb.Append($"With a capo on fret **{n}**, the shapes **{shapeList}** sound as **{soundingList}**");
+        if (keyPc is { } soundingKeyPc)
+        {
+            var keyName = (minorKey ? MinorKeyNames : MajorKeyNames)[soundingKeyPc];
+            sb.Append($", so the song sounds in **{keyName} {(minorKey ? "minor" : "major")}**");
+        }
+        sb.AppendLine(".");
+        sb.AppendLine();
+        sb.AppendLine($"Without a capo, play **{soundingList}** to sound the same. The capo raises every string by {n} semitone{(n == 1 ? "" : "s")}, so each chord moves up by the same amount.");
+        var response = Result(sb.ToString(), $"capo(fret {n}: {shapeList} → {soundingList})");
+        return response with { Assumptions = [$"Progression taken from an earlier turn: {string.Join(" ", shapes)}."] };
+    }
+
+    private static int? FretIn(string text) =>
+        AnyCapoFret.Match(text ?? string.Empty) is { Success: true } m ? ParseFret(m.Groups["n"].Value) : null;
+
+    /// <summary>Moves a chord symbol's root (and slash bass) up <paramref name="semitones"/>; the suffix is kept.</summary>
+    private static string? TransposeChord(string chord, int semitones, bool flats)
+    {
+        var slash = chord.IndexOf('/');
+        var main = slash < 0 ? chord : chord[..slash];
+        var moved = MoveRoot(main, semitones, flats);
+        if (moved is null || slash < 0) return moved;
+        var bass = MoveRoot(chord[(slash + 1)..], semitones, flats);
+        return bass is null ? null : $"{moved}/{bass}";
+    }
+
+    private static string? MoveRoot(string symbol, int semitones, bool flats)
+    {
+        if (symbol.Length == 0) return null;
+        var rootLength = symbol.Length > 1 && symbol[1] is '#' or 'b' or '♯' or '♭' ? 2 : 1;
+        if (!TryParseRoot(symbol[..rootLength], out var pc, out _)) return null;
+        var names = flats ? FlatNames : SharpNames;
+        return names[(pc + semitones) % 12] + symbol[rootLength..];
+    }
+
     private AgentResponse AnswerSoundingToShape(string soundingKey, int capoFret, bool isMinor, Spelling spelling)
     {
         if (!TryParseRoot(soundingKey, out var soundingPc, out _))
