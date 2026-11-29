@@ -38,10 +38,12 @@ public interface IEmbeddingGeneratorFactory
 }
 
 /// <summary>
-/// Config-driven <see cref="IEmbeddingGeneratorFactory"/>. An override is read from
-/// <c>AI:Embedding:&lt;purpose&gt;:Model</c> and built as an Ollama embedding
-/// generator at <c>Ollama:BaseUrl</c>; absent an override the global default
-/// generator is returned verbatim (zero behaviour change).
+/// Config-driven <see cref="IEmbeddingGeneratorFactory"/>. An override with
+/// <c>AI:Embedding:&lt;purpose&gt;:OnnxDir</c> is the in-process ONNX model. An override with only
+/// <c>AI:Embedding:&lt;purpose&gt;:Model</c> is an Ollama embedding generator at <c>Ollama:BaseUrl</c>,
+/// and only when <c>AI:EmbeddingProvider</c> says <c>ollama</c>; otherwise it fails naming the
+/// missing <c>OnnxDir</c> (Ollama is being phased out). Absent an override the global default
+/// generator is returned verbatim.
 /// </summary>
 public sealed class DefaultEmbeddingGeneratorFactory(
     IConfiguration configuration,
@@ -58,12 +60,39 @@ public sealed class DefaultEmbeddingGeneratorFactory(
 
     public IEmbeddingGenerator<string, Embedding<float>>? Create(string purpose)
     {
+        // An in-process ONNX model needs no embedding server (AI:Embedding:<purpose>:OnnxDir).
+        var section = $"AI:Embedding:{purpose}";
+        if (Text.Onnx.OnnxEmbeddingConfig.IsConfigured(configuration, section))
+        {
+            return _overrides.GetOrAdd(purpose, _ =>
+            {
+                _logger.LogInformation("Embedding purpose '{Purpose}' uses the in-process ONNX model in {Dir}.",
+                    purpose, configuration[$"{section}:OnnxDir"]);
+                return Text.Onnx.OnnxEmbeddingConfig.Create(configuration, section);
+            });
+        }
+
         // Config keys are case-insensitive, so the lowercase purpose matches
         // "AI:Embedding:Routing:Model" as authored.
         var model = configuration.GetValue<string>($"AI:Embedding:{purpose}:Model");
         if (string.IsNullOrWhiteSpace(model))
         {
             return defaultGenerator; // exact current behaviour
+        }
+
+        var provider = configuration["AI:EmbeddingProvider"];
+        if (!string.Equals(provider, "ollama", StringComparison.OrdinalIgnoreCase))
+        {
+            // Name the section as configured ("Routing"), not as asked for ("routing").
+            section = configuration.GetSection("AI:Embedding").GetChildren()
+                .FirstOrDefault(child => string.Equals(child.Key, purpose, StringComparison.OrdinalIgnoreCase))?.Path
+                ?? section;
+            // Configuration boundary: never embed a purpose through Ollama unless asked to.
+            throw new InvalidOperationException(
+                $"{section}:Model is '{model}' but {section}:OnnxDir is not set, and AI:EmbeddingProvider is " +
+                $"{(provider is null ? $"{AiServiceExtensions.DefaultEmbeddingProvider} (the default)" : $"'{provider}'")}, not ollama. " +
+                $"Set {section}:OnnxDir to a directory holding onnx/model.onnx and vocab.txt, " +
+                "or set AI:EmbeddingProvider=ollama to embed this purpose through Ollama.");
         }
 
         return _overrides.GetOrAdd(purpose, _ =>

@@ -103,4 +103,30 @@ public sealed class ModesSkillTests
         foreach (var prompt in skill.ExamplePrompts)
             Assert.That((await skill.ExecuteAsync(prompt)).Declined, Is.False, prompt);
     }
+
+    // A 2026-11-28 judged run: Mixolydian was given "Characteristic interval(s): b7, 2, 3, 6",
+    // but 2, 3 and 6 are shared with major. Only the degrees that differ from the reference
+    // mode (Ionian for a major third, Aeolian for a minor third, as ScaleMode.RefMode does)
+    // characterise a mode.
+    [TestCase("What is Mixolydian", "Characteristic interval(s) against Ionian (major): `b7`.")]
+    [TestCase("What is Lydian", "Characteristic interval(s) against Ionian (major): `#4`.")]
+    [TestCase("What is Dorian", "Characteristic interval(s) against Aeolian (natural minor): `6`.")]
+    [TestCase("What is Phrygian", "Characteristic interval(s) against Aeolian (natural minor): `b2`.")]
+    [TestCase("What is Locrian", "Characteristic interval(s) against Aeolian (natural minor): `b2`, `b5`.")]
+    [TestCase("What is harmonic minor", "Characteristic interval(s) against Aeolian (natural minor): `7`.")]
+    public async Task SingleMode_CharacteristicIntervalsDifferFromTheReferenceMode(string question, string expected)
+    {
+        var response = await MakeSkill().ExecuteAsync(question);
+
+        Assert.That(response.Result, Does.Contain(expected));
+    }
+
+    [TestCase("What is Ionian")]
+    [TestCase("What is Aeolian")]
+    public async Task ReferenceMode_HasNoCharacteristicIntervalLine(string question)
+    {
+        var response = await MakeSkill().ExecuteAsync(question);
+
+        Assert.That(response.Result, Does.Not.Contain("Characteristic interval"));
+    }
 }

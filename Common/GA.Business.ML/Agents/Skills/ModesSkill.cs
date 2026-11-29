@@ -466,11 +466,12 @@ public sealed partial class ModesSkill(ILogger<ModesSkill> logger) : IOrchestrat
         }
         sb.Append('.');
         sb.AppendLine();
-        if (mode.CharacteristicIntervals.Count > 0)
+        var characteristic = CharacteristicDegrees(ComputeFormulaFromNotes(mode.Notes));
+        if (characteristic.Degrees.Count > 0)
         {
             sb.AppendLine();
-            sb.Append("Characteristic interval(s): ");
-            sb.Append(string.Join(", ", mode.CharacteristicIntervals.Select(i => $"`{i}`")));
+            sb.Append($"Characteristic interval(s) against {characteristic.Reference}: ");
+            sb.Append(string.Join(", ", characteristic.Degrees.Select(i => $"`{i}`")));
             sb.Append('.');
         }
 
@@ -563,8 +564,9 @@ public sealed partial class ModesSkill(ILogger<ModesSkill> logger) : IOrchestrat
             sb.Append($"{idx}. **{mode.Name}**");
             if (!string.IsNullOrWhiteSpace(mode.Notes))
                 sb.Append($" — on C: `{mode.Notes}`");
-            if (mode.CharacteristicIntervals.Count > 0)
-                sb.Append($" — characteristic: {string.Join(", ", mode.CharacteristicIntervals.Select(i => $"`{i}`"))}");
+            var characteristic = CharacteristicDegrees(ComputeFormulaFromNotes(mode.Notes));
+            if (characteristic.Degrees.Count > 0)
+                sb.Append($" — characteristic: {string.Join(", ", characteristic.Degrees.Select(i => $"`{i}`"))}");
             sb.AppendLine();
             idx++;
         }
@@ -959,6 +961,26 @@ public sealed partial class ModesSkill(ILogger<ModesSkill> logger) : IOrchestrat
             spelled.Add(letter + (diff > 0 ? new string('#', diff) : new string('b', -diff)));
         }
         return string.Join(" ", spelled);
+    }
+
+    private static readonly string[] IonianFormula = ["1", "2", "3", "4", "5", "6", "7"];
+    private static readonly string[] AeolianFormula = ["1", "2", "b3", "4", "5", "b6", "b7"];
+
+    /// <summary>
+    /// The degrees of <paramref name="formula"/> that differ from its reference mode:
+    /// Aeolian when the formula has a minor third, Ionian otherwise, as
+    /// <c>ScaleMode.RefMode</c> does in the domain. Modes.yaml's CharacteristicIntervals
+    /// lists a mode's available tensions instead (2, 3, 6, 7 for Ionian), so it cannot be
+    /// shown under this label.
+    /// </summary>
+    private static (string Reference, IReadOnlyList<string> Degrees) CharacteristicDegrees(string formula)
+    {
+        if (string.IsNullOrEmpty(formula)) return (string.Empty, []);
+        var degrees = formula.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var minor = degrees.Contains("b3");
+        var reference = minor ? AeolianFormula : IonianFormula;
+        return (minor ? "Aeolian (natural minor)" : "Ionian (major)",
+            degrees.Where(d => !reference.Contains(d)).ToList());
     }
 
     private static string ComputeFormulaFromNotes(string notes)

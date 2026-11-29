@@ -3,7 +3,7 @@ namespace GaApi.Services;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text;
-using System.Text.Json;
+using GA.Business.Core.Orchestration.Clients;
 using GaApi.Hubs;
 using Microsoft.AspNetCore.SignalR;
 using Path = System.IO.Path;
@@ -60,8 +60,11 @@ public sealed record PipelineStageResult(
 public sealed class PipelineExecutionService(
     ILogger<PipelineExecutionService> logger,
     IHubContext<PipelineHub> hubContext,
-    IConfiguration configuration)
+    IConfiguration configuration,
+    ITextGenerator textGenerator)
 {
+    private static readonly TimeSpan FallbackTimeout = TimeSpan.FromMinutes(2);
+
     private readonly ConcurrentDictionary<string, PipelineRun> _activeRuns = new();
     private readonly string _repoRoot = configuration["Pipeline:RepoRoot"]
         ?? FindRepoRoot();
@@ -239,9 +242,19 @@ public sealed class PipelineExecutionService(
             return await RunProcessAsync(claudePath, $"--print \"{EscapeArg(prompt)}\"", ct);
         }
 
-        // Fallback: try Ollama
-        var ollamaUrl = configuration["Ollama:BaseUrl"] ?? "http://localhost:11434";
-        return await RunOllamaAsync(ollamaUrl, prompt, ct);
+        return await GenerateWithoutCliAsync(prompt, ct);
+    }
+
+    /// <summary>
+    ///     Answers <paramref name="prompt"/> when no Claude Code CLI is installed, through the configured
+    ///     generator (the chat client; Ollama only with <c>AI:Generate:Provider=ollama</c>).
+    /// </summary>
+    internal async Task<string> GenerateWithoutCliAsync(string prompt, CancellationToken ct)
+    {
+        // Same bound as the former direct Ollama call.
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(FallbackTimeout);
+        return await textGenerator.GenerateAsync(prompt, ct: timeout.Token);
     }
 
     private async Task<string> RunProcessAsync(string fileName, string arguments, CancellationToken ct)
@@ -281,18 +294,6 @@ public sealed class PipelineExecutionService(
         }
 
         return stdout.ToString().Trim();
-    }
-
-    private static async Task<string> RunOllamaAsync(string baseUrl, string prompt, CancellationToken ct)
-    {
-        using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(2) };
-        var body = JsonSerializer.Serialize(new { model = "llama3.2", prompt, stream = false });
-        var content = new StringContent(body, Encoding.UTF8, "application/json");
-        var response = await http.PostAsync($"{baseUrl}/api/generate", content, ct);
-        response.EnsureSuccessStatusCode();
-        var json = await response.Content.ReadAsStringAsync(ct);
-        using var doc = JsonDocument.Parse(json);
-        return doc.RootElement.GetProperty("response").GetString() ?? "";
     }
 
     private async Task BroadcastAsync(string method, object payload) =>

@@ -68,15 +68,20 @@ public sealed class VoicingAgent(
         // Extract intent deterministically when possible; LLM fallback kicks in only for
         // fuzzy queries (composite extractor decides internally).
         var structured = await extractor.ExtractAsync(request.Query, cancellationToken);
-        var hasIntent = structured.ChordSymbol is not null
-                        || (structured.PitchClasses is { Length: > 0 })
-                        || structured.ModeName is not null
-                        || (structured.Tags is { Count: > 0 });
+
+        var namesMusic = structured.ChordSymbol is not null
+                         || (structured.PitchClasses is { Length: > 0 })
+                         || structured.ModeName is not null;
+        var hasIntent = namesMusic || (structured.Tags is { Count: > 0 });
 
         // No chord, mode or tag to search by — often a follow-up whose referent is in the
         // conversation ("Which chord does it fit best?"). Decline so the next agent, which
-        // reads the history, answers instead of this help text.
-        if (!hasIntent)
+        // reads the history, answers instead of this help text. A follow-up that carries only
+        // a tag declines too: its referent is in the conversation, which this agent does not
+        // read. "Show me an easy way to play it on guitar." after a D7 question searched the
+        // "open" tag alone and returned augmented hexachords; taking the previous turn's chord
+        // instead read "B" out of "tuned B E A D G B E" (2026-11-19).
+        if (!hasIntent || (!namesMusic && request.ConversationHistory is { Count: > 0 }))
         {
             return AgentResponse.Decline(
                 AgentId,
@@ -238,6 +243,8 @@ public sealed class VoicingAgent(
         return parts.Count == 0 ? "your query" : string.Join(" + ", parts);
     }
 
+    internal const string DefaultInstrument = "guitar";
+
     internal static VoicingSearchFilters? BuildSearchFilters(StructuredQuery q)
     {
         var hasFilter = q.ChordSymbol is not null
@@ -250,8 +257,10 @@ public sealed class VoicingAgent(
             return null;
         }
 
+        // Guitar unless the user names another instrument: the index also holds bass and ukulele
+        // voicings, and "drop-2 voicings for Cmaj7" ranked 4-string bass shapes first (2026-11-28).
         return new VoicingSearchFilters(
-            VoicingType: q.Instrument,
+            VoicingType: q.Instrument ?? DefaultInstrument,
             ModeName: q.ModeName,
             Tags: q.Tags is { Count: > 0 } ? [.. q.Tags] : null,
             ChordName: q.ChordSymbol);

@@ -26,10 +26,18 @@ public class ChatProviderSelectionTests
         Assert.That(Select(provider).IsClaude, Is.False);
     }
 
+    // Ollama is being phased out: it runs only when AI:ChatProvider says ollama.
     [Test]
-    public void MissingProvider_DefaultsToOllama()
+    public void MissingProvider_DefaultsToClaude()
     {
-        Assert.That(Select(null).Provider, Is.EqualTo("ollama"));
+        var selection = Select(null);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(selection.Provider, Is.EqualTo("claude"));
+            Assert.That(selection.IsClaude, Is.True);
+            Assert.That(selection.IsOllama, Is.False);
+        });
     }
 
     [TestCase("mistral")]

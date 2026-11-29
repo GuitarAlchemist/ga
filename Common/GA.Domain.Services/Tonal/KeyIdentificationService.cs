@@ -201,27 +201,7 @@ public static partial class KeyIdentificationService
             .Select(kd =>
             {
                 var matchCount = parsed.Count(chord =>
-                    kd.DiatonicTriads.Any(t =>
-                    {
-                        if (t.RootPc != chord.RootPc) return false;
-                        if (chord.Quality == ChordQuality.Dominant)
-                        {
-                            var isMajorKey = kd.Name.Contains("major", StringComparison.OrdinalIgnoreCase);
-                            var idx = Array.FindIndex(kd.DiatonicTriads, x => x.RootPc == t.RootPc);
-                            if (isMajorKey)
-                            {
-                                return idx == 4 && t.Quality == ChordQuality.Major;
-                            }
-                            else
-                            {
-                                // VII7 only: its four notes are all in the natural minor scale. The harmonic-minor
-                                // V7 is not, so it is recognised by CadenceWeight when it resolves to i,
-                                // instead of making every V7/vi in a major key pull toward the relative minor.
-                                return idx == 6 && t.Quality == ChordQuality.Major;
-                            }
-                        }
-                        return t.Quality == chord.Quality;
-                    }));
+                    Enumerable.Range(0, kd.DiatonicTriads.Length).Any(degree => MatchesTriadAt(kd, degree, chord)));
 
                 return (Candidate: new KeyCandidate(
                     Key: kd.Name,
@@ -238,6 +218,34 @@ public static partial class KeyIdentificationService
             .ThenByDescending(s => s.Candidate.Key.EndsWith("major", StringComparison.OrdinalIgnoreCase))
             .ThenBy(s => s.Candidate.Key)
             .Select(s => s.Candidate)];
+    }
+
+    // Whether the chord is the key's diatonic triad on the 0-based degree, as Identify counts it.
+    private static bool MatchesTriadAt(DomainKeyData kd, int degree, (int RootPc, ChordQuality Quality) chord)
+    {
+        var t = kd.DiatonicTriads[degree];
+        if (t.RootPc != chord.RootPc) return false;
+        if (chord.Quality != ChordQuality.Dominant) return t.Quality == chord.Quality;
+
+        // A dominant seventh is diatonic on V of a major key. In a minor key only VII7 is: its four
+        // notes are all in the natural minor scale. The harmonic-minor V7 is not, so it is recognised
+        // by CadenceWeight when it resolves to i, instead of making every V7/vi in a major key pull
+        // toward the relative minor.
+        var isMajorKey = kd.Name.Contains("major", StringComparison.OrdinalIgnoreCase);
+        return degree == (isMajorKey ? 4 : 6) && t.Quality == ChordQuality.Major;
+    }
+
+    /// <summary>
+    /// The 0-based scale degree of <paramref name="chordSymbol"/> in <paramref name="keyName"/>
+    /// ("C major", "A minor") when the chord is diatonic as <see cref="Identify"/> counts it, else null.
+    /// </summary>
+    public static int? DiatonicDegree(string keyName, string chordSymbol)
+    {
+        var keyData = AllKeys.FirstOrDefault(k => k.Name.Equals(keyName, StringComparison.OrdinalIgnoreCase));
+        if (keyData is null || ParseChordRootAndQuality(chordSymbol) is not { } chord) return null;
+
+        var degree = Array.FindIndex(keyData.DiatonicTriads, t => t.RootPc == chord.RootPc);
+        return degree >= 0 && MatchesTriadAt(keyData, degree, chord) ? degree : null;
     }
 
     // 2 when the progression ends on the key's dominant (major triad or dominant seventh on

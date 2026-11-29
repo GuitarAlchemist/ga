@@ -213,7 +213,7 @@ public class ChatbotController(
     }
 
     /// <summary>
-    ///     Check whether the Ollama service is reachable and the chatbot is ready to respond.
+    ///     Check whether the configured chat provider (<c>AI:ChatProvider</c>) is reachable and the chatbot is ready to respond.
     ///     A failed last generation (see <see cref="ChatGenerationHealth"/>) reports unavailable.
     /// </summary>
     /// <remarks>
@@ -243,7 +243,7 @@ public class ChatbotController(
             IsAvailable = isAvailable,
             Message = isAvailable
                 ? "Chatbot is ready"
-                : "Chatbot is not available. Please ensure Ollama is running.",
+                : "Chatbot is not available. Please check the configured chat provider (AI:ChatProvider).",
             Timestamp = DateTime.UtcNow
         };
 

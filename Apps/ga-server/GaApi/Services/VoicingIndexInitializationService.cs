@@ -171,7 +171,7 @@ public sealed class VoicingIndexInitializationService(
         }
         else
         {
-            logger.LogInformation("No cache found, generating embeddings using batch Ollama service...");
+            logger.LogInformation("No cache found, generating embeddings with the configured embedding provider...");
         }
 
         var allEmbeddings =
@@ -218,7 +218,7 @@ public sealed class VoicingIndexInitializationService(
                 catch (Exception ex)
                 {
                     logger.LogWarning(ex,
-                        "On-demand embedding failed for text '{Text}' — Ollama may be offline. " +
+                        "On-demand embedding failed for text '{Text}' — the embedding provider may be unavailable. " +
                         "Using zero vector; semantic search degraded for this voicing.",
                         text[..Math.Min(50, text.Length)]);
                     return [];
@@ -350,7 +350,7 @@ public sealed class VoicingIndexInitializationService(
             catch (Exception ex)
             {
                 logger.LogWarning(ex,
-                    "Batch embedding generation failed for texts {Start}-{End} — Ollama may be offline. " +
+                    "Batch embedding generation failed for texts {Start}-{End} — the embedding provider may be unavailable. " +
                     "Skipping batch; voicing semantic search will be degraded for these entries.",
                     i, Math.Min(i + batchSize, uniqueTexts.Length));
                 continue;

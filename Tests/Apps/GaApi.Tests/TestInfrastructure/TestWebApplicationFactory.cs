@@ -5,8 +5,16 @@ using System.Text;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 
-public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
+/// <param name="pinProviders">
+///     True (the default) sets <c>AI:ChatProvider</c> and <c>AI:EmbeddingProvider</c> to <c>ollama</c>.
+///     False runs the host in the <see cref="UnpinnedEnvironment" /> environment with no provider
+///     setting, so GaApi's own defaults (<c>claude</c> + <c>onnx</c>) apply; the caller supplies fakes.
+/// </param>
+public sealed class TestWebApplicationFactory(bool pinProviders = true) : WebApplicationFactory<Program>
 {
+    /// <summary>The environment of an unpinned host: not Development, so no dev settings load.</summary>
+    public const string UnpinnedEnvironment = "Testing";
+
     protected override IEnumerable<Assembly> GetTestAssemblies() =>
         [typeof(TestWebApplicationFactory).Assembly];
 
@@ -34,7 +42,21 @@ public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
         // test in this assembly blew up at host build with InvalidOperationException
         // out of AnthropicProvider.CreateChatClient. Chat transport fixtures supply
         // deterministic intake/provider dependencies where they need them.
-        builder.UseSetting("AI:ChatProvider", "ollama");
+        //
+        // GaApi defaults to the in-process ONNX embedders, which need model directories
+        // CI does not have. Building the Ollama generator makes no request; tests that
+        // embed replace IEmbeddingGenerator with a fake.
+        if (pinProviders)
+        {
+            builder.UseSetting("AI:ChatProvider", "ollama");
+            builder.UseSetting("AI:EmbeddingProvider", "ollama");
+        }
+        else
+        {
+            // No AI:* setting at all: outside Development, neither appsettings.Development.json
+            // nor the user secrets load. Non-Development hosts gate /api/chatbot/* on X-Api-Key.
+            builder.UseEnvironment(UnpinnedEnvironment);
+        }
 
         // HTTP contracts do not exercise offline corpus generation. Avoid rebuilding
         // the voicing index and issuing embedding requests whenever a test host starts.

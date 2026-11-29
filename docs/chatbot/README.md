@@ -75,12 +75,12 @@ These two were previously buried under
 | `Apps/ga-server/GaApi/Hubs/ChatbotHub.cs` | ✅ de-facto canonical | Public `/chatbot/` demo SignalR path. |
 | `Apps/ga-server/GaApi/Controllers/AgUiChatController.cs` | ✅ canonical for AG-UI | AG-UI bridge for ga-react-components / ga-client surfaces. |
 | `Apps/ga-server/GaApi/Controllers/ChatbotController.cs` | 🟡 parallel-to-canonical | REST/SSE sibling surface over the orchestrator; keep in sync with `ChatbotHub`. |
-| `Apps/GaChatbot/` (console) | ✅ secondary | Local-dev REPL; not started by Aspire. |
+| Apps/GaChatbot/ (console) | 🪦 deleted 2026-11-28 | Never built on main and not started by Aspire; use `Apps/GaChatbotCli/`. |
 | `Apps/GaChatbotCli/` | ✅ secondary | Production CLI; supports `--json` and `--interactive`. |
 | `GaMcpServer/Tools/ChatTool.cs` | ✅ live | MCP tool (`AskChatbot`) calling `/api/chatbot/agui/json`. |
-| `Apps/GuitarAlchemistChatbot/` | 🪦 deleted 2026-05-02 | Replaced by `GaChatbot` per implementation_plan_chatbot_rewrite. |
-| `Experiments/ChatbotExample1/` | 🪦 deleted 2026-05-02 | Blazor sandbox using GitHub Models; never on canonical path. |
-| `Apps/ga-dashboard/src/app/chat/` | 🪦 deleted 2026-05-02 | Angular shim calling a non-running microservice. |
+| Apps/GuitarAlchemistChatbot/ | 🪦 deleted 2026-05-02 | Replaced by `GaChatbot` per implementation_plan_chatbot_rewrite. |
+| Experiments/ChatbotExample1/ | 🪦 deleted 2026-05-02 | Blazor sandbox using GitHub Models; never on canonical path. |
+| Apps/ga-dashboard/src/app/chat/ | 🪦 deleted 2026-05-02 | Angular shim calling a non-running microservice. |
 
 ## Out of scope here
 
