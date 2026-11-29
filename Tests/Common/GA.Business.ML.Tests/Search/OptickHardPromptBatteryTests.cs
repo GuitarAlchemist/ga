@@ -183,6 +183,37 @@ public class OptickHardPromptBatteryTests
         Assert.That(e.ChordSymbol, Is.Null);
     }
 
+    // ─── Probes 11–12: the filters the chatbot sends, on the production hybrid path ─
+    // On 2026-11-28 both queries returned rows named for the chord that held other notes (a D in
+    // "Cmaj7(shell)"), and neither a drop-2 nor a shell came back. Every result must now be the
+    // requested chord in the requested shape.
+    [TestCase("Show me drop-2 voicings for Cmaj7", new[] { 0, 4, 7, 11 }, 4)]
+    [TestCase("Give me a G7 shell voicing", new[] { 7, 11, 2, 5 }, 3)]
+    public async Task P11_P12_ChatbotFilters_ReturnOnlyTheRequestedChordAndShape(string query, int[] chordTones, int noteCount)
+    {
+        SkipIfNoStrategy();
+        var extracted = await _extractor!.ExtractAsync(query);
+        var filters = GA.Business.ML.Agents.VoicingAgent.BuildSearchFilters(extracted)!;
+        var results = await _strategy!.HybridSearchAsync(_encoder!.Encode(extracted), filters, 10);
+
+        TestContext.Out.WriteLine($"=== '{query}' → chord={filters.ChordName} tags={string.Join(",", filters.Tags ?? [])}");
+        foreach (var r in results)
+        {
+            TestContext.Out.WriteLine($"    score={r.Score:F4}  {r.Document.ChordName}  {r.Document.Diagram}  midi={string.Join(",", r.Document.MidiNotes)}");
+        }
+
+        Assert.That(results, Is.Not.Empty);
+        Assert.Multiple(() =>
+        {
+            foreach (var r in results)
+            {
+                var pcs = r.Document.MidiNotes.Select(n => ((n % 12) + 12) % 12).ToHashSet();
+                Assert.That(pcs.IsSubsetOf(chordTones), Is.True, $"{r.Document.Diagram} holds a note outside the chord");
+                Assert.That(r.Document.MidiNotes, Has.Length.EqualTo(noteCount), $"{r.Document.Diagram} is not the requested shape");
+            }
+        });
+    }
+
     // ─── helpers ──────────────────────────────────────────────────────────────
 
     private async Task RunAndDump(string query, int limit)

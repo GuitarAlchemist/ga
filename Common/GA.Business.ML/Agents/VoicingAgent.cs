@@ -243,6 +243,8 @@ public sealed class VoicingAgent(
         return parts.Count == 0 ? "your query" : string.Join(" + ", parts);
     }
 
+    internal const string DefaultInstrument = "guitar";
+
     internal static VoicingSearchFilters? BuildSearchFilters(StructuredQuery q)
     {
         var hasFilter = q.ChordSymbol is not null
@@ -255,8 +257,10 @@ public sealed class VoicingAgent(
             return null;
         }
 
+        // Guitar unless the user names another instrument: the index also holds bass and ukulele
+        // voicings, and "drop-2 voicings for Cmaj7" ranked 4-string bass shapes first (2026-11-28).
         return new VoicingSearchFilters(
-            VoicingType: q.Instrument,
+            VoicingType: q.Instrument ?? DefaultInstrument,
             ModeName: q.ModeName,
             Tags: q.Tags is { Count: > 0 } ? [.. q.Tags] : null,
             ChordName: q.ChordSymbol);
