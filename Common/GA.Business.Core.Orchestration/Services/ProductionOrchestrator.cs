@@ -9,10 +9,12 @@ using GA.Business.Core.Orchestration.Trace;
 using GA.Business.ML.Agents;
 using GA.Business.ML.Agents.Hooks;
 using GA.Business.ML.Agents.Intents;
+using GA.Business.ML.Agents.Language;
 using GA.Business.ML.Agents.Skills;
 using GA.Business.ML.Embeddings;
 using GA.Business.ML.Retrieval;
 using GA.Business.ML.Tabs;
+using Microsoft.Extensions.DependencyInjection;
 
 /// <summary>
 /// Top-level orchestrator that unifies RAG, tab analysis, path optimization,
@@ -195,7 +197,8 @@ public class ProductionOrchestrator(
         IReadOnlyList<ChatHistoryTurn> AgentHistory,
         AnswerSink? Sink,
         Activity? Activity,
-        Stopwatch Stopwatch);
+        Stopwatch Stopwatch,
+        string? UserLanguage = null);
 
     /// <summary>Where a streamed answer goes: its routing first, then its tokens.</summary>
     private sealed record AnswerSink(
@@ -269,8 +272,15 @@ public class ProductionOrchestrator(
             return blocked;
         }
 
+        // ── Language: the deterministic skills parse and answer English ──────
+        // A message in another language is read in English for the cascade, and an English
+        // answer goes back in the user's language (DeliverAsync). The LLM agent path keeps
+        // the message as written and answers in its language.
+        var translated = await TranslateToEnglishAsync(hookCtx.CurrentMessage, ct);
+
         var turn = new CascadeTurn(
-            req, hookCtx.CurrentMessage, sessionId, correlationId, agentHistory, sink, activity, sw);
+            req, translated?.English ?? hookCtx.CurrentMessage, sessionId, correlationId, agentHistory, sink, activity, sw,
+            translated?.Language);
 
         // ── Deterministic voicing guard runs BEFORE semantic intent routing ──
         // The semantic embedding router can mis-rank an explicit voicing query
@@ -715,6 +725,19 @@ public class ProductionOrchestrator(
         CancellationToken ct,
         bool alreadyEmitted = false)
     {
+        if (!alreadyEmitted && turn.UserLanguage is { } language
+            && services.GetService<IChatTranslator>() is { } translator)
+        {
+            var answer = await translator.FromEnglishAsync(response.NaturalLanguageAnswer, language, ct);
+            if (!string.Equals(answer, response.NaturalLanguageAnswer, StringComparison.Ordinal))
+            {
+                response = response with { NaturalLanguageAnswer = answer };
+                hookResponse = hookResponse with { Result = answer };
+                traceCapture.AddStep("language.answer_translated", "completed", 0,
+                    new Dictionary<string, object?> { ["language"] = language });
+            }
+        }
+
         turn.Stopwatch.Stop();
         turn.Activity?.SetTag("orchestration.elapsed_ms", turn.Stopwatch.ElapsedMilliseconds);
 
@@ -728,6 +751,25 @@ public class ProductionOrchestrator(
             await hook.OnResponseSent(sentCtx, ct);
 
         return response;
+    }
+
+    /// <summary>The message in English when it is in another language and translation is on.</summary>
+    private async Task<TranslatedMessage?> TranslateToEnglishAsync(string message, CancellationToken ct)
+    {
+        if (services.GetService<IChatTranslator>() is not { } translator) return null;
+        var started = Stopwatch.GetTimestamp();
+        var translated = await translator.ToEnglishAsync(message, ct);
+        if (translated is not null)
+        {
+            traceCapture.AddStep("language.translated", "completed",
+                (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds,
+                new Dictionary<string, object?>
+                {
+                    ["language"] = translated.Language,
+                    ["english"]  = translated.English,
+                });
+        }
+        return translated;
     }
 
     /// <summary>
