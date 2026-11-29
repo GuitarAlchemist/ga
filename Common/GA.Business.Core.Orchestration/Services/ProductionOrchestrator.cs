@@ -131,22 +131,19 @@ public class ProductionOrchestrator(
                 ["routing.declined_id"] = intentId,
                 ["routing.note"]        = "intent found no input it handles; falling through to LLM agent path",
             });
+    // Only words that ask for voicings. "fingering", "chord shape", "shell", "grip" and
+    // "fretting" also name what the hand already plays ("I play the fingering for a G chord with a
+    // capo on fret 3", "the fret span of the fingering x32010"), and the guard sent such questions
+    // to the voicing agent. Voicing requests phrased with them still reach it through VoicingIntent.
     private static readonly string[] ExplicitVoicingKeywords =
     [
         "voicing",
         "voicings",
-        "chord shape",
-        "chord shapes",
-        "fingering",
-        "fingerings",
         "drop 2",
         "drop2",
         "drop 3",
         "drop3",
         "rootless",
-        "shell",
-        "grip",
-        "fretting"
     ];
 
     /// <summary>
@@ -819,7 +816,7 @@ public class ProductionOrchestrator(
     // capo and CAGED questions do, not a request for voicings. The guard used to match it and sent
     // "with a capo on fret 3, what key does a G shape sound in?" to the voicing agent (issue #888);
     // such questions now go to the semantic intent router. The chord-name form of the remaining
-    // nouns ("Cmaj7 voicing", "Am fingering") is covered by the keywords.
+    // nouns ("Cmaj7 voicing") is covered by the keywords.
     private static bool IsExplicitVoicingRequest(string message)
     {
         var lower = message.ToLowerInvariant();
