@@ -77,9 +77,6 @@ public class SkillParityMatrixTests
         new("circle-of-fifths",      "circle-of-fifths",
             typeof(GA.Business.ML.Agents.Skills.CircleOfFifthsSkill),
             [], "catalog"),
-        new("practice-routine",      "practice-routine",
-            typeof(GA.Business.ML.Agents.Skills.PracticeRoutineSkill),
-            [], "catalog"),
         new("genre-essentials",      "genre-essentials",
             typeof(GA.Business.ML.Agents.Skills.GenreEssentialsSkill),
             [], "catalog"),
@@ -112,6 +109,11 @@ public class SkillParityMatrixTests
         // verified SKILL.md body.
         new("functional-harmony",    "functional-harmony",
             typeof(GA.Business.ML.Agents.Skills.FunctionalHarmonySkill),
+            [], "reference"),
+
+        // Catalog until 2026-11-29: it returned all six templates for any question.
+        new("practice-routine",      "practice-routine",
+            typeof(GA.Business.ML.Agents.Skills.PracticeRoutineSkill),
             [], "reference"),
 
         // MCP-tool-driven skills (SKILL.md → ga_* tool → IOrchestratorSkill)
