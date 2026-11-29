@@ -77,6 +77,7 @@ public class ChatProviderAvailabilityTests
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["AI:ChatProvider"] = "ollama",
+            ["AI:EmbeddingProvider"] = "ollama",
             ["Ollama:BaseUrl"] = "http://127.0.0.1:9"
         }).Build();
         var services = new ServiceCollection();

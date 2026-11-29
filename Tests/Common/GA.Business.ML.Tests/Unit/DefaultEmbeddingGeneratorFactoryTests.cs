@@ -19,8 +19,32 @@ public class DefaultEmbeddingGeneratorFactoryTests
             .AddInMemoryCollection(kv.ToDictionary(x => x.Key, x => (string?)x.Value))
             .Build();
 
+    // A Model-only override embeds through Ollama, which needs the provider to say so.
+    private static readonly (string Key, string Value) Ollama = ("AI:EmbeddingProvider", "ollama");
+
     private static IEmbeddingGenerator<string, Embedding<float>> StubDefault() =>
         new Mock<IEmbeddingGenerator<string, Embedding<float>>>().Object;
+
+    // Ollama is being phased out: without AI:EmbeddingProvider=ollama, a Model-only override
+    // fails naming the OnnxDir to set instead of silently building an Ollama embedder.
+    [TestCase(null)]
+    [TestCase("onnx")]
+    [TestCase("docker")]
+    public void Create_ModelWithoutOnnxDir_ProviderNotOllama_FailsNamingTheOnnxDir(string? provider)
+    {
+        var settings = new List<(string Key, string Value)> { ("AI:Embedding:Routing:Model", "bge-large") };
+        if (provider is not null)
+        {
+            settings.Add(("AI:EmbeddingProvider", provider));
+        }
+        var factory = new DefaultEmbeddingGeneratorFactory(Config([.. settings]), StubDefault());
+
+        var error = Assert.Throws<InvalidOperationException>(() => factory.Create("Routing"));
+
+        Assert.That(error!.Message, Does.Contain("AI:Embedding:Routing:OnnxDir")
+            .And.Contain(provider is null ? "onnx (the default)" : $"'{provider}'")
+            .And.Contain("AI:EmbeddingProvider=ollama"));
+    }
 
     [Test]
     public void Create_NoOverride_ReturnsDefaultGenerator()
@@ -37,7 +61,7 @@ public class DefaultEmbeddingGeneratorFactoryTests
     {
         var def = StubDefault();
         var factory = new DefaultEmbeddingGeneratorFactory(
-            Config(("AI:Embedding:routing:Model", "bge-large"), ("Ollama:BaseUrl", "http://localhost:11434")),
+            Config(Ollama, ("AI:Embedding:routing:Model", "bge-large"), ("Ollama:BaseUrl", "http://localhost:11434")),
             def);
 
         var a = factory.Create("routing");
@@ -56,7 +80,7 @@ public class DefaultEmbeddingGeneratorFactoryTests
     {
         var def = StubDefault();
         var factory = new DefaultEmbeddingGeneratorFactory(
-            Config(("AI:Embedding:routing:Model", "bge-large")), def);
+            Config(Ollama, ("AI:Embedding:routing:Model", "bge-large")), def);
 
         Assert.Multiple(() =>
         {
@@ -74,6 +98,7 @@ public class DefaultEmbeddingGeneratorFactoryTests
         // the same gated endpoint, so it must carry the same headers (and never over HTTP).
         var factory = new DefaultEmbeddingGeneratorFactory(
             Config(
+                Ollama,
                 ("AI:Embedding:routing:Model", "bge-large"),
                 ("Ollama:BaseUrl", baseUrl),
                 ("Ollama:AccessClientId", "id.access"),
