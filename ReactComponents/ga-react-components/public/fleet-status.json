@@ -76,10 +76,10 @@
     }
   ],
   "meta": {
-    "commitSha": "cf43b2b7f267f9408a09974abb48186995645f36",
-    "generatedAt": "2026-11-29T02:51:46.274118+00:00",
+    "commitSha": "055a0ab3b9d337d84dd3830c8d4ec0e33e23f3cd",
+    "generatedAt": "2026-11-29T02:53:09.713961+00:00",
     "repoCount": 5,
-    "totalPRs": 48
+    "totalPRs": 44
   },
   "repos": [
     {
@@ -113,7 +113,7 @@
         "verdict": "warn"
       },
       "name": "ga",
-      "prCount": 30,
+      "prCount": 26,
       "prs": [
         {
           "ageDays": 0,
@@ -126,42 +126,6 @@
           "number": 943,
           "title": "chore(test): add weekly mutation testing over the chord code",
           "url": "https://github.com/GuitarAlchemist/ga/pull/943"
-        },
-        {
-          "ageDays": 0,
-          "author": "spareilleux",
-          "createdAt": "2026-11-29T00:14:57Z",
-          "failingChecks": 0,
-          "headRef": "fix/improvisation-key-aware-modes",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 939,
-          "title": "fix(chat): give each chord of a diatonic progression the mode of its degree",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/939"
-        },
-        {
-          "ageDays": 0,
-          "author": "spareilleux",
-          "createdAt": "2026-11-29T00:04:20Z",
-          "failingChecks": 0,
-          "headRef": "fix/modes-characteristic-intervals",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 938,
-          "title": "fix(chat): compute a mode's characteristic intervals from its formula",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/938"
-        },
-        {
-          "ageDays": 0,
-          "author": "spareilleux",
-          "createdAt": "2026-11-28T23:55:11Z",
-          "failingChecks": 0,
-          "headRef": "fix/catalog-skill-meta-sections",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 937,
-          "title": "fix(chat): strip refusal and hand-off sections from catalog skill answers",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/937"
         },
         {
           "ageDays": 0,
@@ -214,18 +178,6 @@
         {
           "ageDays": 1,
           "author": "spareilleux",
-          "createdAt": "2026-11-27T13:52:11Z",
-          "failingChecks": 0,
-          "headRef": "feat/aux-no-ollama",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 932,
-          "title": "feat: move the semantic judge and GaChatbotCli off Ollama by default",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/932"
-        },
-        {
-          "ageDays": 1,
-          "author": "spareilleux",
           "createdAt": "2026-11-27T13:41:57Z",
           "failingChecks": 0,
           "headRef": "feat/deploy-onnx-embedders",
@@ -266,7 +218,7 @@
           "failingChecks": 0,
           "headRef": "fix/beginner-chords-followup",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 926,
           "title": "fix(chat): let the beginner-chords catalogue decline follow-up turns",
           "url": "https://github.com/GuitarAlchemist/ga/pull/926"
