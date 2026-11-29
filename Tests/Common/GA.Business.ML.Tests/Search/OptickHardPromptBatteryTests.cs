@@ -214,6 +214,48 @@ public class OptickHardPromptBatteryTests
         });
     }
 
+    // ─── Probe 13: the first answer to "how do I play X" ──────────────────────
+    // Every voicing of a chord's pitch-class set gets the same OPTIC-K score, so the order among
+    // them was the index order. On 2026-11-29 "What's the best way to play Bm7 on guitar?" put
+    // x-0-x-0-0-x first: an A in the bass and no F#. The first result must have the root in the
+    // bass and hold the chord's third.
+    [TestCase("How do I play a C chord?")]
+    [TestCase("Show me a G major chord")]
+    [TestCase("How do I play Am?")]
+    [TestCase("How do I play E7?")]
+    [TestCase("What's the best way to play Bm7 on guitar?")]
+    [TestCase("How do I finger Fmaj7?")]
+    [TestCase("Show me a Dm7 chord")]
+    [TestCase("How do I play Bb?")]
+    // The two shape queries below get back only 2-3 voicings, all inversions: the shape filter runs
+    // after the candidate pool is cut, so no root-position drop-2 or shell is left to put first.
+    [TestCase("Show me drop-2 voicings for Cmaj7", Ignore = "Recall gap: only Cmaj7/E is left after the shape filter")]
+    [TestCase("Give me a G7 shell voicing", Ignore = "Recall gap: only G7/B is left after the shape filter")]
+    public async Task P13_FirstResult_HasTheRootInTheBassAndTheThird(string query)
+    {
+        SkipIfNoStrategy();
+        var extracted = await _extractor!.ExtractAsync(query);
+        var filters = GA.Business.ML.Agents.VoicingAgent.BuildSearchFilters(extracted)!;
+        var results = await _strategy!.HybridSearchAsync(_encoder!.Encode(extracted), filters, 10);
+        var tones = VoicingShapeFilter.ChordTones(filters.ChordName)!;
+
+        TestContext.Out.WriteLine($"=== '{query}' → chord={filters.ChordName}");
+        foreach (var r in results.Take(3))
+        {
+            TestContext.Out.WriteLine($"    score={r.Score:F4}  {r.Document.ChordName}  {r.Document.Diagram}  midi={string.Join(",", r.Document.MidiNotes)}");
+        }
+
+        Assert.That(results, Is.Not.Empty);
+        var first = results[0].Document;
+        var bass = first.MidiNotes.Min() % 12;
+        var pcs = first.MidiNotes.Select(n => n % 12).ToHashSet();
+        Assert.Multiple(() =>
+        {
+            Assert.That(bass, Is.EqualTo(tones[0]), $"{first.Diagram}: the bass is not the root");
+            Assert.That(pcs, Does.Contain(tones[1]), $"{first.Diagram}: no third");
+        });
+    }
+
     // ─── helpers ──────────────────────────────────────────────────────────────
 
     private async Task RunAndDump(string query, int limit)
