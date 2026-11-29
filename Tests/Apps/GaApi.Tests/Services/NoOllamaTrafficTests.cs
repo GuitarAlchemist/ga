@@ -45,6 +45,8 @@ public class NoOllamaTrafficTests
             // replaces it, so nothing is ever sent with it.
             builder.UseSetting("Anthropic:ApiKey", "test-key-never-sent");
             builder.UseSetting("AI:EmbeddingProvider", "onnx");
+            // Satisfies the startup check; the fake generator below means the model is never loaded.
+            builder.UseSetting("AI:Embedding:Default:OnnxDir", "unused-onnx-model-dir");
             builder.UseSetting("Ollama:Endpoint", sentinel.BaseUrl);
             builder.UseSetting("Ollama:BaseUrl", sentinel.BaseUrl);
             builder.ConfigureTestServices(services =>

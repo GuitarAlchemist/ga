@@ -8,8 +8,9 @@ using Configuration;
 ///     this snapshot, so status always describes the provider and model that requests use.
 /// </summary>
 /// <param name="Provider">
-///     <c>AI:ChatProvider</c>: <c>claude</c> or <c>anthropic</c>, <c>docker</c>, or <c>ollama</c> (the default).
-///     Any other value fails at startup instead of silently running on Ollama.
+///     <c>AI:ChatProvider</c>: <c>claude</c> (the default) or <c>anthropic</c>, <c>docker</c>, or <c>ollama</c>.
+///     Ollama is being phased out, so it runs only when this says <c>ollama</c>. Any other value fails
+///     at startup instead of silently running on a provider nobody chose.
 /// </param>
 /// <param name="CascadeProvider"><c>AI:CascadeProvider</c>: optional secondary used when the primary fails.</param>
 /// <param name="OllamaModel"><c>Chatbot:Model</c>, then <c>Ollama:ChatModel</c>, then <c>llama3.2:3b</c>.</param>
@@ -36,9 +37,12 @@ public sealed record ChatProviderSelection(
     /// <summary>True when GaApi runs on Ollama, the only case where its services may call Ollama.</summary>
     public bool IsOllama => string.Equals(Provider, "ollama", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>The provider used when <c>AI:ChatProvider</c> is unset.</summary>
+    public const string DefaultProvider = "claude";
+
     public static ChatProviderSelection FromConfiguration(IConfiguration configuration)
     {
-        var provider = configuration["AI:ChatProvider"] ?? "ollama";
+        var provider = configuration["AI:ChatProvider"] ?? DefaultProvider;
         if (!SupportedProviders.Contains(provider, StringComparer.OrdinalIgnoreCase))
         {
             // Configuration boundary: fail at startup rather than run on a provider nobody chose.

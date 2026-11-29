@@ -16,6 +16,9 @@ using Services;
 /// </summary>
 public static class AiServiceExtensions
 {
+    /// <summary>The embedding provider used when <c>AI:EmbeddingProvider</c> is unset.</summary>
+    public const string DefaultEmbeddingProvider = "onnx";
+
     extension(IServiceCollection services)
     {
         /// <summary>
@@ -39,7 +42,11 @@ public static class AiServiceExtensions
             //    purpose-aware IEmbeddingGeneratorFactory through the same shared registration
             //    as GaChatbot.Api, so AI:Embedding:Routing:Model (e.g. bge-large) reaches the
             //    semantic intent router together with AI:Routing:MinConfidence.
-            var embeddingProvider = configuration["AI:EmbeddingProvider"] ?? "ollama";
+            //    Ollama is being phased out: the in-process ONNX models are the default, and
+            //    Ollama embeds only with AI:EmbeddingProvider=ollama.
+            var embeddingProvider = configuration["AI:EmbeddingProvider"] ?? DefaultEmbeddingProvider;
+            if (string.Equals(embeddingProvider, "onnx", StringComparison.OrdinalIgnoreCase))
+                RequireOnnxEmbeddingSettings(configuration);
             services.AddTextEmbeddings(embeddingProvider, configuration);
 
             // 4. Register Repository
@@ -57,6 +64,40 @@ public static class AiServiceExtensions
 
             return services;
         }
+
+        /// <summary>
+        ///     Fails at startup, naming the key to set, when the ONNX embedders lack their model
+        ///     directories: <c>AI:Embedding:Default:OnnxDir</c>, and <c>AI:Embedding:&lt;purpose&gt;:OnnxDir</c>
+        ///     for any purpose that names a <c>Model</c> (without its directory, the purpose factory
+        ///     would embed that purpose through Ollama).
+        /// </summary>
+        private static void RequireOnnxEmbeddingSettings(IConfiguration configuration)
+        {
+            const string rollback = "or set AI:EmbeddingProvider=ollama to embed through Ollama.";
+            var selected = configuration["AI:EmbeddingProvider"] is null ? "onnx (the default)" : "onnx";
+            if (!GA.Business.ML.Text.Onnx.OnnxEmbeddingConfig.IsConfigured(configuration, "AI:Embedding:Default"))
+            {
+                // Configuration boundary: fail at startup rather than on the first embedding.
+                throw new InvalidOperationException(
+                    $"AI:EmbeddingProvider is {selected}, but AI:Embedding:Default:OnnxDir is not set. " +
+                    "Point it at a directory holding onnx/model.onnx and vocab.txt (e.g. nomic-embed-text-v1.5), " +
+                    rollback);
+            }
+
+            foreach (var purpose in configuration.GetSection("AI:Embedding").GetChildren())
+            {
+                var section = $"AI:Embedding:{purpose.Key}";
+                if (!string.IsNullOrWhiteSpace(purpose["Model"]) &&
+                    !GA.Business.ML.Text.Onnx.OnnxEmbeddingConfig.IsConfigured(configuration, section))
+                {
+                    throw new InvalidOperationException(
+                        $"AI:EmbeddingProvider is {selected} and {section}:Model is set, but {section}:OnnxDir is not. " +
+                        $"Set {section}:OnnxDir (e.g. bge-large-en-v1.5 for Routing, with Pooling=cls), " +
+                        $"remove {section}:Model to use the default embedder, " + rollback);
+                }
+            }
+        }
+
         /// <summary>
         ///     Add LLM (Large Language Model) services
         /// </summary>
@@ -111,7 +152,8 @@ public static class AiServiceExtensions
             // appsettings.Development.json). Anthropic costs ~$0.10–0.20 per
             // soak run vs Ollama's hosting requirements; for the public demo
             // and Phase 3 measurement Haiku 4.5 wins on tool-use reliability.
-            // Falls back to Ollama for offline / cost-sensitive setups.
+            // claude is the default; AI:ChatProvider=ollama keeps Ollama for offline /
+            // cost-sensitive setups while it is phased out.
             //
             // EAGER (claude): build the client now, not via a Singleton lambda. The
             // lambda variant deferred CreateChatClient until first request,
@@ -126,9 +168,21 @@ public static class AiServiceExtensions
             // over when the primary times out or is unreachable.
             if (selection.IsClaude)
             {
-                var anthropicClient = GA.Providers.Anthropic.AnthropicProvider.CreateChatClient(
-                    configuration,
-                    configuration["Anthropic:Model"]);
+                IChatClient anthropicClient;
+                try
+                {
+                    anthropicClient = GA.Providers.Anthropic.AnthropicProvider.CreateChatClient(
+                        configuration,
+                        configuration["Anthropic:Model"]);
+                }
+                catch (InvalidOperationException ex) when (configuration["AI:ChatProvider"] is null)
+                {
+                    // Configuration boundary: say why Anthropic was chosen when nobody chose it.
+                    throw new InvalidOperationException(
+                        $"AI:ChatProvider is unset and defaults to {ChatProviderSelection.DefaultProvider}. {ex.Message} " +
+                        "Or set AI:ChatProvider=ollama to run on Ollama.",
+                        ex);
+                }
                 services.AddSingleton<IChatClient>(sp =>
                     RecordingGenerationOutcomes(WithCascadeFallback(anthropicClient, selection, configuration, sp), sp));
             }

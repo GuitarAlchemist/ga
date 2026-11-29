@@ -36,6 +36,11 @@ public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
         // deterministic intake/provider dependencies where they need them.
         builder.UseSetting("AI:ChatProvider", "ollama");
 
+        // GaApi defaults to the in-process ONNX embedders, which need model directories
+        // CI does not have. Building the Ollama generator makes no request; tests that
+        // embed replace IEmbeddingGenerator with a fake.
+        builder.UseSetting("AI:EmbeddingProvider", "ollama");
+
         // HTTP contracts do not exercise offline corpus generation. Avoid rebuilding
         // the voicing index and issuing embedding requests whenever a test host starts.
         builder.UseSetting("VoicingSearch:EnableIndexing", "false");
