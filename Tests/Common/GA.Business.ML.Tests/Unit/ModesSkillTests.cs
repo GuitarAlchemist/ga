@@ -1,5 +1,6 @@
 namespace GA.Business.ML.Tests.Unit;
 
+using GA.Business.ML.Agents;
 using GA.Business.ML.Agents.Skills;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -89,6 +90,65 @@ public sealed class ModesSkillTests
         var response = await MakeSkill().ExecuteAsync(question);
 
         Assert.That(response.Result, Does.Contain(expected));
+    }
+
+    // A judged run of "What is the Mixolydian mode?" then "Which chord does it fit best?" got
+    // "On C Mixolydian, that's G7" with a B "in the scale" from the follow-up (chatbot eval
+    // conv-mode-then-song). The chord a mode fits is the seventh chord on its tonic.
+    [TestCase("What is the Mixolydian mode?", "Chord it fits: `C7` (`C E G Bb`), built on degrees 1, 3, 5 and 7.")]
+    [TestCase("What notes are in E mixolydian?", "Chord it fits: `E7` (`E G# B D`)")]
+    [TestCase("What is Ionian", "Chord it fits: `Cmaj7` (`C E G B`)")]
+    [TestCase("What is Dorian", "Chord it fits: `Cm7` (`C Eb G Bb`)")]
+    [TestCase("What is Locrian", "Chord it fits: `Cm7b5` (`C Eb Gb Bb`)")]
+    [TestCase("What is harmonic minor", "Chord it fits: `Cm(maj7)` (`C Eb G B`)")]
+    public async Task SingleMode_NamesTheSeventhChordOnItsTonic(string question, string expected)
+    {
+        var response = await MakeSkill().ExecuteAsync(question);
+
+        Assert.That(response.Result, Does.Contain(expected));
+    }
+
+    // The follow-up in conv-mode-then-song names no mode: it means the one the user asked about.
+    [TestCase("What is the Mixolydian mode?", "C Mixolydian fits `C7` (`C E G Bb`)")]
+    [TestCase("What notes are in E dorian?", "E Dorian fits `Em7` (`E G B D`)")]
+    public async Task ChordFollowUp_AnswersForTheModeTheUserAskedAbout(string earlier, string expected)
+    {
+        IReadOnlyList<ChatHistoryTurn> history = [new("user", earlier), new("assistant", "(the mode's spelling)")];
+
+        var response = await MakeSkill().ExecuteAsync("Which chord does it fit best?", history);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.Declined, Is.False, response.Result);
+            Assert.That(response.Result, Does.Contain(expected));
+        });
+    }
+
+    [Test]
+    public async Task ChordFollowUp_WithNoModeEarlier_Declines()
+    {
+        IReadOnlyList<ChatHistoryTurn> none = [];
+        IReadOnlyList<ChatHistoryTurn> chordOnly = [new("user", "What is a G7 chord?"), new("assistant", "G7 is G B D F.")];
+
+        var withoutHistory = await MakeSkill().ExecuteAsync("Which chord does it fit best?", none);
+        var withoutMode = await MakeSkill().ExecuteAsync("Which chord does it fit best?", chordOnly);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(withoutHistory.Declined, Is.True, withoutHistory.Result);
+            Assert.That(withoutMode.Declined, Is.True, withoutMode.Result);
+        });
+    }
+
+    [TestCase("What is major pentatonic")]
+    [TestCase("What is minor pentatonic")]
+    [TestCase("What is the blues scale")]
+    [TestCase("What is the altered scale")]
+    public async Task ScaleWithoutASingleSeventh_NamesNoChord(string question)
+    {
+        var response = await MakeSkill().ExecuteAsync(question);
+
+        Assert.That(response.Result, Does.Not.Contain("Chord it fits"));
     }
 
     [TestCase("What is Ionian")]
