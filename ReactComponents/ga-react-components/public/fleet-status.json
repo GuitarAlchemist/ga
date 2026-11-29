@@ -76,10 +76,10 @@
     }
   ],
   "meta": {
-    "commitSha": "511c6ce536e55b7d9d3ec673eff42ee7a8e0f18c",
-    "generatedAt": "2026-11-29T03:00:17.836024+00:00",
+    "commitSha": "766eb8301ad384e4c7fe31dc7009632c3a632608",
+    "generatedAt": "2026-11-29T03:01:28.083817+00:00",
     "repoCount": 5,
-    "totalPRs": 41
+    "totalPRs": 37
   },
   "repos": [
     {
@@ -113,32 +113,8 @@
         "verdict": "warn"
       },
       "name": "ga",
-      "prCount": 23,
+      "prCount": 19,
       "prs": [
-        {
-          "ageDays": 0,
-          "author": "spareilleux",
-          "createdAt": "2026-11-28T23:27:35Z",
-          "failingChecks": 1,
-          "headRef": "feat/convo-streaming",
-          "isDraft": false,
-          "mergeable": "MERGEABLE",
-          "number": 935,
-          "title": "feat(eval): measure the chatbot through the streaming endpoint",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/935"
-        },
-        {
-          "ageDays": 0,
-          "author": "spareilleux",
-          "createdAt": "2026-11-28T23:27:33Z",
-          "failingChecks": 0,
-          "headRef": "feat/gaapi-no-ollama",
-          "isDraft": false,
-          "mergeable": "MERGEABLE",
-          "number": 934,
-          "title": "feat(gaapi)!: GaApi off Ollama by default (claude + onnx defaults, provider-neutral services)",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/934"
-        },
         {
           "ageDays": 0,
           "author": "spareilleux",
@@ -176,18 +152,6 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/930"
         },
         {
-          "ageDays": 1,
-          "author": "spareilleux",
-          "createdAt": "2026-11-27T05:34:12Z",
-          "failingChecks": 0,
-          "headRef": "feat/generate-client-seam",
-          "isDraft": false,
-          "mergeable": "MERGEABLE",
-          "number": 929,
-          "title": "refactor(orchestration): put single-prompt generation behind ITextGenerator",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/929"
-        },
-        {
           "ageDays": 9,
           "author": "spareilleux",
           "createdAt": "2026-11-20T00:24:16Z",
@@ -198,18 +162,6 @@
           "number": 925,
           "title": "docs(solutions): record the refuted follow-up rewrite experiment",
           "url": "https://github.com/GuitarAlchemist/ga/pull/925"
-        },
-        {
-          "ageDays": 9,
-          "author": "spareilleux",
-          "createdAt": "2026-11-19T05:48:50Z",
-          "failingChecks": 1,
-          "headRef": "feat/chatbot-eval-ci",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 924,
-          "title": "feat(ci): evaluate the chatbot end to end without Ollama",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/924"
         },
         {
           "ageDays": 9,
