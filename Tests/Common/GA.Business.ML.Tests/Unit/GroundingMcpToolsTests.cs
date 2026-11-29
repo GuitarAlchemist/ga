@@ -49,6 +49,8 @@ public class GroundingMcpToolsTests
     [TestCase("C6", "C E G A")]
     [TestCase("Ebmaj9", "Eb G Bb D F")]
     [TestCase("F♯m", "F# A C#")]
+    [TestCase("Bb", "Bb D F")]
+    [TestCase("F#", "F# A# C#")]
     public void ChordTones_SingleChord_SpellsItsNotes(string symbol, string expected)
     {
         var result = GroundingMcpTools.ChordTones(symbol);
