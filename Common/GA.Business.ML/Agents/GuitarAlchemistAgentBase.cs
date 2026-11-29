@@ -108,24 +108,7 @@ public abstract class GuitarAlchemistAgentBase(IChatClient chatClient, ILogger l
         CancellationToken cancellationToken,
         IReadOnlyList<ChatHistoryTurn>? conversationHistory = null)
     {
-        var messages = new List<ChatMessage>();
-
-        var prompt = systemPrompt ?? BuildSystemPrompt();
-        messages.Add(new ChatMessage(ChatRole.System, prompt));
-
-        // Inject conversation history between system and user message
-        if (conversationHistory is { Count: > 0 })
-        {
-            foreach (var turn in conversationHistory)
-            {
-                var role = turn.Role.Equals("assistant", StringComparison.OrdinalIgnoreCase)
-                    ? ChatRole.Assistant
-                    : ChatRole.User;
-                messages.Add(new ChatMessage(role, turn.Content));
-            }
-        }
-
-        messages.Add(new ChatMessage(ChatRole.User, userMessage));
+        var (messages, options) = BuildRequest(userMessage, systemPrompt, conversationHistory);
 
         Logger.LogDebug("Agent {AgentId} processing request: {Message}", AgentId, userMessage[..Math.Min(100, userMessage.Length)]);
 
@@ -137,7 +120,7 @@ public abstract class GuitarAlchemistAgentBase(IChatClient chatClient, ILogger l
         ChatResponse response;
         try
         {
-            response = await ChatClient.GetResponseAsync(messages, cancellationToken: cancellationToken);
+            response = await ChatClient.GetResponseAsync(messages, options, cancellationToken);
         }
         catch
         {
@@ -166,6 +149,36 @@ public abstract class GuitarAlchemistAgentBase(IChatClient chatClient, ILogger l
         Logger.LogDebug("Agent {AgentId} response: {Response}", AgentId, responseText[..Math.Min(100, responseText.Length)]);
 
         return responseText;
+    }
+
+    /// <summary>
+    /// System prompt, prior turns, then the user message. When the client runs tool calls, the request
+    /// also carries <see cref="AgentGrounding.Tools"/> and the system prompt ends with
+    /// <see cref="AgentGrounding.Instruction"/>.
+    /// </summary>
+    private (List<ChatMessage> Messages, ChatOptions? Options) BuildRequest(
+        string userMessage,
+        string? systemPrompt,
+        IReadOnlyList<ChatHistoryTurn>? conversationHistory)
+    {
+        var grounded = AgentGrounding.CanUseTools(ChatClient);
+        var prompt = systemPrompt ?? BuildSystemPrompt();
+        if (grounded)
+        {
+            prompt = $"{prompt}\n\n{AgentGrounding.Instruction}";
+        }
+
+        List<ChatMessage> messages = [new(ChatRole.System, prompt)];
+        foreach (var turn in conversationHistory ?? [])
+        {
+            var role = turn.Role.Equals("assistant", StringComparison.OrdinalIgnoreCase)
+                ? ChatRole.Assistant
+                : ChatRole.User;
+            messages.Add(new ChatMessage(role, turn.Content));
+        }
+
+        messages.Add(new ChatMessage(ChatRole.User, userMessage));
+        return (messages, grounded ? new ChatOptions { Tools = [.. AgentGrounding.Tools] } : null);
     }
 
     /// <summary>
@@ -218,23 +231,7 @@ public abstract class GuitarAlchemistAgentBase(IChatClient chatClient, ILogger l
         IReadOnlyList<ChatHistoryTurn>? conversationHistory = null,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        var messages = new List<ChatMessage>();
-
-        var prompt = systemPrompt ?? BuildSystemPrompt();
-        messages.Add(new ChatMessage(ChatRole.System, prompt));
-
-        if (conversationHistory is { Count: > 0 })
-        {
-            foreach (var turn in conversationHistory)
-            {
-                var role = turn.Role.Equals("assistant", StringComparison.OrdinalIgnoreCase)
-                    ? ChatRole.Assistant
-                    : ChatRole.User;
-                messages.Add(new ChatMessage(role, turn.Content));
-            }
-        }
-
-        messages.Add(new ChatMessage(ChatRole.User, userMessage));
+        var (messages, options) = BuildRequest(userMessage, systemPrompt, conversationHistory);
 
         Logger.LogDebug("Agent {AgentId} streaming request: {Message}", AgentId, userMessage[..Math.Min(100, userMessage.Length)]);
 
@@ -247,7 +244,7 @@ public abstract class GuitarAlchemistAgentBase(IChatClient chatClient, ILogger l
         var succeeded = false;
         try
         {
-            await foreach (var update in ChatClient.GetStreamingResponseAsync(messages, cancellationToken: cancellationToken))
+            await foreach (var update in ChatClient.GetStreamingResponseAsync(messages, options, cancellationToken))
             {
                 model ??= update.ModelId;
                 foreach (var content in update.Contents)
