@@ -204,7 +204,7 @@ public static class ChordVocabulary
         "dominant 7 sharp 5" => new("dominant 7 sharp 5", [0, 4, 8, 10], [0, 2, 4, 6], ["root", "major third", "augmented fifth", "minor seventh"]),
         "dominant 7 flat 9" => new("dominant 7 flat 9", [0, 4, 7, 10, 13], [0, 2, 4, 6, 8], ["root", "major third", "perfect fifth", "minor seventh", "minor ninth"]),
         "dominant 7 sharp 9" => new("dominant 7 sharp 9", [0, 4, 7, 10, 15], [0, 2, 4, 6, 8], ["root", "major third", "perfect fifth", "minor seventh", "augmented ninth"]),
-        "altered dominant" => new("altered dominant", [0, 4, 6, 8, 10, 13, 15], [0, 2, 3, 4, 6, 8, 8], ["root", "major third", "flat fifth", "sharp fifth", "minor seventh", "flat ninth", "sharp ninth"]),
+        "altered dominant" => new("altered dominant", [0, 4, 6, 8, 10, 13, 15], [0, 2, 4, 4, 6, 8, 8], ["root", "major third", "flat fifth", "sharp fifth", "minor seventh", "flat ninth", "sharp ninth"]),
         "dominant 9" => new("dominant 9", [0, 4, 7, 10, 14], [0, 2, 4, 6, 8], ["root", "major third", "perfect fifth", "minor seventh", "major ninth"]),
         "major 9" => new("major 9", [0, 4, 7, 11, 14], [0, 2, 4, 6, 8], ["root", "major third", "perfect fifth", "major seventh", "major ninth"]),
         "minor 9" => new("minor 9", [0, 3, 7, 10, 14], [0, 2, 4, 6, 8], ["root", "minor third", "perfect fifth", "minor seventh", "major ninth"]),
