@@ -19,6 +19,8 @@ public sealed class ChatTranslationTests
     [TestCase("x32010")]
     [TestCase("Transpose C Am F G up a whole step.")]
     [TestCase("Who was Django Reinhardt and what is his guitar style known for?")]
+    [TestCase("- **Dm7b5** — harmonic cost 0.60 (Δ L1=1)")]
+    [TestCase("Play CΔ7 then Bø7")]
     public void LooksEnglish_English(string message) =>
         Assert.That(QueryLanguage.LooksEnglish(message), Is.True);
 

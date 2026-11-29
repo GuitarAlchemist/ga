@@ -34,7 +34,7 @@ public sealed class LlmChatTranslator(IChatClient chatClient, ILogger<LlmChatTra
         {
             var response = await chatClient.GetResponseAsync(
                 [new ChatMessage(ChatRole.System, ToEnglishInstructions), new ChatMessage(ChatRole.User, message)],
-                new ChatOptions { Temperature = 0f, MaxOutputTokens = 600 },
+                new ChatOptions { MaxOutputTokens = 600 },
                 cancellationToken).ConfigureAwait(false);
             return Parse(response.Text);
         }
@@ -52,7 +52,7 @@ public sealed class LlmChatTranslator(IChatClient chatClient, ILogger<LlmChatTra
         {
             var response = await chatClient.GetResponseAsync(
                 [new ChatMessage(ChatRole.System, FromEnglishInstructions(language)), new ChatMessage(ChatRole.User, answer)],
-                new ChatOptions { Temperature = 0f, MaxOutputTokens = 2000 },
+                new ChatOptions { MaxOutputTokens = 2000 },
                 cancellationToken).ConfigureAwait(false);
             return string.IsNullOrWhiteSpace(response.Text) ? answer : response.Text.Trim();
         }

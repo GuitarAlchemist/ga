@@ -198,7 +198,12 @@ public class ProductionOrchestrator(
         AnswerSink? Sink,
         Activity? Activity,
         Stopwatch Stopwatch,
-        string? UserLanguage = null);
+        string? UserLanguage = null,
+        string? WrittenMessage = null)
+    {
+        /// <summary>The message as the user wrote it (after the request hooks), for the LLM agents.</summary>
+        public string AgentMessage => WrittenMessage ?? Message;
+    }
 
     /// <summary>Where a streamed answer goes: its routing first, then its tokens.</summary>
     private sealed record AnswerSink(
@@ -280,7 +285,7 @@ public class ProductionOrchestrator(
 
         var turn = new CascadeTurn(
             req, translated?.English ?? hookCtx.CurrentMessage, sessionId, correlationId, agentHistory, sink, activity, sw,
-            translated?.Language);
+            translated?.Language, hookCtx.CurrentMessage);
 
         // ── Deterministic voicing guard runs BEFORE semantic intent routing ──
         // The semantic embedding router can mis-rank an explicit voicing query
@@ -462,9 +467,10 @@ public class ProductionOrchestrator(
     {
         var req = turn.Request;
 
-        // Parallelise — both calls consume req.Message with no mutual dependency
-        var filtersTask = queryUnderstandingService.ExtractFiltersAsync(req.Message, ct);
-        var routingTask = router.RouteAsync(req.Message, ct);
+        // Parallelise — both calls read the cascade's message (English when translated) with no
+        // mutual dependency; the selected agent then answers the message as the user wrote it.
+        var filtersTask = queryUnderstandingService.ExtractFiltersAsync(turn.Message, ct);
+        var routingTask = router.RouteAsync(turn.Message, ct);
 
         // The filters only steer the tab branches, which need tab notation in the
         // message. A streamed answer without it starts as soon as routing is known:
@@ -527,7 +533,7 @@ public class ProductionOrchestrator(
                 await sink.RouteAsync(routingMetadata, grounding: null);
                 var fullText = new StringBuilder();
                 await foreach (var token in selectedAgent.ProcessStreamingAsync(
-                    turn.Message, conversationHistory: turn.AgentHistory, cancellationToken: ct))
+                    turn.AgentMessage, conversationHistory: turn.AgentHistory, cancellationToken: ct))
                 {
                     await sink.OnToken(token);
                     fullText.Append(token);
@@ -540,7 +546,7 @@ public class ProductionOrchestrator(
             {
                 var request = new AgentRequest
                 {
-                    Query = turn.Message,
+                    Query = turn.AgentMessage,
                     ConversationHistory = turn.AgentHistory,
                 };
                 var agentResponse = await selectedAgent.ProcessAsync(request, ct);

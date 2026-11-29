@@ -51,13 +51,18 @@ public class TranslatedSkillAnswerTests
             Assert.That(string.Concat(streamed).TrimEnd(), Is.EqualTo(response.NaturalLanguageAnswer));
     }
 
-    private static WebApplicationFactory<Program> CreateFactory(RecordingIntent intent) =>
+    private static WebApplicationFactory<Program> CreateFactory(RecordingIntent intent, IChatClient? chat = null) =>
         new TestWebApplicationFactory().WithWebHostBuilder(builder =>
         {
             builder.UseSetting("Ollama:Endpoint", "http://127.0.0.1:9");
             builder.UseSetting("Ollama:BaseUrl", "http://127.0.0.1:9");
             builder.ConfigureTestServices(services =>
             {
+                if (chat is not null)
+                {
+                    services.RemoveAll<IChatClient>();
+                    services.AddSingleton(chat);
+                }
                 services.RemoveAll<IIntent>();
                 services.AddSingleton<IIntent>(intent);
                 var embeddings = new ConstantEmbeddingGenerator();
@@ -71,16 +76,71 @@ public class TranslatedSkillAnswerTests
             });
         });
 
+    // The skill declines, so the LLM agent path answers: it is routed on the English text and
+    // answers the message as the user wrote it, in the user's language.
+    [Test]
+    public async Task FrenchQuestion_ReachesTheLlmAgentAsWritten()
+    {
+        var chat = new RecordingChatClient();
+        using var factory = CreateFactory(new RecordingIntent(declines: true), chat);
+        using var scope = factory.Services.CreateScope();
+        var orchestrator = scope.ServiceProvider.GetRequiredService<ProductionOrchestrator>();
+
+        var response = await orchestrator.AnswerAsync(new ChatRequest(French, SessionId: "translate-agent"));
+
+        Assert.Multiple(() =>
+        {
+            // The filter extractor and the agent router read the English text; only the agent's
+            // own call carries the message as written.
+            Assert.That(chat.UserMessages, Has.Some.Contains(French));
+            Assert.That(response.NaturalLanguageAnswer, Does.Not.StartWith("[French]"),
+                "an answer in the user's language is not translated again");
+        });
+    }
+
+    private sealed class RecordingChatClient : IChatClient
+    {
+        private readonly Lock _gate = new();
+        private readonly List<string> _userMessages = [];
+
+        public IReadOnlyList<string> UserMessages
+        {
+            get { lock (_gate) return [.. _userMessages]; }
+        }
+
+        public Task<Microsoft.Extensions.AI.ChatResponse> GetResponseAsync(
+            IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
+        {
+            lock (_gate) _userMessages.AddRange(messages.Where(m => m.Role == ChatRole.User).Select(m => m.Text));
+            return Task.FromResult(new Microsoft.Extensions.AI.ChatResponse(
+                new ChatMessage(ChatRole.Assistant, "La grille est en la mineur.")));
+        }
+
+        public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+            IEnumerable<ChatMessage> messages, ChatOptions? options = null,
+            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            lock (_gate) _userMessages.AddRange(messages.Where(m => m.Role == ChatRole.User).Select(m => m.Text));
+            await Task.Yield();
+            yield return new ChatResponseUpdate(ChatRole.Assistant, "La grille est en la mineur.");
+        }
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose() { }
+    }
+
     private sealed class FakeTranslator : IChatTranslator
     {
         public Task<TranslatedMessage?> ToEnglishAsync(string message, CancellationToken cancellationToken = default) =>
             Task.FromResult(message == French ? new TranslatedMessage("French", English) : null);
 
+        // Like LlmChatTranslator, an answer that is not English stays as it is.
         public Task<string> FromEnglishAsync(string answer, string language, CancellationToken cancellationToken = default) =>
-            Task.FromResult($"[{language}] {answer}");
+            Task.FromResult(QueryLanguage.LooksEnglish(answer) ? $"[{language}] {answer}" : answer);
     }
 
-    private sealed class RecordingIntent : IIntent
+    private sealed class RecordingIntent(bool declines = false) : IIntent
     {
         private readonly Lock _gate = new();
         private readonly List<string> _queries = [];
@@ -97,7 +157,9 @@ public class TranslatedSkillAnswerTests
         public Task<IntentResult> ExecuteAsync(string query, CancellationToken cancellationToken = default)
         {
             lock (_gate) _queries.Add(query);
-            return Task.FromResult(new IntentResult("The progression is in A minor.", Confidence: 0.9f));
+            return Task.FromResult(declines
+                ? new IntentResult("declined", Confidence: 0.1f, Declined: true)
+                : new IntentResult("The progression is in A minor.", Confidence: 0.9f));
         }
     }
 

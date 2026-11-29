@@ -36,7 +36,7 @@ public static class QueryLanguage
         var accented = false;
         foreach (var rune in text.EnumerateRunes())
         {
-            if (!Rune.IsLetter(rune)) continue;
+            if (!Rune.IsLetter(rune) || ChordSymbolLetters.Contains(rune.Value)) continue;
             if (rune.Value > 0x024F) return false; // beyond Latin Extended-B: Han, Arabic, Cyrillic, Greek...
             if (rune.Value > 0x007F) accented = true;
         }
@@ -52,6 +52,10 @@ public static class QueryLanguage
         if (other > english) return false;
         return !(accented && english == 0);
     }
+
+    // Letters that chord symbols and answers use as symbols: Δ (maj7, and "Δ L1" in ICV answers),
+    // ø and Ø (half-diminished), º (diminished, beside the ° sign, which is not a letter).
+    private static readonly HashSet<int> ChordSymbolLetters = ['Δ', 'ø', 'Ø', 'º'];
 
     private static readonly char[] Separators =
         [' ', '\t', '\n', '\r', ',', '.', ';', ':', '!', '?', '(', ')', '"', '\'', '’', '¿', '¡', '«', '»', '-'];
