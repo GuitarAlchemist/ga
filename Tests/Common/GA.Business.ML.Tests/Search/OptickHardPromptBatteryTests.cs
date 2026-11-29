@@ -229,7 +229,9 @@ public class OptickHardPromptBatteryTests
     [TestCase("How do I play Bb?")]
     // Needs an index built after b58095f8 (roots from the chord, not the top note): on the
     // 2026-04-19 index root-position voicings lost the ROOT and MODAL partitions to inversions.
-    [TestCase("Show me drop-2 voicings for Cmaj7", Ignore = "Corpus gap: the root-position drop-2 x-5-4-5-3-x is not in the index")]
+    // The drop-2 case also needs the export dedup fix of #946, without which x-5-4-5-3-x is
+    // not in the corpus.
+    [TestCase("Show me drop-2 voicings for Cmaj7")]
     [TestCase("Give me a G7 shell voicing")]
     public async Task P13_FirstResult_HasTheRootInTheBassAndTheThird(string query)
     {
