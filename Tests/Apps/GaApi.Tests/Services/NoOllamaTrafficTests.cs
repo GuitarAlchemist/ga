@@ -11,16 +11,18 @@ using GA.Domain.Services.Fretboard.Voicings.Core;
 using GaApi.Services;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Moq;
 using AiChatResponse = Microsoft.Extensions.AI.ChatResponse;
 using ChatMessage = Microsoft.Extensions.AI.ChatMessage;
 
 /// <summary>
-///     With <c>AI:ChatProvider=claude</c> and <c>AI:EmbeddingProvider=onnx</c>, GaApi sends nothing to
-///     Ollama: not at startup, not from <c>/api/chatbot/status</c>, and not from the services that used
-///     to call it directly. Ollama's base URL points at a local listener that counts connections, so a
+///     With no <c>AI:*</c> setting at all, GaApi runs on its defaults (<c>claude</c> + <c>onnx</c>) and
+///     sends nothing to Ollama: not at startup, not from <c>/api/chatbot/status</c>, and not from the
+///     services that used to call it directly. The chat client and embedders are fakes. Ollama's base URL points at a local listener that counts connections, so a
 ///     request made with a hand-built <see cref="HttpClient" /> is caught too; every
 ///     <see cref="IHttpClientFactory" /> request is recorded and answered 400 without leaving the process.
 /// </summary>
@@ -31,22 +33,18 @@ public class NoOllamaTrafficTests
     private const string OllamaDefaultPort = ":11434";
 
     [Test]
-    public async Task ClaudeAndOnnx_ExerciseEveryMigratedPath_NoRequestReachesOllama()
+    public async Task Defaults_ExerciseEveryMigratedPath_NoRequestReachesOllama()
     {
         using var sentinel = new ConnectionCountingListener();
         var factoryRequests = new ConcurrentQueue<Uri>();
         var chat = new CountingChatClient();
         var embeddings = new CountingEmbeddingGenerator();
 
-        using var factory = new TestWebApplicationFactory().WithWebHostBuilder(builder =>
+        using var factory = new TestWebApplicationFactory(pinProviders: false).WithWebHostBuilder(builder =>
         {
-            builder.UseSetting("AI:ChatProvider", "claude");
-            // Config key only: the eager Anthropic client needs a key to build, and the fake below
-            // replaces it, so nothing is ever sent with it.
+            // Not an AI:* setting: the claude default builds its client eagerly and needs a key.
+            // The fake below replaces the client, so nothing is ever sent with it.
             builder.UseSetting("Anthropic:ApiKey", "test-key-never-sent");
-            builder.UseSetting("AI:EmbeddingProvider", "onnx");
-            // Satisfies the startup check; the fake generator below means the model is never loaded.
-            builder.UseSetting("AI:Embedding:Default:OnnxDir", "unused-onnx-model-dir");
             builder.UseSetting("Ollama:Endpoint", sentinel.BaseUrl);
             builder.UseSetting("Ollama:BaseUrl", sentinel.BaseUrl);
             builder.ConfigureTestServices(services =>
@@ -79,11 +77,23 @@ public class NoOllamaTrafficTests
             }
         }
 
-        // Startup, including the hosted services.
+        // Startup, including the hosted services and the ONNX startup check (satisfied by the fakes).
         _ = factory.Server;
         using var client = factory.CreateClient();
+        // Outside Development, /api/chatbot/* asks for an X-Api-Key header.
+        client.DefaultRequestHeaders.Add("X-Api-Key", "test-key-never-checked");
         using var scope = factory.Services.CreateScope();
         var services = scope.ServiceProvider;
+
+        var aiSettings = services.GetRequiredService<IConfiguration>()
+            .GetSection("AI").AsEnumerable().Where(pair => pair.Value is not null).Select(pair => pair.Key).ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(aiSettings, Is.Empty, "the host must run with no AI:* setting at all");
+            Assert.That(services.GetRequiredService<ChatProviderSelection>().Provider, Is.EqualTo("claude"));
+            Assert.That(services.GetServices<IHostedService>().OfType<OnnxEmbeddingStartupCheck>(),
+                Is.Not.Empty, "the onnx default is selected and checked at startup");
+        });
 
         var statusCode = HttpStatusCode.InternalServerError;
         await Exercise("status", async () => statusCode = (await client.GetAsync("/api/chatbot/status")).StatusCode);

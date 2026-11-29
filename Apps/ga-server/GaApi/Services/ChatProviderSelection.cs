@@ -38,7 +38,7 @@ public sealed record ChatProviderSelection(
     public bool IsOllama => string.Equals(Provider, "ollama", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The provider used when <c>AI:ChatProvider</c> is unset.</summary>
-    public const string DefaultProvider = "claude";
+    public const string DefaultProvider = GA.Business.ML.Extensions.AiServiceExtensions.DefaultChatProvider;
 
     public static ChatProviderSelection FromConfiguration(IConfiguration configuration)
     {

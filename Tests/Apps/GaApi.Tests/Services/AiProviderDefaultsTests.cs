@@ -2,71 +2,89 @@ namespace GaApi.Tests.Services;
 
 using GaApi.Extensions;
 using GaApi.Services;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Moq;
 
 #pragma warning disable SKEXP0001 // GA.Business.ML is an [Experimental] assembly; GaApi suppresses it the same way
 
 /// <summary>
 ///     Ollama is being phased out: unset, <c>AI:ChatProvider</c> is <c>claude</c> and
-///     <c>AI:EmbeddingProvider</c> is <c>onnx</c>. A missing prerequisite fails at startup and names
+///     <c>AI:EmbeddingProvider</c> is <c>onnx</c>. A missing prerequisite stops the host and names
 ///     the key to set and the Ollama rollback.
 /// </summary>
 [TestFixture]
 public class AiProviderDefaultsTests
 {
-    private const string OnnxDir = "unused-onnx-model-dir";
-
     [Test]
     public void NoProviderSettings_SelectClaudeAndOnnx()
     {
-        var services = Register(new()
-        {
-            ["Anthropic:ApiKey"] = "test-key-never-sent",
-            ["AI:Embedding:Default:OnnxDir"] = OnnxDir,
-        });
+        var services = Registrations(new() { ["Anthropic:ApiKey"] = "test-key-never-sent" });
+        using var container = services.BuildServiceProvider();
 
-        var selection = services.Single(d => d.ServiceType == typeof(ChatProviderSelection)).ImplementationInstance;
-        Assert.That(((ChatProviderSelection)selection!).Provider, Is.EqualTo("claude"));
+        Assert.Multiple(() =>
+        {
+            Assert.That(container.GetRequiredService<ChatProviderSelection>().Provider, Is.EqualTo("claude"));
+            Assert.That(HasOnnxCheck(services), Is.True, "the onnx default checks its model directories at startup");
+        });
     }
 
     [Test]
-    public void DefaultOnnx_WithoutDefaultOnnxDir_FailsNamingTheKey()
+    public void ExplicitOllamaEmbeddings_HaveNoOnnxStartupCheck() =>
+        Assert.That(HasOnnxCheck(Registrations(new() { ["AI:ChatProvider"] = "ollama", ["AI:EmbeddingProvider"] = "ollama" })),
+            Is.False);
+
+    private static bool HasOnnxCheck(IServiceCollection services) =>
+        services.Any(d => d.ServiceType == typeof(IHostedService) && d.ImplementationType == typeof(OnnxEmbeddingStartupCheck));
+
+    [Test]
+    public void DefaultOnnx_WithoutDefaultOnnxDir_StartupFailsNamingTheKey()
     {
-        var error = Assert.Throws<InvalidOperationException>(() => Register(new()
-        {
-            ["AI:ChatProvider"] = "ollama",
-        }));
+        using var container = Register(new() { ["AI:ChatProvider"] = "ollama" });
+
+        var error = Assert.ThrowsAsync<InvalidOperationException>(() => StartOnnxCheckAsync(container));
 
         Assert.That(error!.Message, Does.Contain("AI:Embedding:Default:OnnxDir")
             .And.Contain("(the default)")
             .And.Contain("AI:EmbeddingProvider=ollama"));
     }
 
-    // Without its directory, the purpose factory would build an Ollama embedder for routing.
+    // Without its directory, the purpose factory used to build an Ollama embedder for routing.
     [Test]
-    public void Onnx_RoutingModelWithoutRoutingOnnxDir_FailsNamingTheKey()
+    public void Onnx_RoutingModelWithoutRoutingOnnxDir_StartupFailsNamingTheKey()
     {
-        var error = Assert.Throws<InvalidOperationException>(() => Register(new()
-        {
-            ["AI:ChatProvider"] = "ollama",
-            ["AI:EmbeddingProvider"] = "onnx",
-            ["AI:Embedding:Default:OnnxDir"] = OnnxDir,
-            ["AI:Embedding:Routing:Model"] = "bge-large",
-        }));
+        using var container = Register(
+            new()
+            {
+                ["AI:ChatProvider"] = "ollama",
+                ["AI:EmbeddingProvider"] = "onnx",
+                ["AI:Embedding:Routing:Model"] = "bge-large",
+            },
+            services =>
+            {
+                // A working default embedder, so only the routing override is missing.
+                services.RemoveAll<IEmbeddingGenerator<string, Embedding<float>>>();
+                services.AddSingleton(Mock.Of<IEmbeddingGenerator<string, Embedding<float>>>());
+            });
+
+        var error = Assert.ThrowsAsync<InvalidOperationException>(() => StartOnnxCheckAsync(container));
 
         Assert.That(error!.Message, Does.Contain("AI:Embedding:Routing:OnnxDir").And.Contain("AI:EmbeddingProvider=ollama"));
     }
 
     [Test]
-    public void Onnx_RoutingModelWithItsOnnxDir_Registers() =>
-        Assert.DoesNotThrow(() => Register(new()
-        {
-            ["AI:ChatProvider"] = "ollama",
-            ["AI:Embedding:Default:OnnxDir"] = OnnxDir,
-            ["AI:Embedding:Routing:OnnxDir"] = OnnxDir,
-            ["AI:Embedding:Routing:Model"] = "bge-large",
-        }));
+    public void DefaultOnnx_WithMissingModelFiles_StartupFailsNamingTheDirectory()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), $"onnx-missing-{Guid.NewGuid():N}");
+        using var container = Register(new() { ["AI:ChatProvider"] = "ollama", ["AI:Embedding:Default:OnnxDir"] = dir });
+
+        var error = Assert.ThrowsAsync<InvalidOperationException>(() => StartOnnxCheckAsync(container));
+
+        Assert.That(error!.Message, Does.Contain(dir).And.Contain("AI:EmbeddingProvider=ollama"));
+    }
 
     [Test]
     public void DefaultClaude_WithoutAnthropicKey_FailsNamingTheKeyAndTheRollback()
@@ -76,10 +94,7 @@ public class AiProviderDefaultsTests
             Assert.Ignore("ANTHROPIC_API_KEY is set in this environment, so the Anthropic client builds.");
         }
 
-        var error = Assert.Throws<InvalidOperationException>(() => Register(new()
-        {
-            ["AI:Embedding:Default:OnnxDir"] = OnnxDir,
-        }));
+        var error = Assert.Throws<InvalidOperationException>(() => Register([]));
 
         Assert.That(error!.Message, Does.Contain("defaults to claude")
             .And.Contain("ANTHROPIC_API_KEY")
@@ -87,7 +102,17 @@ public class AiProviderDefaultsTests
             .And.Contain("AI:ChatProvider=ollama"));
     }
 
-    private static ServiceCollection Register(Dictionary<string, string?> settings)
+    private static Task StartOnnxCheckAsync(IServiceProvider container) =>
+        ActivatorUtilities.CreateInstance<OnnxEmbeddingStartupCheck>(container).StartAsync(CancellationToken.None);
+
+    private static ServiceProvider Register(Dictionary<string, string?> settings, Action<IServiceCollection>? replace = null)
+    {
+        var services = Registrations(settings);
+        replace?.Invoke(services);
+        return services.BuildServiceProvider();
+    }
+
+    private static ServiceCollection Registrations(Dictionary<string, string?> settings)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
         var services = new ServiceCollection();

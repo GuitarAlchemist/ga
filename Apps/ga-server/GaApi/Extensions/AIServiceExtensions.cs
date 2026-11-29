@@ -17,7 +17,7 @@ using Services;
 public static class AiServiceExtensions
 {
     /// <summary>The embedding provider used when <c>AI:EmbeddingProvider</c> is unset.</summary>
-    public const string DefaultEmbeddingProvider = "onnx";
+    public const string DefaultEmbeddingProvider = GA.Business.ML.Extensions.AiServiceExtensions.DefaultEmbeddingProvider;
 
     extension(IServiceCollection services)
     {
@@ -45,9 +45,11 @@ public static class AiServiceExtensions
             //    Ollama is being phased out: the in-process ONNX models are the default, and
             //    Ollama embeds only with AI:EmbeddingProvider=ollama.
             var embeddingProvider = configuration["AI:EmbeddingProvider"] ?? DefaultEmbeddingProvider;
-            if (string.Equals(embeddingProvider, "onnx", StringComparison.OrdinalIgnoreCase))
-                RequireOnnxEmbeddingSettings(configuration);
             services.AddTextEmbeddings(embeddingProvider, configuration);
+            // ONNX models load on first use; build them at startup so a missing
+            // AI:Embedding:*:OnnxDir stops the host with the key to set.
+            if (string.Equals(embeddingProvider, "onnx", StringComparison.OrdinalIgnoreCase))
+                services.AddHostedService<OnnxEmbeddingStartupCheck>();
 
             // 4. Register Repository
             services.AddSingleton<ITabCorpusRepository, InMemoryTabCorpusRepository>();
@@ -63,39 +65,6 @@ public static class AiServiceExtensions
             services.AddChatbotServices(configuration);
 
             return services;
-        }
-
-        /// <summary>
-        ///     Fails at startup, naming the key to set, when the ONNX embedders lack their model
-        ///     directories: <c>AI:Embedding:Default:OnnxDir</c>, and <c>AI:Embedding:&lt;purpose&gt;:OnnxDir</c>
-        ///     for any purpose that names a <c>Model</c> (without its directory, the purpose factory
-        ///     would embed that purpose through Ollama).
-        /// </summary>
-        private static void RequireOnnxEmbeddingSettings(IConfiguration configuration)
-        {
-            const string rollback = "or set AI:EmbeddingProvider=ollama to embed through Ollama.";
-            var selected = configuration["AI:EmbeddingProvider"] is null ? "onnx (the default)" : "onnx";
-            if (!GA.Business.ML.Text.Onnx.OnnxEmbeddingConfig.IsConfigured(configuration, "AI:Embedding:Default"))
-            {
-                // Configuration boundary: fail at startup rather than on the first embedding.
-                throw new InvalidOperationException(
-                    $"AI:EmbeddingProvider is {selected}, but AI:Embedding:Default:OnnxDir is not set. " +
-                    "Point it at a directory holding onnx/model.onnx and vocab.txt (e.g. nomic-embed-text-v1.5), " +
-                    rollback);
-            }
-
-            foreach (var purpose in configuration.GetSection("AI:Embedding").GetChildren())
-            {
-                var section = $"AI:Embedding:{purpose.Key}";
-                if (!string.IsNullOrWhiteSpace(purpose["Model"]) &&
-                    !GA.Business.ML.Text.Onnx.OnnxEmbeddingConfig.IsConfigured(configuration, section))
-                {
-                    throw new InvalidOperationException(
-                        $"AI:EmbeddingProvider is {selected} and {section}:Model is set, but {section}:OnnxDir is not. " +
-                        $"Set {section}:OnnxDir (e.g. bge-large-en-v1.5 for Routing, with Pooling=cls), " +
-                        $"remove {section}:Model to use the default embedder, " + rollback);
-                }
-            }
         }
 
         /// <summary>
