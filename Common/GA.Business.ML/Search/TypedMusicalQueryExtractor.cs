@@ -97,10 +97,14 @@ public sealed class TypedMusicalQueryExtractor : IMusicalQueryExtractor
         var tags = new List<string>();
 
         var registry = SymbolicTagRegistry.Instance;
+        var inNoteList = NoteListTokens(tokens);
 
         for (var i = 0; i < tokens.Length; i++)
         {
             var tok = tokens[i];
+
+            // A note list ("tuned B E A D G B E") names a tuning or a scale, not a chord.
+            if (inNoteList[i]) continue;
 
             // 1. First chord we see wins — subsequent chords are ignored for now.
             //    Chord roots are uppercase by convention; this rules out words like
@@ -200,6 +204,33 @@ public sealed class TypedMusicalQueryExtractor : IMusicalQueryExtractor
 
         return Task.FromResult(result);
     }
+
+    /// <summary>
+    ///     Marks the tokens of every run of at least <see cref="MinNoteListLength"/> bare note names
+    ///     ("E A D G", "C# D# F# G# A#"). Such a run is a tuning or a scale: on 2026-11-28 "I play a
+    ///     seven-string guitar tuned B E A D G B E." searched voicings of a B major chord. A shorter run
+    ///     ("G C D") stays readable as chords.
+    /// </summary>
+    private static bool[] NoteListTokens(string[] tokens)
+    {
+        var marked = new bool[tokens.Length];
+        var start = 0;
+        for (var i = 0; i <= tokens.Length; i++)
+        {
+            if (i < tokens.Length && IsBareNoteName(tokens[i])) continue;
+            if (i - start >= MinNoteListLength) Array.Fill(marked, true, start, i - start);
+            start = i + 1;
+        }
+
+        return marked;
+    }
+
+    private const int MinNoteListLength = 4;
+
+    private static bool IsBareNoteName(string token) =>
+        token.Length is 1 or 2
+        && token[0] is >= 'A' and <= 'G'
+        && (token.Length == 1 || token[1] is '#' or 'b' or '♯' or '♭');
 
     private static void TryMatchIconicMultiWord(string[] tokens, List<string> tags)
     {
