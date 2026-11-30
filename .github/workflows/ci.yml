@@ -185,6 +185,11 @@ jobs:
         $env:ASPNETCORE_ENVIRONMENT = "CI"
         $env:ASPNETCORE_CONTENTROOT = (Resolve-Path "Apps/ga-server/GaApi").Path
         $env:CHATBOT_BASE_URL = "http://localhost:5232/chatbot-demo.html"
+        # The Playwright suite needs no model. Since #934 unset providers mean claude + onnx,
+        # which need an API key and model files, so GaApi exited at startup. These are the
+        # settings this job ran on before #934; no Ollama server runs here, as before.
+        $env:AI__ChatProvider = "ollama"
+        $env:AI__EmbeddingProvider = "ollama"
         $start = Get-Date
         $gaapiProc = Start-Process -NoNewWindow -PassThru -FilePath "dotnet" -ArgumentList $apiDll `
           -RedirectStandardOutput "gaapi-stdout.log" `
