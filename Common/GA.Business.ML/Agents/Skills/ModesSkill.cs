@@ -266,7 +266,12 @@ public sealed partial class ModesSkill(ILogger<ModesSkill> logger) : IOrchestrat
             if (named.Count != 1) continue;
 
             var (_, mode) = named[0];
-            var root = FindRootBefore(history[i].Content, mode);
+            // A tonic named in the follow-up ("with this mode in E") wins over the earlier one;
+            // two or more note names leave the tonic unclear, so the agents answer.
+            var asked = Regex.Matches(message ?? string.Empty, @"(?<![\p{L}\p{N}#])[A-G][#b]?(?![\p{L}\p{N}#])")
+                .Select(m => m.Value).Distinct(StringComparer.Ordinal).ToList();
+            if (asked.Count > 1) break;
+            var root = asked.Count == 1 ? asked[0] : FindRootBefore(history[i].Content, mode);
             if (TonicSeventhChord(mode.Notes, root is null ? null : TransposeNotes(mode.Notes, root)) is not { } chord)
                 break;
             return Task.FromResult(new AgentResponse

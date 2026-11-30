@@ -124,6 +124,22 @@ public sealed class ModesSkillTests
         });
     }
 
+    // A tonic named in the follow-up replaces the earlier one (Codex on #952): C7 was the answer.
+    [Test]
+    public async Task ChordFollowUp_NamingATonic_AnswersOnThatTonic()
+    {
+        IReadOnlyList<ChatHistoryTurn> history = [new("user", "What is C Mixolydian?"), new("assistant", "(the mode's spelling)")];
+
+        var onE = await MakeSkill().ExecuteAsync("What chord goes with this mode in E?", history);
+        var unclear = await MakeSkill().ExecuteAsync("What chord goes with this mode in E or F?", history);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(onE.Result, Does.Contain("E Mixolydian fits `E7` (`E G# B D`)"));
+            Assert.That(unclear.Declined, Is.True, unclear.Result);
+        });
+    }
+
     [Test]
     public async Task ChordFollowUp_WithNoModeEarlier_Declines()
     {
