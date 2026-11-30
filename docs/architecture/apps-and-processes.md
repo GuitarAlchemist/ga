@@ -29,15 +29,13 @@ Ports listed are the development defaults from `Properties/launchSettings.json` 
 |---|---|---|---|---|---|
 | **GaApi** | `Apps/ga-server/GaApi` | ASP.NET Core Web API + SignalR + GraphQL (HotChocolate) + YARP gateway | http 5232 / https 7184 | Main backend gateway: chat, voicing search, fretboard, OPTIC-K, GraphQL. Project type `Microsoft.NET.Sdk.Web`. | OK live (verified: `POST /api/nebula/chat` returns correct theory answers; ~97s on Ollama CPU) |
 | **GA.MusicTheory.Service** | `Apps/ga-server/GA.MusicTheory.Service` | ASP.NET Core microservice | http 6001 / https 7001 | Theory operations (chords, scales, keys, intervals). Wired into Aspire host as `music-theory-service` and referenced by GaApi. | OK live (Aspire-registered) |
-| **GA.AI.Service** | `Apps/ga-server/GA.AI.Service` | ASP.NET Core microservice | http 6003 / https 7003 | Independent AI/ML surface with its own `ChatController`, `AIAnalysisController`, `AdaptiveAIController`, etc. Has its own Dockerfile. Aspire registration is **commented out** (`AllProjects.AppHost/Program.cs:86-90`). | HALF half-built (code exists, not started by Aspire) |
-| **GA.DocumentProcessing.Service** | `Apps/ga-server/GA.DocumentProcessing.Service` | ASP.NET Core microservice | http 7007 / https 7107 | YouTube ingestion, autonomous curation, retroaction loop (`AutonomousCurationController`, `DocumentProcessingController`, `RetroactionLoopController`, `YouTubeController`). Not in Aspire host. | HALF half-built |
+| **GA.AI.Service** | Apps/ga-server/GA.AI.Service (deleted in #467) | ASP.NET Core microservice | http 6003 / https 7003 | Independent AI/ML surface with its own `ChatController`, `AIAnalysisController`, `AdaptiveAIController`, etc. Has its own Dockerfile. Aspire registration is **commented out** (`AllProjects.AppHost/Program.cs:86-90`). | HALF half-built (code exists, not started by Aspire) |
 | **GA.BSP.Service** | `Apps/ga-server/GA.BSP.Service` | ASP.NET Core microservice | http 6002 / https 7002 | BSP (binary space partition) dungeon/floor logic. Aspire registration commented out (`AllProjects.AppHost/Program.cs:79-83`). | HALF half-built |
 | **GA.Knowledge.Service** | `Apps/ga-server/GA.Knowledge.Service` | ASP.NET Core microservice | http 6004 / https 7004 | Knowledge graph queries. Aspire registration commented out (`AllProjects.AppHost/Program.cs:92-96`). | HALF half-built |
 | **GA.Fretboard.Service** | `Apps/ga-server/GA.Fretboard.Service` | ASP.NET Core microservice | http 6005 / https 7005 | Fretboard/voicing analysis. Referenced as a *project* by `GaApi.csproj` but Aspire registration commented out (`AllProjects.AppHost/Program.cs:99-103`). | HALF half-built (in-process via project ref; not running standalone) |
 | **GA.Analytics.Service** | `Apps/ga-server/GA.Analytics.Service` | ASP.NET Core microservice | http 6006 / https 7006 | Analytics surface. Aspire registration commented out (`AllProjects.AppHost/Program.cs:106-110`). | HALF half-built |
 | **AllProjects.AppHost** | `AllProjects.AppHost` | .NET Aspire orchestrator (`Aspire.Hosting.AppHost`) | Aspire dashboard (random) | Single entry point that boots Redis, MongoDB, FalkorDB, Graphiti, hand-pose, sound-bank, GaApi, MusicTheory service, chatbot, ScenesService, FloorManager, GaMcpServer, ga-client. | OK live |
-| **GaChatbot** | `Apps/GaChatbot` | .NET Generic Host (Console with `Microsoft.Extensions.Hosting`) — *not Blazor; csproj is plain `Microsoft.NET.Sdk`* | none (console) | Spectral RAG chatbot driver loop ("Phase 15 — Qdrant Backend"). Many services are `<Compile Remove>`'d from the csproj — their replacements live in `GA.Business.Core.Orchestration`. | HALF half-built (DI partially gutted; runs interactive loop but RAG path is uncertain) |
-| **GuitarAlchemistChatbot** | `Apps/GuitarAlchemistChatbot` | (was Blazor) | docker-compose: 7002 → 8080 | **Source folder is empty except for `obj/`.** `Apps/GuitarAlchemistChatbot/Dockerfile` and `docker-compose.yml:104-133` still reference it; `AllProjects.AppHost/Program.cs:135` still calls `builder.AddProject("chatbot", ...)`. The `.csproj` is missing — the Aspire/Docker references will fail. | DEAD deprecated (source removed; references stale) |
+| **GuitarAlchemistChatbot** | Apps/GuitarAlchemistChatbot | (was Blazor) | docker-compose: 7002 → 8080 | **Source folder is empty except for `obj/`.** Apps/GuitarAlchemistChatbot/Dockerfile and `docker-compose.yml:104-133` still reference it; `AllProjects.AppHost/Program.cs:135` still calls `builder.AddProject("chatbot", ...)`. The `.csproj` is missing — the Aspire/Docker references will fail. | DEAD deprecated (source removed; references stale) |
 | **GaChatbotCli** | `Apps/GaChatbotCli` | .NET console (`OutputType=Exe`, `Microsoft.Extensions.Hosting`) | none | One-shot/interactive CLI for `ProductionOrchestrator`. Reads ANTHROPIC_API_KEY for SKILL.md skills. Usage: `dotnet run --project Apps/GaChatbotCli -- "parse Am7"`. | ? unknown (compiles; no telemetry on actual invocations) |
 | **GaCli** | `Apps/GaCli` | F# console (`OutputType=Exe`) | none | Closure-runtime CLI: invokes `GaClosureRegistry.Global` — Domain, Pipeline, Agent, IO, Tab closures. Reads stdin when piped. | ? unknown |
 | **GaMusicTheoryLsp** | `Apps/GaMusicTheoryLsp` | F# console — Language Server (LSP over stdio) | stdio | Music-theory DSL language server: chord progressions, fretboard navigation, scale transformations. VSCode client lives at `Apps/GaMusicTheoryLsp/client-vscode`. | ? unknown |
@@ -76,12 +74,12 @@ External processes the solution depends on. Aspire-managed = `AllProjects.AppHos
 | **Mongo Express** | 8081 (compose) | Aspire (`.WithMongoExpress()`) + `docker-compose.yml:33` | Mongo admin UI. | OK live |
 | **Redis** | 6379 (default; falkordb shares via remap below) | Aspire (`builder.AddRedis("redis").WithRedisCommander().WithDataVolume(...)`) | Distributed cache (`Aspire.StackExchange.Redis.DistributedCaching`); shared LLM concurrency gate, hybrid cache. | OK live (port 6379 LISTENING) |
 | **FalkorDB** | 6380 (host) → 6379 (container) | Aspire (`builder.AddContainer("falkordb", "falkordb/falkordb", "edge")`) + `docker-compose.yml:194` (4.0.0) | Redis-compatible graph DB used by Graphiti. Aspire remaps to 6380 to avoid clash with stock Redis. | OK live (containers running; FalkorDB UI at compose port 3000 if compose-launched) |
-| **Qdrant** | 6333 (HTTP), 6334 (gRPC) | `docker-compose.yml:278` (`qdrant/qdrant:v1.10.1`); **not in Aspire host** | Vector DB for legacy/Phase-15 RAG (referenced from `GaChatbot/Program.cs:21` comment). | OK live (port 6333 LISTENING) |
+| **Qdrant** | 6333 (HTTP), 6334 (gRPC) | `docker-compose.yml:278` (`qdrant/qdrant:v1.10.1`); **not in Aspire host** | Vector DB for legacy/Phase-15 RAG (the console host that referenced it, Apps/GaChatbot, was deleted 2026-11-28). | OK live (port 6333 LISTENING) |
 | **Ollama** | 11434 | `docker-compose.yml:301` (`ollama/ollama:0.1.32`); also runs natively on host | Local LLM runner; default model `qwen:0.5b` per compose; production uses larger Ollama models for chat. | OK live (port 11434 LISTENING; ~97s latency on CPU verified through GaApi) |
 | **Jaeger** | 16686 (UI), 4317/4318 (OTLP) | `docker-compose.yml:256` (`jaegertracing/all-in-one:1.51.0`); **not in Aspire host** (Aspire dashboard handles tracing locally) | Distributed tracing UI for OTLP exports. | ? unknown (compose-only; not running this session) |
 | **Graphiti service** | 8000 | Aspire container build from `Apps/ga-graphiti-service` + `docker-compose.yml:217` | Temporal knowledge graph API (Python FastAPI). Depends on FalkorDB + MongoDB. | OK live (port 8000 LISTENING) |
 | **MCP Gateway (Docker AI)** | 8811 | `docker-compose.yml:322` (`docker/mcp-gateway:latest`) | Docker MCP gateway (SSE) bridging mongodb/redis/memory MCP servers. | ? unknown (compose-only) |
-| **Meshy AI MCP** | n/a (idle container) | `docker-compose.yml:339` builds from `mcp-servers/meshy-ai`; also referenced from `.mcp.json:8` as a stdio Node process | Meshy AI 3D-model generation MCP server. Compose runs it idle (`tail -f /dev/null`); active usage is via stdio per `.mcp.json`. | OK live (stdio invocation when Claude Code uses it) |
+| **Meshy AI MCP** | n/a (idle container) | `docker-compose.yml:339` builds from mcp-servers/meshy-ai (since deleted); also referenced from `.mcp.json:8` as a stdio Node process | Meshy AI 3D-model generation MCP server. Compose runs it idle (`tail -f /dev/null`); active usage is via stdio per `.mcp.json`. | OK live (stdio invocation when Claude Code uses it) |
 | **Mistral API** | (cloud HTTPS) | External — `MISTRAL_API_KEY` env var; Voxtral TTS (`voxtral-mini-tts-2603`) and `guitar-alchemist` agent on Mistral Medium | Cloud LLM/TTS provider (theory tribunal cross-validator + Demerzel "Oliver" voice). | OK live (per memory: `MISTRAL_API_KEY` set) |
 | **Anthropic API** | (cloud HTTPS) | External — `ANTHROPIC_API_KEY`; package `Anthropic 12.8.0` in `GaApi.csproj` | Claude API for SKILL.md-driven skills in `GaChatbotCli` and other surfaces. | OK live |
 | **Cloudflare Tunnel** | n/a (outbound tunnel) | External — `cloudflared` daemon, no in-repo config | Exposes `demos.guitaralchemist.com` to the public internet. Domain at Network Solutions; DNS on Cloudflare. | OK live (per memory `reference_cloudflare_deployment`) |
@@ -108,7 +106,6 @@ flowchart LR
         api[GaApi :5232<br/>SignalR + GraphQL + YARP]
         mts[GA.MusicTheory.Service :6001/7001]
         ais[GA.AI.Service :6003/7003<br/>HALF half-built]
-        dps[GA.DocumentProcessing.Service :7007]
         bsp[GA.BSP.Service :6002 HALF]
         ks[GA.Knowledge.Service :6004 HALF]
         fbs[GA.Fretboard.Service :6005 HALF]
@@ -117,7 +114,6 @@ flowchart LR
         mcp[GaMcpServer stdio]
         lsp[GaMusicTheoryLsp F# stdio]
         bridge[DemerzelBridge stdio]
-        cb[GaChatbot loop HALF]
     end
 
     subgraph Python_Services
@@ -169,9 +165,6 @@ flowchart LR
     mcp --> optick
     api -.OPTIC-K mmap.-> optick
 
-    cb --> qdrant
-    cb --> mongo
-    cb --> oll
 
     gph --> falkor
     gph --> mongo
@@ -191,7 +184,7 @@ flowchart LR
 - **InteractiveTutorial** — csproj `<Compile Remove="Program.cs"/>` removes the entry point; only `DummyMain.cs` is compiled. Is this intentionally stubbed or pending revival?
 - **GuitarAlchemistChatbot** — folder contains only `obj/`; the `.csproj` is gone but `AllProjects.AppHost/Program.cs:135` and `docker-compose.yml:104` still reference it. Confirm: is this fully retired, or expected to be restored?
 - **ga-dashboard (Angular)** — is this an active second frontend or an experiment? It is in `docker-compose.yml` but not in the Aspire host. No backend wiring observed in the Angular source.
-- **Six microservices commented out in Aspire** (`GA.AI.Service`, `GA.BSP.Service`, `GA.Knowledge.Service`, `GA.Fretboard.Service`, `GA.Analytics.Service`, `GA.DocumentProcessing.Service`) — code exists with controllers, ports defined; orchestration disabled with TODO comments. Status of completion criteria unclear.
+- **Five microservices commented out in Aspire** (`GA.AI.Service`, `GA.BSP.Service`, `GA.Knowledge.Service`, `GA.Fretboard.Service`, `GA.Analytics.Service`) — code exists with controllers, ports defined; orchestration disabled with TODO comments. Status of completion criteria unclear.
 - **GA.AI.Service vs GaApi chat** — both expose chat controllers. Which one is the canonical chat backend going forward, given GaApi already proxies and runs in-process?
 - **Jaeger** — listed in compose but not in the Aspire host (Aspire has its own dashboard). Is compose-Jaeger still used for any production tracing?
 - **MCP Gateway (Docker AI)** — runtime usage unknown; has it been superseded by direct stdio MCP entries in `.mcp.json`?
@@ -205,5 +198,5 @@ flowchart LR
 - Vite proxy: `Apps/ga-client/vite.config.ts:14-43`
 - MCP registry: `.mcp.json:1-23`
 - Compose stack: `docker-compose.yml:1-368`
-- Stale Blazor reference: `AllProjects.AppHost/Program.cs:135`, `docker-compose.yml:104-133`, `Apps/GuitarAlchemistChatbot/` (only `obj/`)
+- Stale Blazor reference: `AllProjects.AppHost/Program.cs:135`, `docker-compose.yml:104-133`, Apps/GuitarAlchemistChatbot/ (only `obj/`)
 - Microservice TODOs: `AllProjects.AppHost/Program.cs:79-110`

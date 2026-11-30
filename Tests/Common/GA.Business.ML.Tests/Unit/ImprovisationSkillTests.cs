@@ -1,5 +1,6 @@
 namespace GA.Business.ML.Tests.Unit;
 
+using GA.Business.ML.Agents;
 using GA.Business.ML.Agents.Skills;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -327,5 +328,81 @@ public class ImprovisationSkillTests
             Assert.That(response.Confidence, Is.GreaterThan(0.25f));
             Assert.That(response.AgentId, Is.EqualTo("skill.improvisation"));
         });
+    }
+
+    // A 2026-11-28 judged run: "Which scale fits over Am F C G?" got G Ionian and F Ionian,
+    // which add F# and Bb to the key, and "careful on the IV chord" on every major chord.
+    // All four chords are diatonic to A minor (= C major), so each takes the mode of its degree.
+    [Test]
+    public async Task ExecuteAsync_DiatonicProgression_TakesTheModeOfEachDegree()
+    {
+        var response = await MakeSkill().ExecuteAsync("Which scale fits over Am F C G?");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.Result, Does.Contain("diatonic to **A minor**"));
+            Assert.That(response.Result, Does.Contain("play **A Aeolian (natural minor)**"));
+            Assert.That(response.Result, Does.Contain("play **F Lydian**"));
+            Assert.That(response.Result, Does.Contain("play **C Ionian (major)**"));
+            Assert.That(response.Result, Does.Contain("play **G Mixolydian**"));
+            Assert.That(response.Result, Does.Not.Contain("careful on the IV chord"));
+        });
+    }
+
+    [Test]
+    public async Task ExecuteAsync_DiatonicSeventhChords_TakeTheModeOfEachDegree()
+    {
+        var response = await MakeSkill().ExecuteAsync("what arpeggios work over Dm7 G7 Cmaj7");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.Result, Does.Contain("play **D Dorian**"));
+            Assert.That(response.Result, Does.Contain("play **G Mixolydian**"));
+            Assert.That(response.Result, Does.Contain("play **C Ionian (major)**"));
+        });
+    }
+
+    // KeyIdentificationService reads triads: Gmaj7 counts as the V of C major, G7alt as its
+    // V7 and Caug as its I. The written quality must fit the degree's mode (no maj7 over
+    // Mixolydian, no altered or augmented chord in a diatonic set), else the run keeps the
+    // per-chord path.
+    [TestCase("arpeggios over Fmaj7 Gmaj7 Am")]
+    [TestCase("arpeggios over Dm7 G7alt Cmaj7")]
+    [TestCase("arpeggios over C Caug F")]
+    public async Task ExecuteAsync_QualityOutsideTheDegree_KeepsThePerChordPath(string question)
+    {
+        var response = await MakeSkill().ExecuteAsync(question);
+
+        Assert.That(response.Result, Does.Not.Contain("diatonic to"));
+    }
+
+    // The same run's follow-up, "And which arpeggio should I play over the F?", was answered
+    // with three scales and "the avoid-note F over C", C's avoid note printed for F.
+    [Test]
+    public async Task ExecuteAsync_FollowUpOnAChordOfTheProgression_UsesItsKey()
+    {
+        ChatHistoryTurn[] history =
+        [
+            new("user", "Which scale fits over Am F C G?"),
+            new("assistant", "Over **Am – F – C – G**, for each chord: ..."),
+        ];
+
+        // Called through the interface, as OrchestratorSkillIntent does.
+        IOrchestratorSkill skill = MakeSkill();
+        var response = await skill.ExecuteAsync("And which arpeggio should I play over the F?", history);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.Result, Does.StartWith("In **A minor**"));
+            Assert.That(response.Result, Does.Contain("arpeggio **F**"));
+            Assert.That(response.Result, Does.Contain("**F Lydian**"));
+            Assert.That(response.Result, Does.Not.Contain("F over C"));
+        });
+    }
+
+    [Test]
+    public void MajorTriadAdvice_NamesNoFixedKey()
+    {
+        Assert.That(ImprovisationSkill.QualityClass.Major.AdvisoryNote, Does.Not.Contain("F over C"));
     }
 }

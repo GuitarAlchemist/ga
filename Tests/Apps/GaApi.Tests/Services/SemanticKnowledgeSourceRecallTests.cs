@@ -5,7 +5,7 @@ namespace GaApi.Tests.Services;
 using GA.Business.ML.Embeddings.Services;
 using GA.Business.ML.Search;
 using GaApi.Services;
-using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
@@ -40,10 +40,7 @@ public class SemanticKnowledgeSourceRecallTests
         using var strategy = new OptickSearchStrategy(indexPath);
         var source = new SemanticKnowledgeSource(
             new EnhancedVoicingSearchService(new VoicingIndexingService(), strategy),
-            new OllamaEmbeddingService(
-                Mock.Of<IHttpClientFactory>(f => f.CreateClient(It.IsAny<string>()) == new HttpClient()),
-                new ConfigurationBuilder().Build(),
-                NullLogger<OllamaEmbeddingService>.Instance),
+            Mock.Of<IEmbeddingGenerator<string, Embedding<float>>>(MockBehavior.Strict),
             new TypedMusicalQueryExtractor(),
             new MusicalQueryEncoder(new ModalVectorService()),
             NullLogger<SemanticKnowledgeSource>.Instance);

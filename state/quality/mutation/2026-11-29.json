@@ -1,0 +1,58 @@
+{
+  "date": "2026-11-29",
+  "commit": "5705fbccac41f752d3ee7b33056dbb817c3d1e68",
+  "tool": "dotnet-stryker",
+  "score": 77.29,
+  "counts": {
+    "CompileError": 53,
+    "Ignored": 24,
+    "Killed": 522,
+    "NoCoverage": 9,
+    "Survived": 145,
+    "Timeout": 2
+  },
+  "files": [
+    {
+      "file": "Common/GA.Business.ML/Agents/ChordVocabulary.cs",
+      "score": 89.89,
+      "counts": {
+        "CompileError": 34,
+        "Ignored": 4,
+        "Killed": 391,
+        "NoCoverage": 1,
+        "Survived": 43
+      }
+    },
+    {
+      "file": "Common/GA.Business.ML/Agents/FretDiagram.cs",
+      "score": 100,
+      "counts": {
+        "CompileError": 1,
+        "Ignored": 1,
+        "Killed": 14
+      }
+    },
+    {
+      "file": "Common/GA.Business.ML/Agents/Mcp/ChordSpelling.cs",
+      "score": 60,
+      "counts": {
+        "Ignored": 1,
+        "Killed": 12,
+        "NoCoverage": 7,
+        "Survived": 1
+      }
+    },
+    {
+      "file": "Common/GA.Business.ML/Search/TypedMusicalQueryExtractor.cs",
+      "score": 51.2,
+      "counts": {
+        "CompileError": 18,
+        "Ignored": 18,
+        "Killed": 105,
+        "NoCoverage": 1,
+        "Survived": 101,
+        "Timeout": 2
+      }
+    }
+  ]
+}

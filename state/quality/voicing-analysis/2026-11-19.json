@@ -1,12 +1,12 @@
 {
   "domain": "voicing-analysis",
-  "emitted_at": "2026-11-19T02:33:50.7361122Z",
+  "emitted_at": "2026-11-19T05:33:33.8844798Z",
   "metric_name": "voicing_analysis_avg_pass_rate",
   "metric_value": 1,
   "oracle_status": "ok",
   "summary": "All 4 voicing metrics at 100% across 313,047 voicings.",
   "problems": [],
-  "Timestamp": "2026-11-19T02:33:50.7313920Z",
+  "Timestamp": "2026-11-19T05:33:33.8795749Z",
   "Corpus": {
     "Guitar": 297910,
     "Bass": 7795,
@@ -167,9 +167,9 @@
   },
   "AnalyzerExceptions": [],
   "Performance": {
-    "RuntimeSeconds": 5.1781711,
-    "VoicingsPerSec": 60455.12864571045,
-    "PeakWorkingSetMb": 437.328125
+    "RuntimeSeconds": 5.445447,
+    "VoicingsPerSec": 57487.842595842,
+    "PeakWorkingSetMb": 482.0703125
   },
   "IssueSamples": {
     "NullChordName": [],

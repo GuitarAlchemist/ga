@@ -64,6 +64,35 @@ public class TypedMusicalQueryExtractorTests
             "first chord in the query takes precedence — multi-chord progressions route to a different agent.");
     }
 
+    // A run of bare note names is a tuning or a scale, not a chord. On 2026-11-28 "I play a
+    // seven-string guitar tuned B E A D G B E." searched voicings of a B major chord.
+    [TestCase("I play a seven-string guitar tuned B E A D G B E.")]
+    [TestCase("My bass is tuned E A D G")]
+    [TestCase("Standard tuning is E, A, D, G, B, E")]
+    [TestCase("Its notes are C# D# F# G# A#")]
+    public async Task Extract_NoteList_IsNotAChord(string query)
+    {
+        var q = await _typed.ExtractAsync(query);
+
+        Assert.That(q.ChordSymbol, Is.Null, query);
+        Assert.That(q.PitchClasses, Is.Null, query);
+    }
+
+    [TestCase("Voicings for G C D", "G")]
+    [TestCase("Bb voicings in the E shape", "Bb")]
+    [TestCase("C E G B as a Cmaj7 voicing", "Cmaj7")]
+    // Found by mutation testing (Stryker.NET, 2026-11-29): chords with a quality, and a one-letter
+    // word next to three notes, are not note names.
+    [TestCase("Am Dm Em Am", "Am")]
+    [TestCase("C#m7 F#m7 Bbmaj7 Ebm7", "C#m7")]
+    [TestCase("Strum E A D a few times", "E")]
+    public async Task Extract_ChordOutsideANoteList_IsStillRead(string query, string chord)
+    {
+        var q = await _typed.ExtractAsync(query);
+
+        Assert.That(q.ChordSymbol, Is.EqualTo(chord), query);
+    }
+
     [Test]
     public async Task Extract_NoRecognizableTokens_ReturnsEmpty()
     {
