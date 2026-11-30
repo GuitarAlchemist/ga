@@ -84,6 +84,8 @@ $localBase = "http://localhost:$Port"
 # present (any value; see Program.cs). The smoke test is a direct local caller, so it sends one.
 $smokeHeaders = @{ 'X-Api-Key' = 'deploy-gaapi-smoke' }
 if (-not $OnnxModelsDir) { $OnnxModelsDir = Join-Path $deployDir 'models' }
+# The launcher runs from .deploy\work, so a relative path given here would point elsewhere there.
+$OnnxModelsDir = [System.IO.Path]::GetFullPath($OnnxModelsDir, (Get-Location).Path)
 
 # ONNX embedders, pinned to the revisions .github/workflows/chatbot-eval.yml evaluates
 # (parity with the Ollama models: cosine >= 0.99999). Default embedder: nomic, mean
