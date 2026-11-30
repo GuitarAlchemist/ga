@@ -45,7 +45,7 @@ public class VoicingAgentFilterTests
         Assert.That(filters,           Is.Not.Null);
         Assert.That(filters!.ChordName, Is.EqualTo("Cmaj7"));
         Assert.That(filters.ModeName,   Is.Null);
-        Assert.That(filters.VoicingType, Is.Null);
+        Assert.That(filters.VoicingType, Is.EqualTo("guitar"), "no instrument named: guitar, not bass or ukulele");
         Assert.That(filters.Tags,       Is.Null);
     }
 

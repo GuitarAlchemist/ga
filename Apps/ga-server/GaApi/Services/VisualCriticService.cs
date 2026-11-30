@@ -57,10 +57,17 @@ public class VisualCriticService
 
     private readonly string _ollamaUrl;
     private readonly string _ollamaModel;
+    private readonly bool _ollamaFallback;
 
-    public VisualCriticService(IConfiguration configuration, ILogger<VisualCriticService> logger, IHttpClientFactory httpFactory)
+    public VisualCriticService(
+        IConfiguration configuration,
+        ILogger<VisualCriticService> logger,
+        IHttpClientFactory httpFactory,
+        ChatProviderSelection chatProvider)
     {
         _logger = logger;
+        // Ollama is being phased out: its vision model is a fallback only when GaApi runs on Ollama.
+        _ollamaFallback = chatProvider.IsOllama;
         _http = httpFactory.CreateClient();
         _http.Timeout = TimeSpan.FromMinutes(3); // vision models are slow on first inference
         _model = configuration["Anthropic:VisionModel"] ?? "claude-haiku-4-5-20251001";
@@ -75,15 +82,30 @@ public class VisualCriticService
         string mediaType = "image/png",
         CancellationToken ct = default)
     {
-        // Try Claude first, fall back to Ollama (free, local)
+        // Try Claude first; fall back to Ollama (free, local) only when AI:ChatProvider is ollama.
         if (!string.IsNullOrEmpty(_apiKey))
         {
             var claudeResult = await TryClaudeAsync(base64Image, mediaType, ct);
             if (claudeResult != null) return claudeResult;
-            _logger.LogWarning("[VisualCritic] Claude failed, falling back to Ollama");
+            _logger.LogWarning(_ollamaFallback
+                ? "[VisualCritic] Claude failed, falling back to Ollama"
+                : "[VisualCritic] Claude failed and no fallback is configured");
         }
 
-        return await TryOllamaAsync(base64Image, ct);
+        if (_ollamaFallback)
+        {
+            return await TryOllamaAsync(base64Image, ct);
+        }
+
+        return new VisualCriticResult
+        {
+            Quality = 0,
+            Issues = [string.IsNullOrEmpty(_apiKey)
+                ? "Visual critic needs an Anthropic API key (Anthropic:ApiKey or ANTHROPIC_API_KEY)."
+                : "Claude vision analysis failed."],
+            SignalType = "pain", SignalSeverity = "warning",
+            SignalDescription = "Visual critic unavailable",
+        };
     }
 
     private async Task<VisualCriticResult?> TryClaudeAsync(

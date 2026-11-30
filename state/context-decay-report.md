@@ -1,6 +1,6 @@
 # Context decay report
 
-_Generated: 2026-11-26T18:14:59Z_
+_Generated: 2026-11-29T16:49:22Z_
 
 - `Apps/GaChatbot.Api/CONTEXT.md` → missing: `/api/chatbot/*`
 - `Apps/GaChatbot.Api/CONTEXT.md` → missing: `/api/chatbot/agui/stream`
