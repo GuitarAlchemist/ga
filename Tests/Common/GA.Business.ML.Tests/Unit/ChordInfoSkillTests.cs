@@ -70,6 +70,16 @@ public class ChordInfoSkillTests
         Assert.That(response.Result, Is.EqualTo(expected));
     }
 
+    // The diminished seventh of Cdim7 is spelled Bbb, which the root table does not read, so A
+    // used to come back as absent (Codex on #950).
+    [Test]
+    public async Task ClaimedNote_MatchesADoubleFlatSpelling()
+    {
+        var response = await Skill.ExecuteAsync("Does Cdim7 have an A?");
+
+        Assert.That(response.Result, Does.StartWith("Not as spelled: a C diminished 7 chord has Bbb, the same pitch as A, as its diminished seventh."));
+    }
+
     [TestCase("What chord contains C E G?", "C major chord contains C, E, and G.")]
     [TestCase("What chord is F A C E", "F major 7 chord contains F, A, C, and E.")]
     public async Task FullNoteSet_StillNamesOneChord(string prompt, string expected)

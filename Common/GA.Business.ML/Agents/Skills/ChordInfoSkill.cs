@@ -156,7 +156,7 @@ public sealed partial class ChordInfoSkill(ILogger<ChordInfoSkill> logger) : IOr
             AgentId = AgentIds.Theory,
             Result = claimedNote is null
                 ? spelling
-                : $"{CheckClaimedNote(claimedNote, root, displayName, noteNames, formula.IntervalNames)} {spelling}",
+                : $"{CheckClaimedNote(claimedNote, root, displayName, noteNames, [.. formula.Intervals.Select(i => (rootPc + i) % 12)], formula.IntervalNames)} {spelling}",
             Confidence = 1.0f,
             Evidence =
             [
@@ -216,13 +216,16 @@ public sealed partial class ChordInfoSkill(ILogger<ChordInfoSkill> logger) : IOr
 
     /// <summary>
     /// Confirms or corrects a claimed note against the chord's spelled notes: present, present
-    /// under another spelling (D# for the Eb of C minor), or absent.
+    /// under another spelling (D# for the Eb of C minor), or absent. The pitch is compared with
+    /// the formula's pitch classes, not read back from the spelled names: a spelling such as the
+    /// Bbb of Cdim7 has no entry in the root table, and A would then read as absent.
     /// </summary>
     private static string CheckClaimedNote(
         string claimed,
         string root,
         string displayName,
         IReadOnlyList<string> noteNames,
+        IReadOnlyList<int> pitchClasses,
         IReadOnlyList<string> intervalNames)
     {
         var chord = $"{Article(root)} {root} {displayName}";
@@ -234,8 +237,7 @@ public sealed partial class ChordInfoSkill(ILogger<ChordInfoSkill> logger) : IOr
 
         if (ChordVocabulary.TryGetPitchClass(claimed, out var claimedPc))
         {
-            index = noteNames.ToList().FindIndex(note =>
-                ChordVocabulary.TryGetPitchClass(note, out var pc) && pc == claimedPc);
+            index = pitchClasses.ToList().IndexOf(claimedPc);
             if (index >= 0)
             {
                 return $"Not as spelled: {chord} has {noteNames[index]}, the same pitch as {claimed}, as its {intervalNames[index]}.";
