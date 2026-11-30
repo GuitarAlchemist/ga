@@ -59,7 +59,7 @@ public sealed class TheoryComparisonSkill(ILogger<TheoryComparisonSkill> logger)
     // A quality may carry an article and a plural ("a major", "the minors")
     // and a noun ("major scale", "minor chord").
     private static string Quality(string group) =>
-        @"(?:(?:an?|the)\s+)?(?<" + group + @">majors?|minors?)(?:\s+(?:scales?|chords?|keys?|triads?))?";
+        @"(?:(?:an?|the)\s+)?(?<" + group + @">majors?|minors?)(?:\s+(?<" + group + @"noun>scales?|chords?|keys?|triads?))?";
 
     private static readonly string A = Quality("a");
     private static readonly string B = Quality("b");
@@ -117,6 +117,14 @@ public sealed class TheoryComparisonSkill(ILogger<TheoryComparisonSkill> logger)
             var match = pattern.Match(message);
             if (match.Success)
             {
+                // "the major scale with a major chord" compares a scale with a chord, not two
+                // qualities; the skill only knows the quality comparison, so it leaves it alone.
+                if (match.Groups["anoun"].Success && match.Groups["bnoun"].Success
+                    && Noun(match.Groups["anoun"].Value) != Noun(match.Groups["bnoun"].Value))
+                {
+                    return (null, null);
+                }
+
                 return (
                     Singular(match.Groups["a"].Value),
                     Singular(match.Groups["b"].Value));
@@ -126,6 +134,14 @@ public sealed class TheoryComparisonSkill(ILogger<TheoryComparisonSkill> logger)
     }
 
     private static string Singular(string quality) => quality.ToLowerInvariant().TrimEnd('s');
+
+    // A triad is a chord; a key is named by its scale.
+    private static string Noun(string noun) => Singular(noun) switch
+    {
+        "triad" => "chord",
+        "key" => "scale",
+        var other => other,
+    };
 
     private static (string left, string right) NormalizePair(string a, string b)
     {

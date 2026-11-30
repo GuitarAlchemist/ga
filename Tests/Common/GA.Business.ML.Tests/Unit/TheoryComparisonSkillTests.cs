@@ -52,6 +52,9 @@ public class TheoryComparisonSkillTests
     [TestCase("Hendrix vs Clapton")]
     [TestCase("What's the relative minor of C major")]
     [TestCase("Major scale")]
+    // A scale compared with a chord is not the same quality compared with itself (Codex on #922).
+    [TestCase("Compare the major scale with a major chord")]
+    [TestCase("Difference between a minor triad and the minor scale")]
     public async Task NotAComparisonOfTheTwoQualities_IsDeclined(string message)
     {
         var response = await Skill.ExecuteAsync(message);
