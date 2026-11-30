@@ -1,0 +1,110 @@
+name: Mutation Testing
+
+# Weekly Stryker.NET run over the deterministic code that musical correctness rests on:
+# chord spelling, the chord vocabulary, fret diagrams and the voicing query extractor.
+# The scope lives in Tests/Common/GA.Business.ML.Tests/stryker-config.json.
+#
+# Why weekly and not per PR: one file takes about 6 minutes locally, and a mutation score
+# is a trend, not a merge gate. A surviving mutant is a missing test: read the HTML report
+# artifact, then add the case that kills it.
+#
+# The score counts a timeout as a detected mutant, so it moves with runner load
+# (2026-11-29 pilot: 36 then 15 timeouts on the same file). Compare the killed and
+# survived counts, not only the score.
+#
+# Output: state/quality/mutation/<date>.json (summary per file), committed when new,
+# plus the full HTML and JSON reports as a 90-day artifact.
+
+on:
+  schedule:
+    - cron: '0 9 * * 0'   # Sundays 09:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mutation-testing
+  cancel-in-progress: false
+
+jobs:
+  stryker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout ga
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.PAT_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore tools
+        run: dotnet tool restore
+
+      - name: Run Stryker
+        working-directory: Tests/Common/GA.Business.ML.Tests
+        run: dotnet stryker -O "$GITHUB_WORKSPACE/stryker-output"
+
+      - name: Write summary snapshot
+        id: stage
+        run: |
+          set -euo pipefail
+          DATE=$(date -u +%Y-%m-%d)
+          DST_DIR="state/quality/mutation"
+          DST="${DST_DIR}/${DATE}.json"
+          mkdir -p "$DST_DIR"
+          jq --arg date "$DATE" --arg sha "$GITHUB_SHA" '
+            def counts: (map(.status) | group_by(.) | map({key: .[0], value: length}) | from_entries);
+            def score(c): ((c.Killed // 0) + (c.Timeout // 0)) as $d
+              | ($d + (c.Survived // 0) + (c.NoCoverage // 0)) as $t
+              | if $t == 0 then null else ($d * 10000 / $t | round / 100) end;
+            # Files outside the mutate scope only carry Ignored or CompileError mutants.
+            [.files | to_entries[]
+              | {file: (.key | gsub("\\\\"; "/") | sub(".*/Common/"; "Common/")), mutants: .value.mutants}
+              | select(any(.mutants[]; .status != "Ignored" and .status != "CompileError"))] as $scoped
+            | ([$scoped[].mutants[]] | counts) as $all
+            | {
+                date: $date,
+                commit: $sha,
+                tool: "dotnet-stryker",
+                score: score($all),
+                counts: $all,
+                files: [$scoped[] | (.mutants | counts) as $c | {file, score: score($c), counts: $c}]
+              }' stryker-output/reports/mutation-report.json > "$DST"
+          cat "$DST"
+          {
+            echo "## Mutation score: $(jq -r .score "$DST") %"
+            echo
+            echo "| File | Score | Killed | Survived | Timeout |"
+            echo "|---|---|---|---|---|"
+            jq -r '.files[] | "| \(.file) | \(.score) | \(.counts.Killed // 0) | \(.counts.Survived // 0) | \(.counts.Timeout // 0) |"' "$DST"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "snapshot_path=$DST" >> "$GITHUB_OUTPUT"
+          echo "snapshot_date=$DATE" >> "$GITHUB_OUTPUT"
+
+      - name: Commit snapshot if new
+        env:
+          SNAP: ${{ steps.stage.outputs.snapshot_path }}
+          DATE: ${{ steps.stage.outputs.snapshot_date }}
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add "$SNAP"
+          if git diff --cached --quiet; then
+            echo "Snapshot identical to existing — nothing to commit."
+            exit 0
+          fi
+          git commit -m "chore(quality): mutation snapshot ${DATE} [skip ci]"
+          git push
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-report-${{ github.run_id }}
+          path: stryker-output/reports/
+          retention-days: 90

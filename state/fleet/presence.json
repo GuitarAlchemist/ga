@@ -1,6 +1,6 @@
 {
   "schema": "presence-snapshot-v0.1.0",
-  "generated_at": "2026-11-19T13:35:29.803442Z",
+  "generated_at": "2026-11-29T03:50:01.409044Z",
   "repo": "GuitarAlchemist/ga",
   "overall": "red",
   "limbs": [
@@ -9,8 +9,8 @@
       "kind": "delegation-lane",
       "workflow": "jules-auto-delegate.yml",
       "status": "green",
-      "last_heartbeat": "2026-11-18T15:40:42Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/44338392273",
+      "last_heartbeat": "2026-11-28T15:32:35Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/46160411305",
       "detail": "latest completed run: success"
     },
     {
@@ -18,8 +18,8 @@
       "kind": "delegation-lane",
       "workflow": "claude.yml",
       "status": "green",
-      "last_heartbeat": "2026-11-19T05:53:14Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/44468220827",
+      "last_heartbeat": "2026-11-29T03:33:41Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/46220918511",
       "detail": "latest completed run: skipped"
     },
     {
@@ -27,8 +27,8 @@
       "kind": "review-lane",
       "workflow": "claude-code-review.yml",
       "status": "green",
-      "last_heartbeat": "2026-11-19T05:48:53Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/44467728823",
+      "last_heartbeat": "2026-11-29T03:33:34Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/46220909879",
       "detail": "latest completed run: success"
     },
     {
@@ -36,8 +36,8 @@
       "kind": "sensor",
       "workflow": "post-merge-smoke.yml",
       "status": "green",
-      "last_heartbeat": "2026-11-19T05:31:57Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/44465806237",
+      "last_heartbeat": "2026-11-29T03:01:15Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/46218430547",
       "detail": "latest completed run: success"
     },
     {
@@ -45,8 +45,8 @@
       "kind": "sensor",
       "workflow": "ecosystem-health.yml",
       "status": "green",
-      "last_heartbeat": "2026-11-19T12:20:39Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/44522999365",
+      "last_heartbeat": "2026-11-29T00:09:50Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/46205048995",
       "detail": "latest completed run: success"
     },
     {
@@ -54,8 +54,8 @@
       "kind": "sensor",
       "workflow": "quality-snapshot.yml",
       "status": "red",
-      "last_heartbeat": "2026-11-19T05:31:57Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/44465806269",
+      "last_heartbeat": "2026-11-29T03:01:15Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/46218430428",
       "detail": "latest completed run: failure"
     },
     {
@@ -63,8 +63,8 @@
       "kind": "sensor",
       "workflow": "fleet-status.yml",
       "status": "green",
-      "last_heartbeat": "2026-11-19T05:31:57Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/44465806253",
+      "last_heartbeat": "2026-11-29T03:01:15Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/46218430551",
       "detail": "latest completed run: success"
     },
     {
@@ -103,7 +103,7 @@
       "id": "sensor:algedonic-inbox",
       "kind": "sensor",
       "status": "green",
-      "last_heartbeat": "2026-11-18T14:43:53Z",
+      "last_heartbeat": "2026-11-28T14:41:06Z",
       "evidence": "state/algedonic/inbox.jsonl",
       "detail": "last 24h: critical=0 fail=0 warn=1 (warn does not degrade presence)"
     }
