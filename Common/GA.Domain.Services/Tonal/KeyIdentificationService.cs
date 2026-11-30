@@ -3,6 +3,7 @@ namespace GA.Domain.Services.Tonal;
 using System.Collections.Frozen;
 using System.Text.RegularExpressions;
 using GA.Domain.Core.Theory.Tonal;
+using GA.Domain.Services.Chords.Parsing;
 
 /// <summary>
 /// Identifies the most likely key(s) for a chord progression by scoring each
@@ -354,9 +355,10 @@ public static partial class KeyIdentificationService
 
     // The root is case-sensitive: with IgnoreCase, prose such as "I am composing" yielded the chord
     // "am", so a message with no chords got a key analysis instead of a decline.
-    // It ends with (?!\w), not \b: there is no word boundary between "#" and a space, so "F# B"
-    // gave the sharp back and matched "F" (#771). ø and Δ are letters, so \b also skipped Cø7 and
-    // CΔ7, and read C° as C.
-    [GeneratedRegex(@"\b[A-G][b#]?(?:maj|Maj|min|m|dim|aug|sus|add|ø|Δ|°)?\d*(?:b5|#5|b9|#9|#11|b13)?(?:/[A-G][b#]?)?(?!\w)", RegexOptions.None)]
+    // It ends with a lookahead, not \b: there is no word boundary between "#" and a space, so
+    // "F# B" gave the sharp back and matched "F" (#771). ø and Δ are letters, so \b also skipped
+    // Cø7 and CΔ7, and read C° as C. The boundaries are ChordMentionBoundary's, not \w-based, so a
+    // chord that touches Chinese text ("和弦C、Am") is read too.
+    [GeneratedRegex(ChordMentionBoundary.Start + @"[A-G][b#]?(?:maj|Maj|min|m|dim|aug|sus|add|ø|Δ|°)?\d*(?:b5|#5|b9|#9|#11|b13)?(?:/[A-G][b#]?)?" + ChordMentionBoundary.End, RegexOptions.None)]
     private static partial Regex ChordPattern();
 }
