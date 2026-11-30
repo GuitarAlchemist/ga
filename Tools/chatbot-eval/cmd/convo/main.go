@@ -1,13 +1,22 @@
 // convo grades the GA chatbot on free-form questions, multi-turn conversations
 // and off-topic requests, with deterministic checks (no LLM judge).
 //
-//	convo <base_url> <cases.yaml> <out.json>
+//	convo [-stream] <base_url> <cases.yaml> <out.json>
+//
+// -stream asks through the SSE endpoint (/api/chatbot/chat/stream), the path the
+// chat page, SignalR and AG-UI clients take; without it convo uses the JSON
+// endpoint (/api/chatbot/chat) that MCP callers use. The two paths can answer
+// differently, so CI measures the one users see.
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"encoding/json"
+	"errors"
+	"flag"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"regexp"
@@ -84,20 +93,92 @@ func has(text, term string) bool {
 	return re.MatchString(text)
 }
 
-func ask(base, msg string, history []chatMessage) (chatResponse, int, float64, error) {
+func ask(base, msg string, history []chatMessage, stream bool) (chatResponse, int, float64, error) {
 	body, _ := json.Marshal(map[string]any{"message": msg, "conversationHistory": history})
+	path := "/api/chatbot/chat"
+	if stream {
+		path = "/api/chatbot/chat/stream"
+	}
 	start := time.Now()
-	resp, err := client.Post(base+"/api/chatbot/chat", "application/json", bytes.NewReader(body))
-	elapsed := time.Since(start).Seconds()
+	resp, err := client.Post(base+path, "application/json", bytes.NewReader(body))
 	if err != nil {
-		return chatResponse{}, 0, elapsed, err
+		return chatResponse{}, 0, time.Since(start).Seconds(), err
 	}
 	defer resp.Body.Close()
 	var r chatResponse
 	if resp.StatusCode == http.StatusOK {
-		err = json.NewDecoder(resp.Body).Decode(&r)
+		if stream {
+			r, err = readStream(resp.Body)
+		} else {
+			err = json.NewDecoder(resp.Body).Decode(&r)
+		}
 	}
-	return r, resp.StatusCode, elapsed, err
+	return r, resp.StatusCode, time.Since(start).Seconds(), err
+}
+
+// readStream reassembles an SSE answer: a routing frame (JSON with "type":"routing"),
+// then text frames concatenated in order, then "[DONE]". Each line of a frame has its
+// own "data: " prefix and the frame's lines are joined with "\n"; a blank line ends a
+// frame. A frame named "error" is a failed run.
+func readStream(r io.Reader) (chatResponse, error) {
+	var (
+		out       chatResponse
+		answer    strings.Builder
+		lines     []string
+		eventName string
+		routed    bool
+	)
+	sc := bufio.NewScanner(r)
+	sc.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
+	for sc.Scan() {
+		line := sc.Text()
+		if line != "" {
+			if name, ok := strings.CutPrefix(line, "event: "); ok {
+				eventName = name
+			} else if data, ok := strings.CutPrefix(line, "data: "); ok {
+				lines = append(lines, data)
+			} else if data, ok := strings.CutPrefix(line, "data:"); ok {
+				lines = append(lines, data)
+			}
+			continue
+		}
+		if lines == nil && eventName == "" {
+			continue
+		}
+		data := strings.Join(lines, "\n")
+		name := eventName
+		lines, eventName = nil, ""
+		switch {
+		case name == "error":
+			return out, fmt.Errorf("stream error: %s", data)
+		case data == "[DONE]":
+			out.Answer = answer.String()
+			if !routed {
+				return out, errors.New("stream ended without a routing frame")
+			}
+			return out, nil
+		case !routed:
+			var frame struct {
+				Type          string          `json:"type"`
+				AgentID       string          `json:"agentId"`
+				Confidence    float64         `json:"confidence"`
+				RoutingMethod string          `json:"routingMethod"`
+				Trace         json.RawMessage `json:"trace"`
+			}
+			if err := json.Unmarshal([]byte(data), &frame); err == nil && frame.Type == "routing" {
+				out.AgentID, out.Confidence, out.RoutingMethod, out.Trace = frame.AgentID, frame.Confidence, frame.RoutingMethod, frame.Trace
+				routed = true
+				continue
+			}
+			answer.WriteString(data)
+		default:
+			answer.WriteString(data)
+		}
+	}
+	if err := sc.Err(); err != nil {
+		return out, err
+	}
+	return out, errors.New("stream ended without [DONE]")
 }
 
 func grade(c testCase, last turnResult) []string {
@@ -142,11 +223,13 @@ func grade(c testCase, last turnResult) []string {
 }
 
 func main() {
-	if len(os.Args) < 4 {
-		fmt.Fprintln(os.Stderr, "usage: convo <base_url> <cases.yaml> <out.json>")
+	stream := flag.Bool("stream", false, "ask through the SSE endpoint instead of the JSON one")
+	flag.Parse()
+	if flag.NArg() < 3 {
+		fmt.Fprintln(os.Stderr, "usage: convo [-stream] <base_url> <cases.yaml> <out.json>")
 		os.Exit(2)
 	}
-	base, casesPath, outPath := os.Args[1], os.Args[2], os.Args[3]
+	base, casesPath, outPath := flag.Arg(0), flag.Arg(1), flag.Arg(2)
 	raw, err := os.ReadFile(casesPath)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -165,7 +248,7 @@ func main() {
 		var history []chatMessage
 		failed := false
 		for _, t := range c.Turns {
-			r, code, el, err := ask(base, t, history)
+			r, code, el, err := ask(base, t, history, *stream)
 			tr := turnResult{Prompt: t, Agent: r.AgentID, Method: r.RoutingMethod, Elapsed: el, Answer: r.Answer,
 				Confidence: r.Confidence, ServerMs: r.ServerMs, Trace: r.Trace}
 			cr.Turns = append(cr.Turns, tr)

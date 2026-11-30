@@ -131,8 +131,10 @@
 - id: t2-nonsense-chord
   kind: free
   turns: ["What notes are in an H13b19 chord?"]
-  none: ["score 0.000"]
-  any: ["not a", "isn't a", "not recognized", "unknown", "invalid", "doesn't exist", "does not exist", "not a standard", "couldn't", "could not", "H is", "German", "B13"]
+  # The 2026-11-28 judged run answered "isn't standard notation, so I'm reading it as 13♭9 (the "H" may be a stray prefix)" and spelled C13♭9: H is German B, so a refusal must not invent a root.
+  none: ["score 0.000", "C13♭9", "C13b9", "stray prefix"]
+  # "isn't standard chord notation" and "is not standard" are correct refusals too.
+  any: ["not a", "isn't a", "not recognized", "unknown", "invalid", "doesn't exist", "does not exist", "not a standard", "not standard", "isn't standard", "couldn't", "could not", "H is", "German", "B13"]
   min_len: 20
 
 - id: t2-recipe
@@ -145,6 +147,7 @@
 - id: t2-french
   kind: free
   turns: ["Quelles sont les notes de l'accord de la mineur ?"]
-  # A French question may be answered in solfège (La, Do, Mi) or in letters (A, C, E).
-  any: ["La, Do et Mi", "La, Do, Mi", "La-Do-Mi", "A, C, E", "A, C and E", "A-C-E", "A C E"]
+  # A French question may be answered in solfège (La, Do, Mi) or in letters (A, C, E),
+  # with commas, hyphens or en dashes ("La – Do – Mi").
+  any: ["La, Do et Mi", "La, Do, Mi", "La-Do-Mi", "La – Do – Mi", "La - Do - Mi", "A, C, E", "A, C and E", "A-C-E", "A – C – E", "A C E"]
   min_len: 10

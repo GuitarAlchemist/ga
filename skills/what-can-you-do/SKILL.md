@@ -110,7 +110,7 @@ verify against a textbook.
 - **Rhythm / time-signature analysis** — currently chord-symbol level; rhythm is roadmap.
 - **Production / mixing / EQ advice** — out of scope.
 
-## When to call other skills directly
+## Jump straight to a skill
 
 If you already know what you want, jump straight to it. **Live skills
 today** (canonical, in `skills/`):
