@@ -76,10 +76,10 @@
     }
   ],
   "meta": {
-    "commitSha": "81d98c6bc2db4b2762490bf8e80519ab47b96d00",
-    "generatedAt": "2026-12-01T05:25:04.604082+00:00",
+    "commitSha": "bf78db7e0455b09c67db8297d984b6c6b0b906a5",
+    "generatedAt": "2026-12-01T05:42:24.309682+00:00",
     "repoCount": 5,
-    "totalPRs": 36
+    "totalPRs": 37
   },
   "repos": [
     {
@@ -113,8 +113,32 @@
         "verdict": "warn"
       },
       "name": "ga",
-      "prCount": 18,
+      "prCount": 19,
       "prs": [
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-12-01T05:34:28Z",
+          "failingChecks": 0,
+          "headRef": "fix/minor-blues",
+          "isDraft": false,
+          "mergeable": "UNKNOWN",
+          "number": 972,
+          "title": "fix(chat): answer the minor 12-bar blues deterministically",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/972"
+        },
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-12-01T05:31:05Z",
+          "failingChecks": 1,
+          "headRef": "ci/merge-queue-triggers",
+          "isDraft": false,
+          "mergeable": "UNKNOWN",
+          "number": 971,
+          "title": "ci: run the merge-queue checks on merge_group",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/971"
+        },
         {
           "ageDays": 0,
           "author": "spareilleux",
@@ -126,18 +150,6 @@
           "number": 970,
           "title": "test(routing-eval): gate elliptical follow-ups with their previous turn",
           "url": "https://github.com/GuitarAlchemist/ga/pull/970"
-        },
-        {
-          "ageDays": 0,
-          "author": "spareilleux",
-          "createdAt": "2026-12-01T04:52:26Z",
-          "failingChecks": 0,
-          "headRef": "feat/chatbot-eval-abrun",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 968,
-          "title": "feat(eval): add abrun, an A/B between two running GaApi hosts",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/968"
         },
         {
           "ageDays": 0,
