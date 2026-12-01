@@ -76,10 +76,10 @@
     }
   ],
   "meta": {
-    "commitSha": "d60bcd99398a3ccc4dd53d9e20c502d95a3ffad6",
-    "generatedAt": "2026-12-01T02:10:46.843994+00:00",
+    "commitSha": "92d707be7700962461b7f398a867ab085d4782eb",
+    "generatedAt": "2026-12-01T02:32:48.767736+00:00",
     "repoCount": 5,
-    "totalPRs": 38
+    "totalPRs": 37
   },
   "repos": [
     {
@@ -113,7 +113,7 @@
         "verdict": "warn"
       },
       "name": "ga",
-      "prCount": 20,
+      "prCount": 19,
       "prs": [
         {
           "ageDays": 0,
@@ -210,18 +210,6 @@
           "number": 954,
           "title": "fix(chat): decline an improvisation question that names no chord",
           "url": "https://github.com/GuitarAlchemist/ga/pull/954"
-        },
-        {
-          "ageDays": 2,
-          "author": "spareilleux",
-          "createdAt": "2026-11-28T23:26:22Z",
-          "failingChecks": 0,
-          "headRef": "fix/streamed-voicing-decline",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 933,
-          "title": "fix(chat): give streamed turns the voicing agent's search and decline",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/933"
         },
         {
           "ageDays": 13,
