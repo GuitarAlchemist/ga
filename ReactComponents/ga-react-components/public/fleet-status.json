@@ -76,10 +76,10 @@
     }
   ],
   "meta": {
-    "commitSha": "da5af9d6ccfc06c2650b6ab05ffc357b548b1120",
-    "generatedAt": "2026-12-01T04:40:27.362109+00:00",
+    "commitSha": "2fd5ca7fd209f35cc6e02ad577ddbe5a09074633",
+    "generatedAt": "2026-12-01T05:23:01.287786+00:00",
     "repoCount": 5,
-    "totalPRs": 35
+    "totalPRs": 37
   },
   "repos": [
     {
@@ -113,8 +113,32 @@
         "verdict": "warn"
       },
       "name": "ga",
-      "prCount": 17,
+      "prCount": 19,
       "prs": [
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-12-01T05:03:55Z",
+          "failingChecks": 1,
+          "headRef": "test/routing-gate-followups",
+          "isDraft": false,
+          "mergeable": "UNKNOWN",
+          "number": 970,
+          "title": "test(routing-eval): gate elliptical follow-ups with their previous turn",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/970"
+        },
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-12-01T04:52:26Z",
+          "failingChecks": 0,
+          "headRef": "feat/chatbot-eval-abrun",
+          "isDraft": false,
+          "mergeable": "UNKNOWN",
+          "number": 968,
+          "title": "feat(eval): add abrun, an A/B between two running GaApi hosts",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/968"
+        },
         {
           "ageDays": 0,
           "author": "spareilleux",
@@ -122,7 +146,7 @@
           "failingChecks": 0,
           "headRef": "fix/session-eval-defects",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 966,
           "title": "fix(chat): answer the blues and open-chord turns of a long session",
           "url": "https://github.com/GuitarAlchemist/ga/pull/966"
@@ -131,10 +155,10 @@
           "ageDays": 0,
           "author": "spareilleux",
           "createdAt": "2026-12-01T03:52:56Z",
-          "failingChecks": 0,
+          "failingChecks": 1,
           "headRef": "test/stryker-skill-scope",
           "isDraft": false,
-          "mergeable": "MERGEABLE",
+          "mergeable": "UNKNOWN",
           "number": 965,
           "title": "test(chatbot-eval): 8-turn sessions checked by an independent theory oracle",
           "url": "https://github.com/GuitarAlchemist/ga/pull/965"
@@ -472,7 +496,7 @@
           "url": "https://github.com/GuitarAlchemist/tars/pull/346"
         },
         {
-          "ageDays": 63,
+          "ageDays": 64,
           "author": "spareilleux",
           "createdAt": "2026-09-28T05:06:46Z",
           "failingChecks": 0,
