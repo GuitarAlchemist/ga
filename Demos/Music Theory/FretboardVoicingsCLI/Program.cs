@@ -745,9 +745,9 @@ internal class Program
             //
             // Why not VoicingDecomposer.DecomposeVoicings? That API hard-codes string
             // count = 6 inside the internal VariationsWithRepetitions lookup, which
-            // throws on 4-string bass/ukulele. VoicingDecomposer.GetRelativeFrets
-            // (the helper it builds on) is string-count-independent, so we use it
-            // directly here and pair it with a pitch-class bitmask for musical identity.
+            // throws on 4-string bass/ukulele. VoicingDecomposer.GetShapeSignature is
+            // string-count-independent and tells muted, open and fretted strings apart, so we
+            // use it here and pair it with a pitch-class bitmask for musical identity.
 
             var phase1Sw = Stopwatch.StartNew();
             Console.Error.Write($"  {instrumentName}: generating voicings...");
@@ -768,11 +768,8 @@ internal class Program
                 }
                 else
                 {
-                    var relFrets = VoicingDecomposer.GetRelativeFrets(voicing.Positions);
-                    if (relFrets == null) continue; // malformed voicing, skip
-
                     // Structural key: fret shape (string-count-independent) + pitch-class bitmask.
-                    var shape = BuildRelativeFretSignature(relFrets);
+                    var shape = VoicingDecomposer.GetShapeSignature(voicing.Positions);
                     var pcMask = BuildPitchClassMask(voicing.Notes);
                     var key = (shape, pcMask);
 
@@ -890,25 +887,6 @@ internal class Program
     ///     of a structural voicing group.
     /// </summary>
     private readonly record struct DedupCandidate(Voicing Voicing, int Cost);
-
-    /// <summary>
-    ///     Builds a compact string key from a relative-fret vector (string-count-independent).
-    ///     Muted strings encode as "x"; played/open frets encode as integers. The result is
-    ///     intended purely as a dictionary key.
-    /// </summary>
-    private static string BuildRelativeFretSignature(RelativeFret[] relativeFrets)
-    {
-        var sb = new StringBuilder(relativeFrets.Length * 3);
-        for (var i = 0; i < relativeFrets.Length; i++)
-        {
-            if (i > 0) sb.Append('-');
-            var rf = relativeFrets[i];
-            // RelativeFret.Min is used by GetRelativeFrets to encode muted strings.
-            if (rf.Equals(RelativeFret.Min)) sb.Append('x');
-            else sb.Append(rf.Value);
-        }
-        return sb.ToString();
-    }
 
     /// <summary>
     ///     Builds a 12-bit pitch-class bitmask (bit n set iff pitch class n is present).
