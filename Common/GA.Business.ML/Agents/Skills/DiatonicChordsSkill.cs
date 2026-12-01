@@ -1,6 +1,7 @@
 namespace GA.Business.ML.Agents.Skills;
 
 using GA.Business.ML.Agents.Plugins;
+using System.Text.RegularExpressions;
 using GA.Business.ML.Extensions;
 using Microsoft.Extensions.Logging;
 
@@ -23,6 +24,26 @@ public sealed class DiatonicChordsSkill(
     protected override string DegradedResponseText  => "I couldn't list the diatonic chords for that key right now. Please try again.";
 
     public override string Name        => "DiatonicChords";
+
+    // "And in its relative minor?", "And in G?" after a diatonic-chords question: the model
+    // reads the key from the conversation (eval case conv-key-followup-minor).
+    public override bool ResolvesFollowUps => true;
+
+    // The model cannot decline, so of the messages read with a diatonic-chords turn it takes only
+    // a short fragment naming the new key. Live, without this, "How do I develop a good finger
+    // vibrato?" and "Thanks!" after "What are the diatonic chords in C major?" reached it.
+    public override bool AcceptsFollowUp(string message) =>
+        message.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            .Count(word => word.Any(char.IsLetterOrDigit)) <= MaxFollowUpWords &&
+        FollowUpKey.IsMatch(message);
+
+    private const int MaxFollowUpWords = 6;
+
+    // A key letter as its own word (uppercase, so the article "a" is not A), or a key named by
+    // its relation to the previous one.
+    private static readonly Regex FollowUpKey = new(
+        @"(?<![\p{L}\p{N}#])[A-G](?:#|b|♯|♭)?(?:\s*(?i:major|minor|maj|min|m))?(?![\p{L}\p{N}#♯♭])|(?i:\b(?:relative|parallel)\s+(?:minor|major)\b)",
+        RegexOptions.Compiled);
 
     public override string Description =>
         "Lists the seven diatonic triads of a key — chord symbols ordered by " +
