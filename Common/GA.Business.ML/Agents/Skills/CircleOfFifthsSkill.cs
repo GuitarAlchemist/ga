@@ -1,19 +1,37 @@
 namespace GA.Business.ML.Agents.Skills;
 
+using GA.Business.ML.Agents.Plugins;
+using GA.Business.ML.Extensions;
+using Microsoft.Extensions.Logging;
+
 /// <summary>
 /// Walks through the circle of fifths — key signatures, perfect-fifth
 /// relationships, the order of sharps and flats, and the practical use for
-/// navigation between keys. Catalog skill (see <see cref="CatalogSkillBase"/>):
-/// body is loaded from <c>skills/circle-of-fifths/SKILL.md</c>, zero LLM calls.
+/// navigation between keys. A reference skill: the LLM answers the question from
+/// <c>skills/circle-of-fifths/SKILL.md</c>; one key's signature is answered directly
+/// from the domain.
 /// </summary>
-[GuitarAlchemist.Registry.GaSkill("CircleOfFifths", "catalog")]
-public sealed class CircleOfFifthsSkill(ILogger<CircleOfFifthsSkill> logger) : CatalogSkillBase(logger)
+/// <remarks>
+/// It was a catalog skill that returned the whole page, so "How do I use the circle of fifths to
+/// find the chords in a key?" got the page without the method (chatbot eval 2026-11-27).
+/// </remarks>
+[GuitarAlchemist.Registry.GaSkill("CircleOfFifths", "theory")]
+public sealed class CircleOfFifthsSkill(
+    IMcpToolsProvider toolsProvider,
+    IChatClientFactory chatClientFactory,
+    ILoggerFactory loggerFactory)
+    : SkillMdDrivenWrapperBase(toolsProvider, chatClientFactory, loggerFactory)
 {
+    protected override string SkillFolderName      => "circle-of-fifths";
+    protected override string ResponseAgentId      => AgentIds.Theory;
+    protected override string DegradedResponseText =>
+        "The circle of fifths arranges the twelve major keys so each clockwise step is a perfect fifth up. Each step adds one sharp (clockwise) or one flat (counter-clockwise). C major sits at the top with no sharps or flats.";
+
     public override string Name        => "CircleOfFifths";
     public override string Description =>
         "Explains the circle of fifths: key signatures, the order of sharps " +
         "(F C G D A E B) and flats (B E A D G C F), enharmonic equivalents at " +
-        "the bottom, and practical use for modulation. Pure catalog lookup, no LLM call.";
+        "the bottom, and practical use for modulation and finding a key's chords.";
 
     public override IReadOnlyList<string> ExamplePrompts =>
     [
@@ -48,8 +66,4 @@ public sealed class CircleOfFifthsSkill(ILogger<CircleOfFifthsSkill> logger) : C
                 Evidence   = ["Source: domain key signatures (KeySignatureAnswers)", evidence],
             }
             : null;
-
-    protected override string FolderName => "circle-of-fifths";
-    protected override string Fallback   =>
-        "The circle of fifths arranges the twelve major keys so each clockwise step is a perfect fifth up. Each step adds one sharp (clockwise) or one flat (counter-clockwise). C major sits at the top with no sharps or flats.";
 }

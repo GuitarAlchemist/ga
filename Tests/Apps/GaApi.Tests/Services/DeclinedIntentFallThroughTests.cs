@@ -111,6 +111,127 @@ public class DeclinedIntentFallThroughTests
         Assert.That(intent.ReceivedHistory, Is.EqualTo(new[] { new ChatHistoryTurn("user", PriorTurn) }));
     }
 
+    // "Why does a tritone substitution work over a dominant seventh chord?": the substitution
+    // hint lifted chordsubstitution over functionalharmony, which had the higher cosine;
+    // chordsubstitution declined (no chord symbol) and the LLM answered without the reference.
+    // The semantic pick now gets the question. When the hint did not reorder the two, a
+    // decline still falls through to the agent path.
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    public async Task DeclinedIntent_LiftedByAHint_HandsTheQuestionToTheSemanticPick(bool liftedByHint, bool streaming)
+    {
+        const string query = "Why does a tritone substitution work over a dominant seventh chord?";
+        var chat = new RecordingChatClient();
+        // The decliner's cosine is 0.93 and the semantic pick's 0.98. A +0.10 hint lifts the
+        // decliner to 1.00; with no hint it is second, and a +0.10 hint on the semantic pick
+        // only widens its lead, so the decliner never runs.
+        var vectors = new Dictionary<string, float[]>
+        {
+            [query] = [1f, 0f, 0f],
+            [HintedDecliner.Example] = [1f, 0.4f, 0f],
+            [SemanticPick.Example] = [1f, 0.2f, 0f],
+        };
+        var decliner = new HintedDecliner();
+        var hinted = liftedByHint ? HintedDecliner.IntentId : SemanticPick.IntentId;
+        using var factory = new TestWebApplicationFactory().WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Ollama:Endpoint", "http://127.0.0.1:9");
+            builder.UseSetting("Ollama:BaseUrl", "http://127.0.0.1:9");
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<IIntent>();
+                services.AddSingleton<IIntent>(decliner);
+                services.AddSingleton<IIntent>(new SemanticPick());
+                services.RemoveAll<IRoutingHintProvider>();
+                services.AddSingleton<IRoutingHintProvider>(new FixedHint(hinted));
+                var embeddings = new KeyedEmbeddingGenerator(vectors);
+                services.RemoveAll<IEmbeddingGenerator<string, Embedding<float>>>();
+                services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(embeddings);
+                services.RemoveAll<IEmbeddingGeneratorFactory>();
+                services.AddSingleton<IEmbeddingGeneratorFactory>(new KeyedEmbeddingGeneratorFactory(embeddings));
+                services.RemoveAll<IChatClient>();
+                services.AddSingleton<IChatClient>(chat);
+            });
+        });
+        using var scope = factory.Services.CreateScope();
+        var orchestrator = scope.ServiceProvider.GetRequiredService<ProductionOrchestrator>();
+        var request = new ChatRequest(query);
+
+        var response = streaming
+            ? await orchestrator.AnswerStreamingAsync(request, _ => Task.CompletedTask)
+            : await orchestrator.AnswerAsync(request);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.NaturalLanguageAnswer, Is.EqualTo(SemanticPick.Answer));
+            Assert.That(response.Routing?.AgentId, Is.EqualTo(SemanticPick.IntentId));
+            Assert.That(decliner.Calls, Is.EqualTo(liftedByHint ? 1 : 0));
+            Assert.That(chat.Prompts, Is.Empty, "the semantic pick answers without the LLM");
+        });
+    }
+
+    private sealed class HintedDecliner : IIntent
+    {
+        public const string IntentId = "skill.hinteddecliner";
+        public const string Example = "Tritone substitution for G7";
+        public int Calls { get; private set; }
+        public string Id => IntentId;
+        public string Description => "Needs a chord symbol";
+        public IReadOnlyList<string> ExamplePrompts => [Example];
+
+        public Task<IntentResult> ExecuteAsync(string query, CancellationToken cancellationToken = default)
+        {
+            Calls++;
+            return Task.FromResult(new IntentResult(DeclineText, Confidence: 0.1f, Declined: true));
+        }
+    }
+
+    private sealed class SemanticPick : IIntent
+    {
+        public const string IntentId = "skill.semanticpick";
+        public const string Example = "What does tritone substitution mean?";
+        public const string Answer = "Both dominants share the same tritone.";
+        public string Id => IntentId;
+        public string Description => "Explains functional harmony";
+        public IReadOnlyList<string> ExamplePrompts => [Example];
+
+        public Task<IntentResult> ExecuteAsync(string query, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new IntentResult(Answer, Confidence: 0.9f));
+    }
+
+    private sealed class FixedHint(string intentId) : IRoutingHintProvider
+    {
+        public IReadOnlyDictionary<string, float> GetDeltas(string query) =>
+            new Dictionary<string, float> { [intentId] = 0.1f };
+    }
+
+    private sealed class KeyedEmbeddingGeneratorFactory(KeyedEmbeddingGenerator embeddings) : IEmbeddingGeneratorFactory
+    {
+        public IEmbeddingGenerator<string, Embedding<float>> Create(string purpose) => embeddings;
+    }
+
+    // Texts in the table embed to their vector (case-insensitive: the router lower-cases);
+    // any other text, such as a description, embeds orthogonally to the query.
+    private sealed class KeyedEmbeddingGenerator(Dictionary<string, float[]> vectors)
+        : IEmbeddingGenerator<string, Embedding<float>>
+    {
+        private readonly Dictionary<string, float[]> _vectors = new(vectors, StringComparer.OrdinalIgnoreCase);
+
+        public Task<GeneratedEmbeddings<Embedding<float>>> GenerateAsync(
+            IEnumerable<string> values,
+            EmbeddingGenerationOptions? options = null,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(new GeneratedEmbeddings<Embedding<float>>(
+                values.Select(v => new Embedding<float>(
+                    _vectors.TryGetValue(v.Trim(), out var vec) ? vec : new float[] { 0f, 0f, 1f }))));
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose() { }
+    }
+
     private sealed class HistoryRecordingIntent : IIntent
     {
         public IReadOnlyList<ChatHistoryTurn>? ReceivedHistory { get; private set; }
