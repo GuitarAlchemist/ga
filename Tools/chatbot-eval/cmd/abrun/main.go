@@ -121,6 +121,12 @@ func (o *options) validate() error {
 		}
 		o.bin = filepath.Dir(exe)
 	}
+	// exec.Command looks a bare name ("convo", from -bin .) up on PATH, not in this directory.
+	abs, err := filepath.Abs(o.bin)
+	if err != nil {
+		return err
+	}
+	o.bin = abs
 	for _, tool := range []string{"convo", "judge"} {
 		if !o.judge && tool == "judge" {
 			continue

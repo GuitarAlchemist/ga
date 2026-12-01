@@ -155,3 +155,24 @@ func TestPlayRun_RefusesADirectoryThatAlreadyExists(t *testing.T) {
 		t.Fatalf("err = %v, want a refusal to reuse base-1", err)
 	}
 }
+
+// -bin . must run ./convo, not a convo found on PATH: exec.Command looks a bare name up on PATH.
+func TestValidate_MakesTheBinaryDirectoryAbsolute(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(toolPath(dir, "convo"), nil, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cases := filepath.Join(dir, "x.yaml")
+	if err := os.WriteFile(cases, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(dir)
+	o := options{baseURL: "http://b", candURL: "http://c", caseFiles: []string{cases}, runs: 1, bin: "."}
+
+	if err := o.validate(); err != nil {
+		t.Fatal(err)
+	}
+	if !filepath.IsAbs(o.bin) {
+		t.Fatalf("bin = %q, want an absolute path", o.bin)
+	}
+}
