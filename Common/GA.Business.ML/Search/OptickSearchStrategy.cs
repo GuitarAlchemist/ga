@@ -65,8 +65,10 @@ public sealed class OptickSearchStrategy : IVoicingSearchStrategy, IDisposable
             // rich filter OPTK *can* honor without a reindex — it only needs the diagram, which the index
             // carries. The ~30 metadata filters it can't back are surfaced via UnsupportedPopulatedFilters
             // (telemetry `dropped`) rather than silently ignored. See ADR-0002.
-            return ApplyFilters(pool, filters)
-                .Where(r => VoicingComfortFilter.Matches(r.Document.Diagram, filters))
+            // Voicings of the same pitch-class set score the same; order those by playability.
+            var filtered = ApplyFilters(pool, filters)
+                .Where(r => VoicingComfortFilter.Matches(r.Document.Diagram, filters));
+            return VoicingPlayabilityRanking.Rank(filtered, VoicingShapeFilter.ChordTones(filters.ChordName))
                 .Take(limit)
                 .ToList();
         }, cancellationToken);

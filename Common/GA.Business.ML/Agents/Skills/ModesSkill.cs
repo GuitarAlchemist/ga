@@ -533,6 +533,10 @@ public sealed partial class ModesSkill(ILogger<ModesSkill> logger) : IOrchestrat
             sb.Append(differences.Count == 0
                 ? "They use the same degrees."
                 : "Differences: " + string.Join("; ", differences) + ".");
+
+            if (formulas.Count == 2 && modes.All(m => m.Mode.Notes.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length
+                    == formulas.First(f => f.Name == m.Mode.Name).Tokens.Length))
+                AppendHowTheyDiffer(sb, modes[0].Mode, formulas[0].Tokens, modes[1].Mode, formulas[1].Tokens);
         }
 
         logger.LogDebug("ModesSkill: returning comparison of {Modes}",
@@ -549,6 +553,54 @@ public sealed partial class ModesSkill(ILogger<ModesSkill> logger) : IOrchestrat
                 $"Compared: {string.Join(", ", modes.Select(m => $"{m.Mode.Name} ({m.Family.Name})"))}",
             ],
         };
+    }
+
+    // What a listener hears: a mode whose differing degrees are all a half step higher sounds
+    // brighter, and the first differing degree, played over the tonic, is where to hear it.
+    // Degrees one mode lacks or spells twice are left out; they have no single height.
+    private static void AppendHowTheyDiffer(
+        StringBuilder sb,
+        ModesConfig.ModeData a, string[] aTokens,
+        ModesConfig.ModeData b, string[] bTokens)
+    {
+        static string DegreeOf(string token) => token.TrimStart('b', '#');
+        static int Alteration(string token) => token.Count(c => c == '#') - token.TakeWhile(c => c == 'b').Count();
+
+        var aNotes = a.Notes.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var bNotes = b.Notes.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var compared = new List<(string Degree, int Height, string ANote, string BNote)>();
+        foreach (var degree in aTokens.Select(DegreeOf).Distinct())
+        {
+            var ai = Array.FindAll(Enumerable.Range(0, aTokens.Length).ToArray(), i => DegreeOf(aTokens[i]) == degree);
+            var bi = Array.FindAll(Enumerable.Range(0, bTokens.Length).ToArray(), i => DegreeOf(bTokens[i]) == degree);
+            if (ai.Length != 1 || bi.Length != 1) continue;
+            var height = Alteration(aTokens[ai[0]]) - Alteration(bTokens[bi[0]]);
+            if (height != 0) compared.Add((degree, height, aNotes[ai[0]], bNotes[bi[0]]));
+        }
+
+        if (compared.Count == 0) return;
+
+        static string Degrees(IEnumerable<string> ds)
+        {
+            var list = ds.ToList();
+            return (list.Count == 1 ? "degree " : "degrees ") + string.Join(" and ", list);
+        }
+
+        sb.AppendLine();
+        sb.AppendLine();
+        var aHigher = compared.Where(c => c.Height > 0).Select(c => c.Degree).ToList();
+        var bHigher = compared.Where(c => c.Height < 0).Select(c => c.Degree).ToList();
+        var subject = compared.Count == 1 ? "The differing degree is" : "Every differing degree is";
+        if (bHigher.Count == 0)
+            sb.Append($"{subject} higher in {a.Name}, so {a.Name} sounds brighter than {b.Name}.");
+        else if (aHigher.Count == 0)
+            sb.Append($"{subject} higher in {b.Name}, so {b.Name} sounds brighter than {a.Name}.");
+        else
+            sb.Append($"{a.Name} is higher on {Degrees(aHigher)}, {b.Name} on {Degrees(bHigher)}, so neither is simply brighter.");
+
+        var first = compared[0];
+        sb.Append($" To hear it, play each over a C drone and land on degree {first.Degree}: " +
+                  $"`{first.ANote}` in C {a.Name}, `{first.BNote}` in C {b.Name}.");
     }
 
     private AgentResponse FormatFamily(ModesConfig.ModalFamilyInfo family, int totalFamilies)
