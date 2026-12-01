@@ -30,6 +30,8 @@ public sealed class OrchestratorSkillIntent(IOrchestratorSkill skill) : IIntent
 
     public bool ResolvesFollowUps => skill.ResolvesFollowUps;
 
+    public bool AcceptsFollowUp(string message) => skill.AcceptsFollowUp(message);
+
     public Task<IntentResult> ExecuteAsync(string query, CancellationToken cancellationToken = default) =>
         ExecuteAsync(query, [], cancellationToken);
 

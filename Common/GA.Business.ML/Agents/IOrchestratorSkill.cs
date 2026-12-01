@@ -47,6 +47,13 @@ public interface IOrchestratorSkill
     bool ResolvesFollowUps => false;
 
     /// <summary>
+    /// Asked before the skill gets a message read with the previous user turn. A skill that
+    /// resolves follow-ups but cannot decline one (an LLM-backed skill) takes only the follow-ups
+    /// it answers. Default: <see cref="ResolvesFollowUps"/>.
+    /// </summary>
+    bool AcceptsFollowUp(string message) => ResolvesFollowUps;
+
+    /// <summary>
     /// Executes the skill: compute with domain logic, optionally explain via LLM.
     /// </summary>
     Task<AgentResponse> ExecuteAsync(string message, CancellationToken cancellationToken = default);
