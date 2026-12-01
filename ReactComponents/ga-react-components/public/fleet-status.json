@@ -76,10 +76,10 @@
     }
   ],
   "meta": {
-    "commitSha": "17fca55ed6727883e200f7eb504efa2b85b47292",
-    "generatedAt": "2026-12-01T01:44:32.332969+00:00",
+    "commitSha": "d60bcd99398a3ccc4dd53d9e20c502d95a3ffad6",
+    "generatedAt": "2026-12-01T02:10:46.843994+00:00",
     "repoCount": 5,
-    "totalPRs": 43
+    "totalPRs": 38
   },
   "repos": [
     {
@@ -113,13 +113,13 @@
         "verdict": "warn"
       },
       "name": "ga",
-      "prCount": 25,
+      "prCount": 20,
       "prs": [
         {
           "ageDays": 0,
           "author": "spareilleux",
           "createdAt": "2026-11-30T14:03:31Z",
-          "failingChecks": 2,
+          "failingChecks": 0,
           "headRef": "refactor/shared-chord-mention-extractor",
           "isDraft": false,
           "mergeable": "UNKNOWN",
@@ -131,7 +131,7 @@
           "ageDays": 1,
           "author": "spareilleux",
           "createdAt": "2026-11-29T19:31:13Z",
-          "failingChecks": 2,
+          "failingChecks": 1,
           "headRef": "feat/chat-translate-non-english",
           "isDraft": false,
           "mergeable": "UNKNOWN",
@@ -143,7 +143,7 @@
           "ageDays": 1,
           "author": "spareilleux",
           "createdAt": "2026-11-29T19:30:07Z",
-          "failingChecks": 2,
+          "failingChecks": 0,
           "headRef": "fix/improvisation-aeolian-degree",
           "isDraft": false,
           "mergeable": "UNKNOWN",
@@ -155,7 +155,7 @@
           "ageDays": 1,
           "author": "spareilleux",
           "createdAt": "2026-11-29T19:23:13Z",
-          "failingChecks": 2,
+          "failingChecks": 0,
           "headRef": "fix/voicing-guard-unambiguous-terms",
           "isDraft": false,
           "mergeable": "UNKNOWN",
@@ -167,7 +167,7 @@
           "ageDays": 1,
           "author": "spareilleux",
           "createdAt": "2026-11-29T18:20:02Z",
-          "failingChecks": 2,
+          "failingChecks": 0,
           "headRef": "fix/tritone-substitute-for-dominants",
           "isDraft": false,
           "mergeable": "UNKNOWN",
@@ -179,7 +179,7 @@
           "ageDays": 1,
           "author": "spareilleux",
           "createdAt": "2026-11-29T18:01:12Z",
-          "failingChecks": 3,
+          "failingChecks": 1,
           "headRef": "feat/evalscore",
           "isDraft": false,
           "mergeable": "UNKNOWN",
@@ -191,7 +191,7 @@
           "ageDays": 1,
           "author": "spareilleux",
           "createdAt": "2026-11-29T17:56:27Z",
-          "failingChecks": 2,
+          "failingChecks": 0,
           "headRef": "fix/key-identification-from-history",
           "isDraft": false,
           "mergeable": "UNKNOWN",
@@ -203,37 +203,13 @@
           "ageDays": 1,
           "author": "spareilleux",
           "createdAt": "2026-11-29T17:20:33Z",
-          "failingChecks": 2,
+          "failingChecks": 0,
           "headRef": "fix/improvisation-decline-without-chord",
           "isDraft": false,
           "mergeable": "UNKNOWN",
           "number": 954,
           "title": "fix(chat): decline an improvisation question that names no chord",
           "url": "https://github.com/GuitarAlchemist/ga/pull/954"
-        },
-        {
-          "ageDays": 1,
-          "author": "spareilleux",
-          "createdAt": "2026-11-29T05:31:49Z",
-          "failingChecks": 0,
-          "headRef": "fix/modes-tonic-chord",
-          "isDraft": false,
-          "mergeable": "MERGEABLE",
-          "number": 952,
-          "title": "fix(chat): name the chord a mode fits, also on a follow-up",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/952"
-        },
-        {
-          "ageDays": 1,
-          "author": "spareilleux",
-          "createdAt": "2026-11-29T05:02:19Z",
-          "failingChecks": 0,
-          "headRef": "fix/chord-info-wrong-premise",
-          "isDraft": false,
-          "mergeable": "MERGEABLE",
-          "number": 950,
-          "title": "fix(chat): check the note a chord question claims before spelling the chord",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/950"
         },
         {
           "ageDays": 2,
@@ -246,42 +222,6 @@
           "number": 933,
           "title": "fix(chat): give streamed turns the voicing agent's search and decline",
           "url": "https://github.com/GuitarAlchemist/ga/pull/933"
-        },
-        {
-          "ageDays": 3,
-          "author": "spareilleux",
-          "createdAt": "2026-11-27T13:41:57Z",
-          "failingChecks": 4,
-          "headRef": "feat/deploy-onnx-embedders",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 931,
-          "title": "feat(deploy): run production GaApi on Claude and in-process ONNX embedders",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/931"
-        },
-        {
-          "ageDays": 11,
-          "author": "spareilleux",
-          "createdAt": "2026-11-19T03:37:52Z",
-          "failingChecks": 0,
-          "headRef": "fix/822-status-embedding-loading",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 921,
-          "title": "fix(chatbot): report a slow first embedding load as loading, not as a failed provider",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/921"
-        },
-        {
-          "ageDays": 12,
-          "author": "spareilleux",
-          "createdAt": "2026-11-18T22:50:17Z",
-          "failingChecks": 0,
-          "headRef": "fix/chat-elliptical-followup",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 913,
-          "title": "fix(chat): route elliptical follow-ups with the previous user turn",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/913"
         },
         {
           "ageDays": 13,
@@ -532,7 +472,7 @@
       "prCount": 5,
       "prs": [
         {
-          "ageDays": 48,
+          "ageDays": 49,
           "author": "spareilleux",
           "createdAt": "2026-10-13T02:09:29Z",
           "failingChecks": 0,
