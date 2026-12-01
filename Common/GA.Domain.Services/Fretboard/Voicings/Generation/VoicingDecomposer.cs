@@ -54,8 +54,42 @@ public static class VoicingDecomposer
     }
 
     /// <summary>
+    ///     A key for a voicing's fret shape: muted strings are "x", open strings "o", and fretted
+    ///     strings their distance from the lowest fretted fret, high string first. Two voicings share
+    ///     it only when one is the other moved up or down the neck. Works for any string count.
+    /// </summary>
+    /// <remarks>
+    ///     Use this, not <see cref="GetRelativeFrets"/>, to tell shapes apart: a relative fret vector
+    ///     has no muted value, so a muted string, an open string and the lowest fretted fret all come
+    ///     out as <see cref="RelativeFret"/> 0 (x-5-4-5-3-x and 3-5-4-5-3-3 get the same vector).
+    /// </remarks>
+    public static string GetShapeSignature(Position[] positions)
+    {
+        var minFretted = int.MaxValue;
+        foreach (var p in positions)
+        {
+            if (p is Position.Played { Location.Fret.Value: > 0 and var fret } && fret < minFretted)
+            {
+                minFretted = fret;
+            }
+        }
+
+        return string.Join('-', positions.Select(p => p switch
+        {
+            Position.Played { Location.Fret.Value: > 0 and var fret } => (fret - minFretted).ToString(),
+            Position.Played => "o",
+            _ => "x"
+        }));
+    }
+
+    /// <summary>
     ///     Extracts relative fret numbers from positions, normalizing to the minimum fret
     /// </summary>
+    /// <remarks>
+    ///     Muted strings, open strings and the lowest fretted fret all map to <see cref="RelativeFret"/>
+    ///     0: the result indexes the 5^n <see cref="RelativeFretVector"/> variations, which have no
+    ///     muted value. To key or compare voicing shapes, use <see cref="GetShapeSignature"/>.
+    /// </remarks>
     /// <param name="positions">The positions to extract relative frets from</param>
     /// <returns>Array of relative frets, or null if invalid</returns>
     public static RelativeFret[]? GetRelativeFrets(Position[] positions)

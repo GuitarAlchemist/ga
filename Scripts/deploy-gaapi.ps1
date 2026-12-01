@@ -3,10 +3,10 @@
 .SYNOPSIS
     Deploy GaApi as a production host on :5262 from a clean git ref.
 .DESCRIPTION
-    Production twin of the GaApi that the Aspire dev stack runs on :5232. It exists so
-    the public chat routes (/chatbot/*, /api/chatbot/*, /api/a2a/*) can move from
-    GaChatbot.Api (:5252) to GaApi (ADR-0005) without pointing the tunnel at a dev
-    process. Same mechanics as Scripts/deploy-chatbot.ps1: builds a git ref (default
+    Production twin of the GaApi that the Aspire dev stack runs on :5232. It serves
+    the public chat routes (/chatbot/*, /api/chatbot/*, /api/a2a/*), which moved there
+    from the retired GaChatbot.Api (:5252, ADR-0005), so the tunnel never points at a
+    dev process. It builds a git ref (default
     origin/main) in a dedicated detached worktree, publishes it to a release folder,
     switches the `current` junction to it, restarts the scheduled task that runs it and
     smoke-tests it with a real chat request. A failed smoke test switches back to the
@@ -287,7 +287,9 @@ if ($EmbeddingProvider -eq 'onnx') { Install-OnnxModels $OnnxModelsDir }
 #      from the user environment.
 #    - Embeddings in process from the pinned ONNX models (step 2b): nomic for the default
 #      embedder, bge-large for routing. -EmbeddingProvider ollama keeps the old Ollama
-#      embedders instead. MinConfidence=0.64 is calibrated for bge-large; the two settings
+#      embedders instead. The routing pair is also in
+#      Apps/ga-server/GaApi/appsettings.Production.json. MinConfidence=0.64 is calibrated
+#      for bge-large; the two settings
 #      only make sense together. AmbiguousBelow=0.75 with MinMargin=0.03 is calibrated on
 #      the same embedder: a skill scoring under 0.75 must lead the runner-up by 0.03, or a
 #      free-form question goes to the agent path.
