@@ -63,6 +63,16 @@ public abstract class SkillMdDrivenWrapperBase : IOrchestratorSkill
     public abstract string Description { get; }
     public abstract IReadOnlyList<string> ExamplePrompts { get; }
 
+    /// <summary>
+    /// True when the skill's model can answer a follow-up that names only what changed
+    /// ("And in its relative minor?"), from the conversation it receives. The model cannot
+    /// decline, so such a skill also overrides <see cref="AcceptsFollowUp"/>.
+    /// </summary>
+    public virtual bool ResolvesFollowUps => false;
+
+    /// <summary>The follow-ups, read with the previous user turn, that the skill's model answers.</summary>
+    public virtual bool AcceptsFollowUp(string message) => ResolvesFollowUps;
+
     protected SkillMdDrivenWrapperBase(
         IMcpToolsProvider toolsProvider,
         IChatClientFactory chatClientFactory,

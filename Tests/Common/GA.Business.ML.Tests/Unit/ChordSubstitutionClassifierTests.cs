@@ -49,6 +49,15 @@ public sealed class ChordSubstitutionClassifierTests
         Assert.That(response.Result, Does.Contain("★★★"));
     }
 
+    // Chinese has no spaces, so both chords touch Chinese letters, which \b counts as word characters.
+    [Test]
+    public async Task TritoneSubstitution_ChordsTouchingChineseText_AreRead()
+    {
+        var response = await _skill.ExecuteAsync("G7和Db7是三全音替代吗？");
+
+        Assert.That(response.Result, Does.Contain("Tritone Substitution"));
+    }
+
     [Test]
     public async Task TritoneSubstitution_RequiresBothDominant7ths()
     {

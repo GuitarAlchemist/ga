@@ -51,6 +51,69 @@ public sealed class SkillDeclineTests
         Assert.That(response.Declined, Is.True);
     }
 
+    // Long sessions (2026-11-29): "I'm playing Am F C G over and over." then "What key am I in?"
+    // declined here, and the voicing agent answered with wrong Roman numerals. The progression
+    // of an earlier user turn is the one asked about.
+    [Test]
+    public async Task KeyIdentification_FollowUpWithoutChords_UsesTheEarlierProgression()
+    {
+        var chat = new Mock<IChatClient>();
+        chat.Setup(c => c.GetResponseAsync(It.IsAny<IEnumerable<ChatMessage>>(), It.IsAny<ChatOptions?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, "not json")));
+        GA.Business.ML.Agents.ChatHistoryTurn[] history =
+        [
+            new("user", "I'm playing Am F C G over and over."),
+            new("assistant", "That loop fits A minor and C major."),
+        ];
+        GA.Business.ML.Agents.IOrchestratorSkill skill =
+            new KeyIdentificationSkill(chat.Object, NullLogger<KeyIdentificationSkill>.Instance);
+
+        var response = await skill.ExecuteAsync("What key am I in?", history);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.Declined, Is.False, response.Result);
+            Assert.That(response.Evidence, Does.Contain("Chords analysed: Am, F, C, G"));
+        });
+    }
+
+    // "The A section goes Cm7 F7 ..." also read "A" as an A major chord (live 2026-11-29): the
+    // progression is the run of consecutive chords, not every capital letter in the sentence.
+    [Test]
+    public async Task KeyIdentification_FollowUp_TakesTheRunOfChordsNotAWordOfTheSentence()
+    {
+        var chat = new Mock<IChatClient>();
+        chat.Setup(c => c.GetResponseAsync(It.IsAny<IEnumerable<ChatMessage>>(), It.IsAny<ChatOptions?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, "not json")));
+        GA.Business.ML.Agents.ChatHistoryTurn[] history =
+        [
+            new("user", "I'm learning Autumn Leaves. The A section goes Cm7 F7 Bbmaj7 Ebmaj7 Am7b5 D7 Gm."),
+            new("assistant", "This A section is in Bb major."),
+        ];
+        GA.Business.ML.Agents.IOrchestratorSkill skill =
+            new KeyIdentificationSkill(chat.Object, NullLogger<KeyIdentificationSkill>.Instance);
+
+        var response = await skill.ExecuteAsync("What key is it in?", history);
+
+        Assert.That(response.Evidence, Does.Contain("Chords analysed: Cm7, F7, Bbmaj7, Ebmaj7, Am7b5, D7, Gm"));
+    }
+
+    [Test]
+    public async Task KeyIdentification_FollowUpWithNoEarlierProgression_Declines()
+    {
+        GA.Business.ML.Agents.ChatHistoryTurn[] history =
+        [
+            new("user", "I'm writing a sad song."),
+            new("assistant", "Minor keys suit that."),
+        ];
+        GA.Business.ML.Agents.IOrchestratorSkill skill =
+            new KeyIdentificationSkill(Mock.Of<IChatClient>(), NullLogger<KeyIdentificationSkill>.Instance);
+
+        var response = await skill.ExecuteAsync("What key am I in?", history);
+
+        Assert.That(response.Declined, Is.True, response.Result);
+    }
+
     // A skill whose required argument is absent declines instead of answering with its parse
     // error, so the turn continues to the LLM agent path. The first two prompts were answered
     // with the parse error on the live chat (2026-11-16).
