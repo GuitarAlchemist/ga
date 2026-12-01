@@ -80,7 +80,7 @@ _84 snapshot(s) loaded. Sparklines show up to 24 most recent points._
 | → Voicing · cross-instrument consistency | 100.00% | 0.0% | 0.0% | — | 100.00% | 84 | 0 | ████████████████████████ |
 | → Voicing · Forte coverage | 100.00% | 0.0% | 0.0% | — | 100.00% | 84 | 0 | ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ |
 | · Voicing · invariant failures (total) | 0 | — | — | — | 0 | 84 | 0 | ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ |
-| → Voicing · corpus size | 313047 | 0.0% | 0.0% | — | 313047 | 84 | 0 | ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ |
+| → Voicing · corpus size | 414564 | +32.4% | +19.5% | — | 322275.82 | 84 | 0 | ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁█ |
 
 ## Chatbot QA detail
 
