@@ -13,3 +13,18 @@ answers and the agentic traces, and a gate that compares a run with a baseline. 
 | `judgecmp <a.jsonl> <b.jsonl>` | Verdict agreement between two judge runs. |
 
 Cases live in `cases/`. Build everything with `go build -o bin/ ./cmd/...`.
+
+## Long sessions and the theory oracle
+
+`cases/sessions.yaml` holds 8-turn sessions as a guitarist would hold them (a jazz ii–V–I and its
+tritone substitutes, a 12-bar blues and the scales over it, a beginner's first open chords), each
+with a user correction. A case with `steps` checks every turn, not only the last: each step takes
+`any`, `all`, `none`, `min_len`, `agent` (the answer must come from one of these agent ids) and
+`voicings: require` (the answer must hold a chord diagram the oracle can verify).
+
+`internal/theory` is an independent music-theory oracle: it shares no code with GA's C# domain, so a
+bug there cannot hide in it. `convo` runs it on every turn of every case: for each chord diagram an
+answer gives (`**Cmaj7** \`x-3-2-0-0-0\``, `**C major** — \`x32010\``, "Open D major is shaped
+\`x-x-0-2-3-2\`"), it computes the sounding notes in standard tuning and fails the case on a note
+outside the chord, a missing chord tone, a wrong slash bass, a stretch over 4 frets or fewer than 3
+strings. A chord quality it does not know is counted unverified (`voicingsUnverified`), never passed.

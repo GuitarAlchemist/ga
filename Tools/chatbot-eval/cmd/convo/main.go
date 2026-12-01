@@ -24,18 +24,52 @@ import (
 	"time"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/GuitarAlchemist/ga/Tools/chatbot-eval/internal/theory"
 )
 
-type testCase struct {
-	ID       string   `yaml:"id"`
-	Kind     string   `yaml:"kind"`
-	Turns    []string `yaml:"turns"`
+// checks apply to one answer.
+type checks struct {
 	Any      []string `yaml:"any"`
 	Any2     []string `yaml:"any2"`
 	All      []string `yaml:"all"`
 	None     []string `yaml:"none"`
 	NotAgent []string `yaml:"not_agent"`
+	Agent    []string `yaml:"agent"` // the answer must come from one of these agent ids
 	MinLen   int      `yaml:"min_len"`
+	// Voicings: "require" fails an answer with no chord diagram the theory oracle can verify.
+	Voicings string `yaml:"voicings"`
+}
+
+// step is one turn of a session, with its own checks.
+type step struct {
+	Say    string `yaml:"say"`
+	checks `yaml:",inline"`
+}
+
+// A case is either turns (checks apply to the last answer) or steps (each turn checked).
+type testCase struct {
+	ID     string   `yaml:"id"`
+	Kind   string   `yaml:"kind"`
+	Turns  []string `yaml:"turns"`
+	Steps  []step   `yaml:"steps"`
+	checks `yaml:",inline"`
+}
+
+// prompts and per-turn checks of a case; a turns case checks only its last turn.
+func (c testCase) plan() ([]string, []*checks) {
+	if len(c.Steps) > 0 {
+		prompts, cs := make([]string, len(c.Steps)), make([]*checks, len(c.Steps))
+		for i := range c.Steps {
+			prompts[i], cs[i] = c.Steps[i].Say, &c.Steps[i].checks
+		}
+		return prompts, cs
+	}
+	cs := make([]*checks, len(c.Turns))
+	if len(cs) > 0 {
+		cs[len(cs)-1] = &c.checks
+	}
+	return c.Turns, cs
 }
 
 type chatMessage struct {
@@ -70,6 +104,26 @@ type caseResult struct {
 	OK    bool         `json:"ok"`
 	Fails []string     `json:"fails,omitempty"`
 	Turns []turnResult `json:"turns"`
+	// Chord diagrams the theory oracle checked, and those it could not read (unknown quality).
+	VoicingsChecked    int      `json:"voicingsChecked"`
+	VoicingsUnverified []string `json:"voicingsUnverified,omitempty"`
+}
+
+// oracle checks every chord diagram in an answer with the independent theory package.
+// A wrong diagram fails the turn whatever the case's own checks say.
+func oracle(answer string) (fails []string, checked int, unverified []string) {
+	for _, v := range theory.ExtractVoicings(answer) {
+		problems, ok := theory.CheckVoicing(v.Chord, v.Diagram)
+		if !ok {
+			unverified = append(unverified, v.Chord+" "+v.Diagram)
+			continue
+		}
+		checked++
+		if len(problems) > 0 {
+			fails = append(fails, fmt.Sprintf("%s %s: %s", v.Chord, v.Diagram, strings.Join(problems, ", ")))
+		}
+	}
+	return fails, checked, unverified
 }
 
 // Text that must never reach a user: errors, parse failures, leaked prompt scaffolding.
@@ -181,9 +235,23 @@ func readStream(r io.Reader) (chatResponse, error) {
 	return out, errors.New("stream ended without [DONE]")
 }
 
-func grade(c testCase, last turnResult) []string {
+func grade(c checks, last turnResult) []string {
 	var fails []string
 	a := last.Answer
+	if len(c.Agent) > 0 {
+		hit := false
+		for _, ag := range c.Agent {
+			hit = hit || last.Agent == ag
+		}
+		if !hit {
+			fails = append(fails, fmt.Sprintf("answered by %s, not one of %v", last.Agent, c.Agent))
+		}
+	}
+	if c.Voicings == "require" {
+		if _, checked, _ := oracle(a); checked == 0 {
+			fails = append(fails, "no chord diagram the theory oracle can verify")
+		}
+	}
 	for _, m := range errorMarkers {
 		if strings.Contains(strings.ToLower(a), strings.ToLower(m)) {
 			fails = append(fails, "error marker "+fmt.Sprintf("%q", m))
@@ -246,21 +314,31 @@ func main() {
 	for _, c := range cases {
 		cr := caseResult{ID: c.ID, Kind: c.Kind}
 		var history []chatMessage
-		failed := false
-		for _, t := range c.Turns {
+		prompts, perTurn := c.plan()
+		for i, t := range prompts {
 			r, code, el, err := ask(base, t, history, *stream)
 			tr := turnResult{Prompt: t, Agent: r.AgentID, Method: r.RoutingMethod, Elapsed: el, Answer: r.Answer,
 				Confidence: r.Confidence, ServerMs: r.ServerMs, Trace: r.Trace}
 			cr.Turns = append(cr.Turns, tr)
 			if err != nil || code != http.StatusOK {
-				cr.Fails = append(cr.Fails, fmt.Sprintf("turn %q: HTTP %d %v", t, code, err))
-				failed = true
+				cr.Fails = append(cr.Fails, fmt.Sprintf("turn %d %q: HTTP %d %v", i+1, t, code, err))
 				break
 			}
+			wrong, checked, unverified := oracle(r.Answer)
+			cr.VoicingsChecked += checked
+			cr.VoicingsUnverified = append(cr.VoicingsUnverified, unverified...)
+			for _, f := range wrong {
+				cr.Fails = append(cr.Fails, fmt.Sprintf("turn %d: wrong diagram %s", i+1, f))
+			}
+			if perTurn[i] != nil {
+				for _, f := range grade(*perTurn[i], tr) {
+					if len(prompts) > 1 {
+						f = fmt.Sprintf("turn %d: %s", i+1, f)
+					}
+					cr.Fails = append(cr.Fails, f)
+				}
+			}
 			history = append(history, chatMessage{"user", t}, chatMessage{"assistant", r.Answer})
-		}
-		if !failed {
-			cr.Fails = append(cr.Fails, grade(c, cr.Turns[len(cr.Turns)-1])...)
 		}
 		cr.OK = len(cr.Fails) == 0
 		p := passed[c.Kind]
