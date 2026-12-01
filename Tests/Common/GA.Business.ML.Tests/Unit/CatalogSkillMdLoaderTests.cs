@@ -5,7 +5,7 @@ using GA.Business.ML.Agents.Skills;
 
 /// <summary>
 /// Tests for <see cref="CatalogSkillMdLoader"/> — the helper that lets C#
-/// catalog-skill wrappers (CircleOfFifthsSkill, etc.) load their answer body
+/// catalog-skill wrappers (GenreEssentialsSkill, etc.) load their answer body
 /// from the matching SKILL.md file at runtime, keeping the markdown as the
 /// single source of truth.
 /// </summary>

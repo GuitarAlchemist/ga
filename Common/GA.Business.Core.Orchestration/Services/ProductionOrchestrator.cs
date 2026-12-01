@@ -126,13 +126,20 @@ public class ProductionOrchestrator(
             });
     }
 
-    private void EmitDeclinedTrace(string intentId) =>
+    private void EmitDeclinedTrace(string intentId, string? next = null) =>
         traceCapture.AddStep("routing.declined", "completed", 0,
-            new Dictionary<string, object?>
-            {
-                ["routing.declined_id"] = intentId,
-                ["routing.note"]        = "intent found no input it handles; falling through to LLM agent path",
-            });
+            next is null
+                ? new Dictionary<string, object?>
+                {
+                    ["routing.declined_id"] = intentId,
+                    ["routing.note"]        = "intent found no input it handles; falling through to LLM agent path",
+                }
+                : new Dictionary<string, object?>
+                {
+                    ["routing.declined_id"] = intentId,
+                    ["routing.fallback_id"] = next,
+                    ["routing.note"]        = "intent found no input it handles; a routing hint had lifted it over the semantic pick, which gets the question",
+                });
     private static readonly string[] ExplicitVoicingKeywords =
     [
         "voicing",
@@ -375,7 +382,8 @@ public class ProductionOrchestrator(
     /// Semantic intent dispatch with the skill hook lifecycle: <c>OnBeforeSkill</c> (which
     /// may veto), the intent, then <c>OnAfterSkill</c>. Returns null when no intent scored
     /// above threshold, when a tab intent was picked for a message without a tab, or when
-    /// the intent declined — the caller then continues to the LLM agent path.
+    /// the intent declined (and so did <see cref="IntentMatch.SemanticFallback"/>, if any) —
+    /// the caller then continues to the LLM agent path.
     /// </summary>
     /// <param name="routingMessage">Message used ONLY for the embedding-router
     /// score. May be enriched with prior conversation context. The intent's
@@ -394,8 +402,36 @@ public class ProductionOrchestrator(
         // in Bb") cannot act — fall through to a real handler.
         if (IsTabIntentWithoutTab(pick.Intent.Id, turn.Message)) return null;
 
+        if (await DispatchIntentAsync(turn, pick.Intent, pick.Confidence, ct) is { } answered)
+            return answered;
+
+        // A routing hint lifted the declined intent over one with a higher cosine: that one is
+        // the semantic pick, so it gets the question before the agent path does.
+        var fallback = pick.SemanticFallback is { } f && !IsTabIntentWithoutTab(f.Intent.Id, turn.Message)
+            ? f
+            : (IntentFallback?)null;
+        EmitDeclinedTrace(pick.Intent.Id, fallback?.Intent.Id);
+        if (fallback is not { } next) return null;
+
+        if (await DispatchIntentAsync(turn, next.Intent, next.Confidence, ct) is { } fallbackAnswer)
+            return fallbackAnswer;
+
+        EmitDeclinedTrace(next.Intent.Id, next: null);
+        return null;
+    }
+
+    /// <summary>
+    /// Runs one intent inside the skill hook lifecycle. Returns null when the intent declined
+    /// (it saw no input it handles); a hook veto returns the blocked response.
+    /// </summary>
+    private async Task<ChatResponse?> DispatchIntentAsync(
+        CascadeTurn turn,
+        IIntent intent,
+        float routedConfidence,
+        CancellationToken ct)
+    {
         // OnBeforeSkill hooks (intent.Id replaces the legacy MatchedSkillName).
-        var beforeCtx = NewHookContext(turn, pick.Intent.Id, response: null);
+        var beforeCtx = NewHookContext(turn, intent.Id, response: null);
         foreach (var hook in _hooks)
         {
             var r = await hook.OnBeforeSkill(beforeCtx, ct);
@@ -405,13 +441,13 @@ public class ProductionOrchestrator(
             var blocked = new ChatResponse(
                 NaturalLanguageAnswer: r.BlockedResponse?.Result ?? "Intent blocked.",
                 Candidates: [],
-                Routing: new AgentRoutingMetadata($"hook.{pick.Intent.Id}", 1f, "hook-blocked"));
+                Routing: new AgentRoutingMetadata($"hook.{intent.Id}", 1f, "hook-blocked"));
             if (turn.Sink is not null) await turn.Sink.EmitAsync(blocked);
             return blocked;
         }
 
         // The prior turns let an LLM-backed skill resolve a follow-up ("Now transpose it to F.").
-        var intentResult = await pick.Intent.ExecuteAsync(turn.Message, turn.AgentHistory, ct);
+        var intentResult = await intent.ExecuteAsync(turn.Message, turn.AgentHistory, ct);
 
         // Map IntentResult back to AgentResponse for hook compatibility.
         // PR #185 (2026-05-12): forward Data so structured payloads
@@ -423,7 +459,7 @@ public class ProductionOrchestrator(
         // pattern-matches on ctx.Response?.Data.
         var skillRespForHooks = new AgentResponse
         {
-            AgentId     = pick.Intent.Id,
+            AgentId     = intent.Id,
             Result      = intentResult.Answer,
             Confidence  = intentResult.Confidence,
             Evidence    = intentResult.Evidence ?? [],
@@ -433,29 +469,24 @@ public class ProductionOrchestrator(
 
         // OnAfterSkill pairs every OnBeforeSkill, a declined intent included, so hooks that
         // open per-request state on OnBeforeSkill (ObservabilityHook's span) close it.
-        var afterCtx = NewHookContext(turn, pick.Intent.Id, skillRespForHooks);
+        var afterCtx = NewHookContext(turn, intent.Id, skillRespForHooks);
         foreach (var hook in _hooks)
             await hook.OnAfterSkill(afterCtx, ct);
 
-        // A declined intent saw no input it handles; continue to the agent path with history.
-        if (intentResult.Declined)
-        {
-            EmitDeclinedTrace(pick.Intent.Id);
-            return null;
-        }
+        if (intentResult.Declined) return null;
 
-        turn.Activity?.SetTag("orchestration.branch", pick.Intent.Id);
+        turn.Activity?.SetTag("orchestration.branch", intent.Id);
 
         var chatResp = new ChatResponse(
             NaturalLanguageAnswer: intentResult.Answer,
             Candidates: [],
             Routing: new AgentRoutingMetadata(
-                pick.Intent.Id,
-                Math.Min(intentResult.Confidence, pick.Confidence),
+                intent.Id,
+                Math.Min(intentResult.Confidence, routedConfidence),
                 intentResult.RoutingMethodOverride ?? "semantic-intent"),
             Grounding: BuildGrounding(intentResult));
 
-        return await DeliverAsync(turn, chatResp, skillRespForHooks, pick.Intent.Id, ct);
+        return await DeliverAsync(turn, chatResp, skillRespForHooks, intent.Id, ct);
     }
 
     /// <summary>
