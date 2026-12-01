@@ -2,6 +2,7 @@ namespace GA.Business.ML.Agents.Skills;
 
 using System.Text;
 using System.Text.RegularExpressions;
+using GA.Business.ML.Agents.Mcp;
 using GA.Business.ML.Search;
 using GA.Domain.Services.Tonal;
 
@@ -255,7 +256,8 @@ public sealed partial class ImprovisationSkill(
     /// <summary>
     /// A follow-up naming one chord of a progression from an earlier user turn ("which
     /// arpeggio over the F?") is answered in that progression's key. Anything else takes the
-    /// history-free path.
+    /// history-free path. A follow-up naming no chord ("which scale should I use to solo over
+    /// it?") after a user turn naming a blues in a key gets the scales for that blues.
     /// </summary>
     public Task<AgentResponse> ExecuteAsync(
         string message,
@@ -268,7 +270,63 @@ public sealed partial class ImprovisationSkill(
         {
             return Task.FromResult(BuildChordInKeyResponse(run[0], context.Chords, context.Key));
         }
+        if (!NamesValidChord(message) && InvalidChordNames.Find(message).Count == 0
+            && (BluesForm.NamesKey(message) ? BluesForm.Find(message) : EarlierBlues(history)) is { } blues)
+        {
+            return Task.FromResult(BuildBluesResponse(blues));
+        }
         return ExecuteAsync(message, cancellationToken);
+    }
+
+    // The latest user turn naming a blues in a key decides: a later minor blues hides an earlier
+    // major one.
+    private static BluesForm.Chords? EarlierBlues(IReadOnlyList<ChatHistoryTurn> history)
+    {
+        for (var i = history.Count - 1; i >= 0; i--)
+        {
+            if (history[i].Role.Equals("user", StringComparison.OrdinalIgnoreCase)
+                && BluesForm.NamesKey(history[i].Content))
+                return BluesForm.Find(history[i].Content);
+        }
+        return null;
+    }
+
+    // Scale degrees as (semitones, letter steps) above the key, so each note takes its own letter.
+    private static readonly (int Semitones, int Letters)[] MinorPentatonic = [(0, 0), (3, 2), (5, 3), (7, 4), (10, 6)];
+    private static readonly (int Semitones, int Letters)[] BluesScale = [(0, 0), (3, 2), (5, 3), (6, 4), (7, 4), (10, 6)];
+    private static readonly (int Semitones, int Letters)[] MajorPentatonic = [(0, 0), (2, 1), (4, 2), (7, 4), (9, 5)];
+
+    private static string Notes(string key, (int Semitones, int Letters)[] degrees)
+    {
+        var root = ChordSpelling.NaturalPitchClasses[key[0]] + key[1..].Sum(c => c == '#' ? 1 : -1);
+        return string.Join(" ", degrees.Select(d => ChordSpelling.Spell(key, root + 12 + d.Semitones, d.Letters)));
+    }
+
+    private AgentResponse BuildBluesResponse(BluesForm.Chords blues)
+    {
+        var key = blues.Key;
+        var rootOf = (string chord) => chord[..^1];
+        var sb = new StringBuilder();
+        sb.AppendLine($"Over a 12-bar blues in **{key}** ({blues.I} – {blues.IV} – {blues.V}):");
+        sb.AppendLine();
+        sb.AppendLine($"- **{key} minor pentatonic** ({Notes(key, MinorPentatonic)}): the classic blues sound, and it works over all twelve bars.");
+        sb.AppendLine($"- **{key} blues scale** ({Notes(key, BluesScale)}): the minor pentatonic plus the b5, a passing note for bends and slides.");
+        sb.AppendLine($"- **{key} major pentatonic** ({Notes(key, MajorPentatonic)}): a sweeter, country-blues colour; mix it with the minor pentatonic.");
+        sb.AppendLine(
+            $"- Chord by chord: **{rootOf(blues.I)} Mixolydian** over {blues.I}, **{rootOf(blues.IV)} Mixolydian** over {blues.IV}, " +
+            $"**{rootOf(blues.V)} Mixolydian** over {blues.V}, to target each chord's 3rd and b7.");
+
+        logger.LogDebug("ImprovisationSkill: scales for the blues in {Key} from an earlier turn", key);
+
+        return new AgentResponse
+        {
+            AgentId = $"skill.{Name.ToLowerInvariant()}",
+            Result = sb.ToString().TrimEnd(),
+            Confidence = 0.85f,
+            Evidence = [$"12-bar blues in {key}: {blues.I}, {blues.IV}, {blues.V}"],
+            Assumptions = [$"Key taken from the earlier blues in {key}."],
+            Data = new { key, chords = new[] { blues.I, blues.IV, blues.V } },
+        };
     }
 
     // -------------------------------------------------------------------

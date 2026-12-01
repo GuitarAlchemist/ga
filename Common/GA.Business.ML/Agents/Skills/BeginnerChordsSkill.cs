@@ -1,6 +1,7 @@
 namespace GA.Business.ML.Agents.Skills;
 
 using System.Text;
+using System.Text.RegularExpressions;
 
 /// <summary>
 /// Returns a curated catalogue of open-position guitar chords for beginners —
@@ -32,7 +33,17 @@ public sealed class BeginnerChordsSkill(ILogger<BeginnerChordsSkill> logger) : I
         "List basic open chords",
         "Easy chords for a new guitarist",
         "What are the most common beginner chords?",
+        // One open chord: "open G chord" read as the Open G tuning (session eval 2026-12-01).
+        "How do I play an open G chord?",
+        // Not "chord shape": "And a C shape?" after a capo question is a capo follow-up.
+        "Show me how to play the open C chord",
+        "How do I finger an E minor chord in open position?",
     ];
+
+    // "an open G chord", "the Am chord", "open E minor chord": one chord the catalogue holds.
+    private static readonly Regex SingleChordRegex = new(
+        @"(?<![\p{L}\p{N}#])(?<root>[A-G])(?<quality>m(?![\p{L}\p{N}])|\s+minor\b|\s+major\b)?\s+(?:open\s+)?(?i:chord)\b(?!s)",
+        RegexOptions.Compiled);
 
     /// <summary>
     /// Frets are listed low-to-high (E A D G B e). 'x' = mute, '0' = open.
@@ -55,13 +66,14 @@ public sealed class BeginnerChordsSkill(ILogger<BeginnerChordsSkill> logger) : I
     /// The catalogue answers a request that opens a topic. On a follow-up turn ("Show me an easy
     /// way to play it" after a D7 question) the message is about something earlier in the
     /// conversation, which the catalogue cannot see; it declines so an agent with the history
-    /// answers.
+    /// answers. A follow-up that names one catalogue chord ("And an open C chord?") is answered:
+    /// the chord is in the message.
     /// </summary>
     public Task<AgentResponse> ExecuteAsync(
         string message,
         IReadOnlyList<ChatHistoryTurn> history,
         CancellationToken cancellationToken = default) =>
-        history.Count > 0
+        history.Count > 0 && SingleChord(message) is null
             ? Task.FromResult(new AgentResponse
             {
                 Declined   = true,
@@ -79,6 +91,9 @@ public sealed class BeginnerChordsSkill(ILogger<BeginnerChordsSkill> logger) : I
         // something named earlier: decline so an agent with the conversation answers it.
         if (message?.Contains("chord", StringComparison.OrdinalIgnoreCase) != true)
             return Task.FromResult(NotAChordListRequest());
+
+        if (SingleChord(message) is { } one)
+            return Task.FromResult(OneChord(one));
 
         var sb = new StringBuilder();
         sb.AppendLine("Here are eight open-position chords every beginner should learn first. Diagrams are low-to-high (E A D G B e); `0` = open string, `x` = mute.");
@@ -106,6 +121,44 @@ public sealed class BeginnerChordsSkill(ILogger<BeginnerChordsSkill> logger) : I
             Evidence    = evidence,
             Assumptions = ["Standard tuning EADGBe, open position"],
         });
+    }
+
+    /// <summary>The catalogue chord the message names alone, or null (none, several, or not in the catalogue).</summary>
+    private static (string Name, string Diagram, string Note)? SingleChord(string? message)
+    {
+        if (string.IsNullOrEmpty(message)) return null;
+        var names = SingleChordRegex.Matches(message)
+            .Where(m => !OpensSentenceAsArticle(message, m))
+            .Select(m => m.Groups["root"].Value + (m.Groups["quality"].Value.Trim() is "m" or "minor" ? " minor" : " major"))
+            .Distinct()
+            .ToList();
+        return names.Count == 1 && _chords.FirstOrDefault(c => c.Name == names[0]) is { Name: not null } chord
+            ? chord
+            : null;
+    }
+
+    // "A chord for a sad song?": the article, not an A chord.
+    private static bool OpensSentenceAsArticle(string message, Match m)
+    {
+        if (m.Groups["root"].Value != "A" || m.Groups["quality"].Success) return false;
+        var before = message[..m.Index].TrimEnd();
+        return before.Length == 0 || before[^1] is '.' or '!' or '?';
+    }
+
+    private AgentResponse OneChord((string Name, string Diagram, string Note) chord)
+    {
+        logger.LogDebug("BeginnerChordsSkill: one chord, {Chord}", chord.Name);
+        return new AgentResponse
+        {
+            AgentId     = AgentIds.Theory,
+            Result      =
+                $"Open **{chord.Name}**: `{chord.Diagram}`\n\n" +
+                $"The diagram reads low to high (E A D G B e): each number is the fret to press, `0` an open string, `x` a string you don't play.\n\n" +
+                $"Tip: {chord.Note}",
+            Confidence  = 1.0f,
+            Evidence    = [$"{chord.Name}: {chord.Diagram}"],
+            Assumptions = ["Standard tuning EADGBe, open position"],
+        };
     }
 
     private static AgentResponse NotAChordListRequest() => new()
