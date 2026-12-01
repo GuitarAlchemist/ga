@@ -1,5 +1,7 @@
 namespace GA.Business.ML.Agents.Skills;
 
+using System.Text;
+
 /// <summary>
 /// Explains the harmonic, melodic, rhythmic, and timbral signatures of common
 /// genres (blues, jazz, pop, folk, modal, country, rock). Catalog skill (see
@@ -39,4 +41,35 @@ public sealed class GenreEssentialsSkill(ILogger<GenreEssentialsSkill> logger) :
     protected override string FolderName => "genre-essentials";
     protected override string Fallback   =>
         "Genres are defined by harmony, melody, rhythm, and timbre. Blues uses 12-bar I7-IV7-V7 forms; jazz uses extended chords and ii-V-I cadences; pop favours diatonic 4-chord loops like I-V-vi-IV; modal music vamps on one chord with characteristic intervals.";
+
+    /// <summary>
+    /// "I want to jam over a 12-bar blues in A. What are the chords?" gets the chords of that blues,
+    /// not the genre page, which only gives the form in Roman numerals (session eval 2026-12-01).
+    /// </summary>
+    protected override AgentResponse? TryAnswerDirectly(string message)
+    {
+        if (BluesForm.Find(message) is not { } blues) return null;
+
+        var bars = BluesForm.Bars(blues);
+        var sb = new StringBuilder();
+        sb.AppendLine(
+            $"A 12-bar blues in **{blues.Key}** uses three dominant-seventh chords: **{blues.I}** (I7), " +
+            $"**{blues.IV}** (IV7) and **{blues.V}** (V7).");
+        sb.AppendLine();
+        sb.AppendLine($"- Bars 1–4: {string.Join(" | ", bars.Take(4))}");
+        sb.AppendLine($"- Bars 5–8: {string.Join(" | ", bars.Skip(4).Take(4))}");
+        sb.AppendLine($"- Bars 9–12: {string.Join(" | ", bars.Skip(8))}");
+        sb.AppendLine();
+        sb.AppendLine(
+            $"A common variant, the quick change, plays {blues.IV} in bar 2. The {blues.V} in bar 12 is the " +
+            $"turnaround that leads back to bar 1.");
+
+        return new AgentResponse
+        {
+            AgentId    = AgentIds.Theory,
+            Result     = sb.ToString().TrimEnd(),
+            Confidence = 1.0f,
+            Evidence   = [$"12-bar blues in {blues.Key}: I7 {blues.I}, IV7 {blues.IV}, V7 {blues.V}"],
+        };
+    }
 }

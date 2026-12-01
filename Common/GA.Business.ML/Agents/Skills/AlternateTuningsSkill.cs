@@ -61,10 +61,10 @@ public sealed class AlternateTuningsSkill(ILogger<AlternateTuningsSkill> logger)
         // Drop C — reject ASCII and Unicode accidentals, which denote
         // different tunings not in this table (better no match than a wrong one).
         (new Regex(@"\bdrop[\s-]?c\b(?![#b♯♭])", RegexOptions.IgnoreCase | RegexOptions.Compiled), "drop-c"),
-        // Open G
-        (new Regex(@"\bopen[\s-]?g\b(?![#b♯♭])", RegexOptions.IgnoreCase | RegexOptions.Compiled), "open-g"),
-        // Open D
-        (new Regex(@"\bopen[\s-]?d\b(?![#b♯♭])", RegexOptions.IgnoreCase | RegexOptions.Compiled), "open-d"),
+        // Open G — but not "an open G chord", the chord shape in standard tuning (session eval 2026-12-01)
+        (new Regex(@"\bopen[\s-]?g\b(?![#b♯♭])(?!\s+(?:major\s+)?chords?\b)", RegexOptions.IgnoreCase | RegexOptions.Compiled), "open-g"),
+        // Open D — likewise not "the open D chord"
+        (new Regex(@"\bopen[\s-]?d\b(?![#b♯♭])(?!\s+(?:major\s+)?chords?\b)", RegexOptions.IgnoreCase | RegexOptions.Compiled), "open-d"),
         // DGCGCD (Sonic Youth / Pink Floyd style)
         (new Regex(@"\bdgcgcd\b", RegexOptions.IgnoreCase | RegexOptions.Compiled), "dgcgcd"),
         // Half step down

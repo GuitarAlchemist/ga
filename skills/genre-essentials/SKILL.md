@@ -28,7 +28,7 @@ metadata:
 
 # Genre Essentials — What Makes Each Genre Sound Like Itself
 
-Catalog skill. When a user asks what defines a genre's sound, match to one of the templates below. Each template lists the harmonic / melodic / rhythmic / timbral signatures so the answer covers more than just "play these chords".
+Each genre below is described by its harmony, melody, rhythm and timbre, so you get more than "play these chords".
 
 ## 🎷 Blues
 
