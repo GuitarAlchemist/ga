@@ -19,7 +19,7 @@ _No open PRs._
 | # | Title | Age | Mergeable | Failing checks | Author |
 |---|---|---:|---|---:|---|
 | [#966](https://github.com/GuitarAlchemist/ga/pull/966) | fix(chat): answer the blues and open-chord turns of a long session | 0d | UNKNOWN | 0 | spareilleux |
-| [#965](https://github.com/GuitarAlchemist/ga/pull/965) | test(chatbot-eval): 8-turn sessions checked by an independent theory o | 0d | UNKNOWN | 1 | spareilleux |
+| [#965](https://github.com/GuitarAlchemist/ga/pull/965) | test(chatbot-eval): 8-turn sessions checked by an independent theory o | 0d | MERGEABLE | 0 | spareilleux |
 | [#963](https://github.com/GuitarAlchemist/ga/pull/963) | ci(routing-eval): embed with the ONNX routing model, not Ollama | 0d | UNKNOWN | 1 | spareilleux |
 | [#962](https://github.com/GuitarAlchemist/ga/pull/962) | chore(chat): remove the Ollama chat provider from GaApi (draft) | 0d | UNKNOWN | 3 | spareilleux |
 | [#960](https://github.com/GuitarAlchemist/ga/pull/960) | feat(chat): let the deterministic skills serve non-English messages | 1d | UNKNOWN | 1 | spareilleux |
@@ -101,6 +101,6 @@ _No open PRs._
 
 ---
 
-_Generated: 2026-12-01T04:08:05.482634+00:00 UTC_
+_Generated: 2026-12-01T04:40:27.362109+00:00 UTC_
 
-_Commit: `933198a60e5a`_
+_Commit: `da5af9d6ccfc`_

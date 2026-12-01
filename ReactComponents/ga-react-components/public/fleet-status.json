@@ -76,8 +76,8 @@
     }
   ],
   "meta": {
-    "commitSha": "933198a60e5aa58c468af04eee5fd5a5a1a62747",
-    "generatedAt": "2026-12-01T04:08:05.482634+00:00",
+    "commitSha": "da5af9d6ccfc06c2650b6ab05ffc357b548b1120",
+    "generatedAt": "2026-12-01T04:40:27.362109+00:00",
     "repoCount": 5,
     "totalPRs": 35
   },
@@ -131,10 +131,10 @@
           "ageDays": 0,
           "author": "spareilleux",
           "createdAt": "2026-12-01T03:52:56Z",
-          "failingChecks": 1,
+          "failingChecks": 0,
           "headRef": "test/stryker-skill-scope",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 965,
           "title": "test(chatbot-eval): 8-turn sessions checked by an independent theory oracle",
           "url": "https://github.com/GuitarAlchemist/ga/pull/965"
