@@ -224,6 +224,29 @@ public class KeyIdentificationServiceTests
     public void Identify_UnrecognisedChords_ShouldReturnEmpty() =>
         Assert.That(KeyIdentificationService.Identify(["Qx", "Zy"]), Is.Empty);
 
+    // ── DiatonicDegree ────────────────────────────────────────────────────────
+
+    [TestCase("C major", "C", 0)]
+    [TestCase("C major", "F", 3)]
+    [TestCase("C major", "G7", 4)]
+    [TestCase("C major", "Bdim", 6)]
+    [TestCase("A minor", "Am", 0)]
+    [TestCase("A minor", "F", 5)]
+    [TestCase("A minor", "G7", 6)]
+    public void DiatonicDegree_DiatonicChord_IsItsZeroBasedDegree(string key, string chord, int degree) =>
+        Assert.That(KeyIdentificationService.DiatonicDegree(key, chord), Is.EqualTo(degree));
+
+    // Not diatonic as Identify counts it: a wrong quality, a root outside the key, the
+    // harmonic-minor V7, an unknown key or chord.
+    [TestCase("C major", "Fm")]
+    [TestCase("C major", "E")]
+    [TestCase("C major", "Bb")]
+    [TestCase("A minor", "E7")]
+    [TestCase("H major", "C")]
+    [TestCase("C major", "Qx")]
+    public void DiatonicDegree_OtherChord_IsNull(string key, string chord) =>
+        Assert.That(KeyIdentificationService.DiatonicDegree(key, chord), Is.Null);
+
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     private static List<KeyIdentificationService.KeyCandidate> TopTied(

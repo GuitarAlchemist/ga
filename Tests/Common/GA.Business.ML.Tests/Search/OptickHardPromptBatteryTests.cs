@@ -183,6 +183,81 @@ public class OptickHardPromptBatteryTests
         Assert.That(e.ChordSymbol, Is.Null);
     }
 
+    // ─── Probes 11–12: the filters the chatbot sends, on the production hybrid path ─
+    // On 2026-11-28 both queries returned rows named for the chord that held other notes (a D in
+    // "Cmaj7(shell)"), and neither a drop-2 nor a shell came back. Every result must now be the
+    // requested chord in the requested shape.
+    [TestCase("Show me drop-2 voicings for Cmaj7", new[] { 0, 4, 7, 11 }, 4)]
+    [TestCase("Give me a G7 shell voicing", new[] { 7, 11, 2, 5 }, 3)]
+    public async Task P11_P12_ChatbotFilters_ReturnOnlyTheRequestedChordAndShape(string query, int[] chordTones, int noteCount)
+    {
+        SkipIfNoStrategy();
+        var extracted = await _extractor!.ExtractAsync(query);
+        var filters = GA.Business.ML.Agents.VoicingAgent.BuildSearchFilters(extracted)!;
+        var results = await _strategy!.HybridSearchAsync(_encoder!.Encode(extracted), filters, 10);
+
+        TestContext.Out.WriteLine($"=== '{query}' → chord={filters.ChordName} tags={string.Join(",", filters.Tags ?? [])}");
+        foreach (var r in results)
+        {
+            TestContext.Out.WriteLine($"    score={r.Score:F4}  {r.Document.ChordName}  {r.Document.Diagram}  midi={string.Join(",", r.Document.MidiNotes)}");
+        }
+
+        Assert.That(results, Is.Not.Empty);
+        Assert.Multiple(() =>
+        {
+            foreach (var r in results)
+            {
+                var pcs = r.Document.MidiNotes.Select(n => ((n % 12) + 12) % 12).ToHashSet();
+                Assert.That(pcs.IsSubsetOf(chordTones), Is.True, $"{r.Document.Diagram} holds a note outside the chord");
+                Assert.That(r.Document.MidiNotes, Has.Length.EqualTo(noteCount), $"{r.Document.Diagram} is not the requested shape");
+            }
+        });
+    }
+
+    // ─── Probe 13: the first answer to "how do I play X" ──────────────────────
+    // Every voicing of a chord's pitch-class set gets the same OPTIC-K score, so the order among
+    // them was the index order. On 2026-11-29 "What's the best way to play Bm7 on guitar?" put
+    // x-0-x-0-0-x first: an A in the bass and no F#. The first result must have the root in the
+    // bass and hold the chord's third.
+    [TestCase("How do I play a C chord?")]
+    [TestCase("Show me a G major chord")]
+    [TestCase("How do I play Am?")]
+    [TestCase("How do I play E7?")]
+    [TestCase("What's the best way to play Bm7 on guitar?")]
+    [TestCase("How do I finger Fmaj7?")]
+    [TestCase("Show me a Dm7 chord")]
+    [TestCase("How do I play Bb?")]
+    // Needs an index built after b58095f8 (roots from the chord, not the top note): on the
+    // 2026-04-19 index root-position voicings lost the ROOT and MODAL partitions to inversions.
+    // The drop-2 case also needs the export dedup fix of #946, without which x-5-4-5-3-x is
+    // not in the corpus.
+    [TestCase("Show me drop-2 voicings for Cmaj7")]
+    [TestCase("Give me a G7 shell voicing")]
+    public async Task P13_FirstResult_HasTheRootInTheBassAndTheThird(string query)
+    {
+        SkipIfNoStrategy();
+        var extracted = await _extractor!.ExtractAsync(query);
+        var filters = GA.Business.ML.Agents.VoicingAgent.BuildSearchFilters(extracted)!;
+        var results = await _strategy!.HybridSearchAsync(_encoder!.Encode(extracted), filters, 10);
+        var tones = VoicingShapeFilter.ChordTones(filters.ChordName)!;
+
+        TestContext.Out.WriteLine($"=== '{query}' → chord={filters.ChordName}");
+        foreach (var r in results.Take(3))
+        {
+            TestContext.Out.WriteLine($"    score={r.Score:F4}  {r.Document.ChordName}  {r.Document.Diagram}  midi={string.Join(",", r.Document.MidiNotes)}");
+        }
+
+        Assert.That(results, Is.Not.Empty);
+        var first = results[0].Document;
+        var bass = first.MidiNotes.Min() % 12;
+        var pcs = first.MidiNotes.Select(n => n % 12).ToHashSet();
+        Assert.Multiple(() =>
+        {
+            Assert.That(bass, Is.EqualTo(tones[0]), $"{first.Diagram}: the bass is not the root");
+            Assert.That(pcs, Does.Contain(tones[1]), $"{first.Diagram}: no third");
+        });
+    }
+
     // ─── helpers ──────────────────────────────────────────────────────────────
 
     private async Task RunAndDump(string query, int limit)

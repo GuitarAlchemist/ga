@@ -5,6 +5,7 @@ using GA.Business.Core.Orchestration.Services;
 using GA.Business.ML.Agents;
 using GA.Business.ML.Agents.Intents;
 using GA.Business.ML.Extensions;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -111,12 +112,231 @@ public class DeclinedIntentFallThroughTests
         Assert.That(intent.ReceivedHistory, Is.EqualTo(new[] { new ChatHistoryTurn("user", PriorTurn) }));
     }
 
-    private sealed class HistoryRecordingIntent : IIntent
+    // "Why does a tritone substitution work over a dominant seventh chord?": the substitution
+    // hint lifted chordsubstitution over functionalharmony, which had the higher cosine;
+    // chordsubstitution declined (no chord symbol) and the LLM answered without the reference.
+    // The semantic pick now gets the question. When the hint did not reorder the two, a
+    // decline still falls through to the agent path.
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    public async Task DeclinedIntent_LiftedByAHint_HandsTheQuestionToTheSemanticPick(bool liftedByHint, bool streaming)
     {
+        const string query = "Why does a tritone substitution work over a dominant seventh chord?";
+        var chat = new RecordingChatClient();
+        // The decliner's cosine is 0.93 and the semantic pick's 0.98. A +0.10 hint lifts the
+        // decliner to 1.00; with no hint it is second, and a +0.10 hint on the semantic pick
+        // only widens its lead, so the decliner never runs.
+        var vectors = new Dictionary<string, float[]>
+        {
+            [query] = [1f, 0f, 0f],
+            [HintedDecliner.Example] = [1f, 0.4f, 0f],
+            [SemanticPick.Example] = [1f, 0.2f, 0f],
+        };
+        var decliner = new HintedDecliner();
+        var hinted = liftedByHint ? HintedDecliner.IntentId : SemanticPick.IntentId;
+        using var factory = new TestWebApplicationFactory().WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Ollama:Endpoint", "http://127.0.0.1:9");
+            builder.UseSetting("Ollama:BaseUrl", "http://127.0.0.1:9");
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<IIntent>();
+                services.AddSingleton<IIntent>(decliner);
+                services.AddSingleton<IIntent>(new SemanticPick());
+                services.RemoveAll<IRoutingHintProvider>();
+                services.AddSingleton<IRoutingHintProvider>(new FixedHint(hinted));
+                var embeddings = new KeyedEmbeddingGenerator(vectors);
+                services.RemoveAll<IEmbeddingGenerator<string, Embedding<float>>>();
+                services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(embeddings);
+                services.RemoveAll<IEmbeddingGeneratorFactory>();
+                services.AddSingleton<IEmbeddingGeneratorFactory>(new KeyedEmbeddingGeneratorFactory(embeddings));
+                services.RemoveAll<IChatClient>();
+                services.AddSingleton<IChatClient>(chat);
+            });
+        });
+        using var scope = factory.Services.CreateScope();
+        var orchestrator = scope.ServiceProvider.GetRequiredService<ProductionOrchestrator>();
+        var request = new ChatRequest(query);
+
+        var response = streaming
+            ? await orchestrator.AnswerStreamingAsync(request, _ => Task.CompletedTask)
+            : await orchestrator.AnswerAsync(request);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.NaturalLanguageAnswer, Is.EqualTo(SemanticPick.Answer));
+            Assert.That(response.Routing?.AgentId, Is.EqualTo(SemanticPick.IntentId));
+            Assert.That(decliner.Calls, Is.EqualTo(liftedByHint ? 1 : 0));
+            Assert.That(chat.Prompts, Is.Empty, "the semantic pick answers without the LLM");
+        });
+    }
+
+    private sealed class HintedDecliner : IIntent
+    {
+        public const string IntentId = "skill.hinteddecliner";
+        public const string Example = "Tritone substitution for G7";
+        public int Calls { get; private set; }
+        public string Id => IntentId;
+        public string Description => "Needs a chord symbol";
+        public IReadOnlyList<string> ExamplePrompts => [Example];
+
+        public Task<IntentResult> ExecuteAsync(string query, CancellationToken cancellationToken = default)
+        {
+            Calls++;
+            return Task.FromResult(new IntentResult(DeclineText, Confidence: 0.1f, Declined: true));
+        }
+    }
+
+    private sealed class SemanticPick : IIntent
+    {
+        public const string IntentId = "skill.semanticpick";
+        public const string Example = "What does tritone substitution mean?";
+        public const string Answer = "Both dominants share the same tritone.";
+        public string Id => IntentId;
+        public string Description => "Explains functional harmony";
+        public IReadOnlyList<string> ExamplePrompts => [Example];
+
+        public Task<IntentResult> ExecuteAsync(string query, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new IntentResult(Answer, Confidence: 0.9f));
+    }
+
+    private sealed class FixedHint(string intentId) : IRoutingHintProvider
+    {
+        public IReadOnlyDictionary<string, float> GetDeltas(string query) =>
+            new Dictionary<string, float> { [intentId] = 0.1f };
+    }
+
+    private sealed class KeyedEmbeddingGeneratorFactory(KeyedEmbeddingGenerator embeddings) : IEmbeddingGeneratorFactory
+    {
+        public IEmbeddingGenerator<string, Embedding<float>> Create(string purpose) => embeddings;
+    }
+
+    // Texts in the table embed to their vector (case-insensitive: the router lower-cases);
+    // any other text, such as a description, embeds orthogonally to the query.
+    private sealed class KeyedEmbeddingGenerator(Dictionary<string, float[]> vectors)
+        : IEmbeddingGenerator<string, Embedding<float>>
+    {
+        private readonly Dictionary<string, float[]> _vectors = new(vectors, StringComparer.OrdinalIgnoreCase);
+
+        public Task<GeneratedEmbeddings<Embedding<float>>> GenerateAsync(
+            IEnumerable<string> values,
+            EmbeddingGenerationOptions? options = null,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(new GeneratedEmbeddings<Embedding<float>>(
+                values.Select(v => new Embedding<float>(
+                    _vectors.TryGetValue(v.Trim(), out var vec) ? vec : new float[] { 0f, 0f, 1f }))));
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose() { }
+    }
+
+    // An elliptical follow-up ("And a C shape?") carries too little meaning to route on its
+    // own. When it claims no intent, the router reads it with the previous user turn, and the
+    // intent that wins receives the raw message plus the history to resolve it.
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task EllipticalFollowUp_BelowThreshold_RoutesWithThePreviousUserTurn(bool streaming)
+    {
+        const string capoQuestion = "With a capo on fret 2, what key does a G shape sound in?";
+        var intent = new HistoryRecordingIntent(examplePrompt: capoQuestion, resolvesFollowUps: true);
+        var chat = new RecordingChatClient();
+        using var factory = CreateFactory(intent, chat, new TopicEmbeddingGenerator("capo"));
+        using var scope = factory.Services.CreateScope();
+        var orchestrator = scope.ServiceProvider.GetRequiredService<ProductionOrchestrator>();
+        var request = new ChatRequest(
+            "And a C shape?",
+            History:
+            [
+                new ConversationTurn("user", capoQuestion, DateTimeOffset.UnixEpoch),
+                new ConversationTurn("assistant", "A G shape with a capo on fret 2 sounds as A.", DateTimeOffset.UnixEpoch),
+            ]);
+
+        var response = streaming
+            ? await orchestrator.AnswerStreamingAsync(request, _ => Task.CompletedTask)
+            : await orchestrator.AnswerAsync(request);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.Routing?.AgentId, Is.EqualTo(intent.Id));
+            Assert.That(intent.ReceivedQuery, Is.EqualTo("And a C shape?"), "the intent parses the raw message");
+            Assert.That(intent.ReceivedHistory?.Select(t => t.Content), Does.Contain(capoQuestion));
+            Assert.That(chat.Prompts, Is.Empty, "the intent answers without the LLM agent path");
+        });
+    }
+
+    // An intent that answers the same way whatever the message (a catalog page) cannot resolve
+    // a follow-up: "Thanks" after a practice-routine question must not repeat the routine
+    // (Codex review on #913).
+    [Test]
+    public async Task BelowThresholdMessage_ContextualMatchThatDoesNotResolveFollowUps_FallsThrough()
+    {
+        const string routineQuestion = "Give me a 30-minute practice routine.";
+        var intent = new HistoryRecordingIntent(examplePrompt: routineQuestion, resolvesFollowUps: false);
+        var chat = new RecordingChatClient();
+        using var factory = CreateFactory(intent, chat, new TopicEmbeddingGenerator("routine"));
+        using var scope = factory.Services.CreateScope();
+        var orchestrator = scope.ServiceProvider.GetRequiredService<ProductionOrchestrator>();
+        var request = new ChatRequest(
+            "Thanks",
+            History: [new ConversationTurn("user", routineQuestion, DateTimeOffset.UnixEpoch)]);
+
+        var response = await orchestrator.AnswerAsync(request);
+
+        Assert.That(response.Routing?.AgentId, Is.Not.EqualTo(intent.Id));
+        Assert.That(intent.ReceivedQuery, Is.Null);
+    }
+
+    // Without a previous user turn there is nothing to read the message with: it falls through.
+    [Test]
+    public async Task BelowThresholdMessage_WithoutHistory_FallsThroughToAgentPath()
+    {
+        var intent = new HistoryRecordingIntent(
+            examplePrompt: "With a capo on fret 2, what key does a G shape sound in?", resolvesFollowUps: true);
+        var chat = new RecordingChatClient();
+        using var factory = CreateFactory(intent, chat, new TopicEmbeddingGenerator("capo"));
+        using var scope = factory.Services.CreateScope();
+        var orchestrator = scope.ServiceProvider.GetRequiredService<ProductionOrchestrator>();
+
+        var response = await orchestrator.AnswerAsync(new ChatRequest("And a C shape?"));
+
+        Assert.That(response.Routing?.AgentId, Is.Not.EqualTo(intent.Id));
+        Assert.That(intent.ReceivedQuery, Is.Null);
+    }
+
+    private static WebApplicationFactory<Program> CreateFactory(
+        IIntent intent,
+        IChatClient chat,
+        IEmbeddingGenerator<string, Embedding<float>> embeddings) =>
+        new TestWebApplicationFactory().WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Ollama:Endpoint", "http://127.0.0.1:9");
+            builder.UseSetting("Ollama:BaseUrl", "http://127.0.0.1:9");
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<IIntent>();
+                services.AddSingleton(intent);
+                services.RemoveAll<IEmbeddingGenerator<string, Embedding<float>>>();
+                services.AddSingleton(embeddings);
+                services.RemoveAll<IEmbeddingGeneratorFactory>();
+                services.AddSingleton<IEmbeddingGeneratorFactory>(new ConstantEmbeddingGeneratorFactory(embeddings));
+                services.RemoveAll<IChatClient>();
+                services.AddSingleton(chat);
+            });
+        });
+
+    private sealed class HistoryRecordingIntent(
+        string examplePrompt = "Describe his playing style.",
+        bool resolvesFollowUps = false) : IIntent
+    {
+        public bool ResolvesFollowUps => resolvesFollowUps;
+        public string? ReceivedQuery { get; private set; }
         public IReadOnlyList<ChatHistoryTurn>? ReceivedHistory { get; private set; }
         public string Id => "skill.recording";
-        public string Description => "Records the history it receives";
-        public IReadOnlyList<string> ExamplePrompts => ["Describe his playing style."];
+        public string Description => examplePrompt;
+        public IReadOnlyList<string> ExamplePrompts => [examplePrompt];
 
         public Task<IntentResult> ExecuteAsync(string query, CancellationToken cancellationToken = default) =>
             ExecuteAsync(query, [], cancellationToken);
@@ -126,6 +346,7 @@ public class DeclinedIntentFallThroughTests
             IReadOnlyList<ChatHistoryTurn> history,
             CancellationToken cancellationToken = default)
         {
+            ReceivedQuery = query;
             ReceivedHistory = history;
             return Task.FromResult(new IntentResult("ok"));
         }
@@ -142,7 +363,7 @@ public class DeclinedIntentFallThroughTests
             Task.FromResult(new IntentResult(DeclineText, Confidence: 0.1f, Declined: declined));
     }
 
-    private sealed class ConstantEmbeddingGeneratorFactory(ConstantEmbeddingGenerator embeddings) : IEmbeddingGeneratorFactory
+    private sealed class ConstantEmbeddingGeneratorFactory(IEmbeddingGenerator<string, Embedding<float>> embeddings) : IEmbeddingGeneratorFactory
     {
         public IEmbeddingGenerator<string, Embedding<float>> Create(string purpose) => embeddings;
     }
@@ -156,6 +377,25 @@ public class DeclinedIntentFallThroughTests
             CancellationToken cancellationToken = default) =>
             Task.FromResult(new GeneratedEmbeddings<Embedding<float>>(
                 values.Select(_ => new Embedding<float>(new float[] { 1f, 0f, 0f }))));
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose() { }
+    }
+
+    // A text that mentions the topic embeds on one axis, any other text on an orthogonal one,
+    // so a message routes to the topic's intent only when it is read with a turn naming the topic.
+    private sealed class TopicEmbeddingGenerator(string topic) : IEmbeddingGenerator<string, Embedding<float>>
+    {
+        public Task<GeneratedEmbeddings<Embedding<float>>> GenerateAsync(
+            IEnumerable<string> values,
+            EmbeddingGenerationOptions? options = null,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(new GeneratedEmbeddings<Embedding<float>>(
+                values.Select(value => new Embedding<float>(Axis(value)))));
+
+        private float[] Axis(string value) =>
+            value.Contains(topic, StringComparison.OrdinalIgnoreCase) ? [1f, 0f, 0f] : [0f, 1f, 0f];
 
         public object? GetService(Type serviceType, object? serviceKey = null) => null;
 

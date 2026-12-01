@@ -65,8 +65,10 @@ public sealed class OptickSearchStrategy : IVoicingSearchStrategy, IDisposable
             // rich filter OPTK *can* honor without a reindex — it only needs the diagram, which the index
             // carries. The ~30 metadata filters it can't back are surfaced via UnsupportedPopulatedFilters
             // (telemetry `dropped`) rather than silently ignored. See ADR-0002.
-            return ApplyFilters(pool, filters)
-                .Where(r => VoicingComfortFilter.Matches(r.Document.Diagram, filters))
+            // Voicings of the same pitch-class set score the same; order those by playability.
+            var filtered = ApplyFilters(pool, filters)
+                .Where(r => VoicingComfortFilter.Matches(r.Document.Diagram, filters));
+            return VoicingPlayabilityRanking.Rank(filtered, VoicingShapeFilter.ChordTones(filters.ChordName))
                 .Take(limit)
                 .ToList();
         }, cancellationToken);
@@ -139,7 +141,7 @@ public sealed class OptickSearchStrategy : IVoicingSearchStrategy, IDisposable
         if (f.Difficulty is not null) dropped.Add(nameof(f.Difficulty));
         if (f.Position is not null) dropped.Add(nameof(f.Position));
         if (f.ModeName is not null) dropped.Add(nameof(f.ModeName));
-        if (f.Tags is { Length: > 0 }) dropped.Add(nameof(f.Tags));
+        if (f.Tags is { Length: > 0 } tags && !tags.All(VoicingShapeFilter.Supports)) dropped.Add(nameof(f.Tags));
         if (f.MinFret.HasValue) dropped.Add(nameof(f.MinFret));
         if (f.MaxFret.HasValue) dropped.Add(nameof(f.MaxFret));
         if (f.RequireBarreChord.HasValue) dropped.Add(nameof(f.RequireBarreChord));
@@ -318,6 +320,10 @@ public sealed class OptickSearchStrategy : IVoicingSearchStrategy, IDisposable
         // additionally requires that lowest note.
         var filterChord = filters.ChordName is { Length: > 0 } cn ? ParseChordName(cn) : null;
 
+        // The stored name is inferred and can be wrong: rows named "Cmaj7(shell)" hold a D. The
+        // requested chord's tones, checked against each row's MIDI notes, keep only voicings of it.
+        var chordTones = VoicingShapeFilter.ChordTones(filters.ChordName);
+
         foreach (var r in pool)
         {
             var d = r.Document;
@@ -331,6 +337,7 @@ public sealed class OptickSearchStrategy : IVoicingSearchStrategy, IDisposable
             }
             if (filters.MinMidiPitch is int lo && d.MidiNotes.Length > 0 && d.MidiNotes.Min() < lo) continue;
             if (filters.MaxMidiPitch is int hi && d.MidiNotes.Length > 0 && d.MidiNotes.Max() > hi) continue;
+            if (!VoicingShapeFilter.Matches(d.Diagram, d.MidiNotes, chordTones, filters.Tags)) continue;
             yield return r;
         }
     }

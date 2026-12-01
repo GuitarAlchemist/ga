@@ -22,6 +22,18 @@ using MEAIEmbeddingGenerator = Microsoft.Extensions.AI.IEmbeddingGenerator<
 public static class AiServiceExtensions
 {
     /// <summary>
+    /// The chat provider used when <c>AI:ChatProvider</c> is unset. Ollama is being phased out:
+    /// it runs only when the setting says <c>ollama</c>.
+    /// </summary>
+    public const string DefaultChatProvider = "claude";
+
+    /// <summary>
+    /// The embedding provider used when <c>AI:EmbeddingProvider</c> is unset: the in-process ONNX
+    /// models (<c>AI:Embedding:Default:OnnxDir</c>). Ollama embeds only when the setting says <c>ollama</c>.
+    /// </summary>
+    public const string DefaultEmbeddingProvider = "onnx";
+
+    /// <summary>
     /// Adds all Guitar Alchemist AI services to the service collection.
     /// </summary>
     public static IServiceCollection AddGuitarAlchemistAi(
@@ -36,7 +48,7 @@ public static class AiServiceExtensions
         services.AddVectorIndex(vectorBackend, configuration);
 
         // CHAT CLIENT (Configurable Provider)
-        var chatProvider = configuration.GetValue<string>("AI:ChatProvider") ?? "ollama";
+        var chatProvider = configuration.GetValue<string>("AI:ChatProvider") ?? DefaultChatProvider;
         services.AddGuitarAlchemistChatClient(chatProvider, configuration);
 
         // Provider-neutral factory for purpose-specific chat clients (default,
@@ -206,6 +218,14 @@ public static class AiServiceExtensions
                     Providers.OllamaProvider.CreateEmbeddingGeneratorFromConfig(configuration));
                 break;
 
+            // In-process model from AI:Embedding:Default:OnnxDir (e.g. nomic-embed-text-v1.5,
+            // Pooling=mean): the same vectors as Ollama's nomic-embed-text, without a server.
+            case "onnx":
+                services.TryAddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(sp =>
+                    Text.Onnx.OnnxEmbeddingConfig.Create(
+                        configuration, "AI:Embedding:Default", sp.GetService<Microsoft.Extensions.Logging.ILoggerFactory>()));
+                break;
+
             case "docker":
                 services.TryAddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(_ =>
                     Providers.DockerModelRunnerProvider.CreateEmbeddingGeneratorFromConfig(configuration));
@@ -263,7 +283,7 @@ public static class AiServiceExtensions
         // they transitively depend on IChatClient — if a host registers
         // IChatClient as Scoped, Singleton agents would capture that scoped
         // dependency forever, which is the classic lifetime-capture bug. None
-        // of the live hosts (GaApi / GaChatbot.Api / GaChatbotCli) currently
+        // of the live hosts (GaApi / GaChatbotCli) currently
         // register IChatClient as Scoped, but the lowercase helper above used
         // to make singleton agents the path of least resistance for new
         // hosts; Codex CLI 2026-05-07 review flagged this as a footgun.
@@ -315,7 +335,7 @@ public static class AiServiceExtensions
         IConfiguration configuration)
     {
         services.AddGuitarAlchemistAi(configuration);
-        var embeddingProvider = configuration.GetValue<string>("AI:EmbeddingProvider") ?? "ollama";
+        var embeddingProvider = configuration.GetValue<string>("AI:EmbeddingProvider") ?? DefaultEmbeddingProvider;
         services.AddTextEmbeddings(embeddingProvider, configuration);
         services.AddGuitarAlchemistAgents();
         services.AddPartitionedRag();

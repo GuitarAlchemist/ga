@@ -1,19 +1,26 @@
 namespace GaApi.Services;
 
+using System.ComponentModel;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.AI;
+using AiChatMessage = Microsoft.Extensions.AI.ChatMessage;
 
 /// <summary>
 ///     Harmonic Nebula chatbot with tool-use against existing GA services.
 ///     Grounded in the voicing corpus so replies cite real voicings
 ///     instead of hallucinating.
 ///
-///     Supports two providers, selected via <c>Nebula:Provider</c>:
+///     Provider, selected via <c>Nebula:Provider</c>:
 ///     <list type="bullet">
-///       <item><c>ollama</c> (default) — local, free. Requires a pulled
-///         tool-capable model (e.g. qwen2.5:7b, llama3.1:8b).</item>
+///       <item>unset (default) — the host <see cref="IChatClient"/>, i.e. the
+///         <c>AI:ChatProvider</c> chain, with the tools as functions. Scholar
+///         mode uses it without tools.</item>
+///       <item><c>ollama</c> — local, free, raw Ollama API. Requires a pulled
+///         tool-capable model (e.g. qwen2.5:7b, llama3.1:8b); scholar mode
+///         uses <c>Ollama:ScholarModel</c>.</item>
 ///       <item><c>anthropic</c> — Claude Haiku 4.5 via HTTP API. Needs
-///         ANTHROPIC_API_KEY + credits.</item>
+///         ANTHROPIC_API_KEY + credits. Scholar mode uses the chat client.</item>
 ///     </list>
 ///
 ///     Called by <see cref="Controllers.NebulaChatController"/>.
@@ -21,7 +28,8 @@ using System.Text.Json;
 public class NebulaSidekickService(
     IConfiguration configuration,
     ILogger<NebulaSidekickService> logger,
-    ISemanticKnowledgeSource semanticKnowledge)
+    ISemanticKnowledgeSource semanticKnowledge,
+    IChatClient chatClient)
 {
     // Direct HttpClient — IHttpClientFactory-provided clients carry a
     // 30s Polly timeout via Microsoft.Extensions.Http.Resilience that
@@ -29,7 +37,7 @@ public class NebulaSidekickService(
     private readonly HttpClient _http = new() { Timeout = TimeSpan.FromMinutes(5) };
 
     private readonly string _provider =
-        (configuration["Nebula:Provider"] ?? "ollama").ToLowerInvariant();
+        (configuration["Nebula:Provider"] ?? "").ToLowerInvariant();
 
     private readonly string _anthropicModel = configuration["Anthropic:NebulaModel"]
         ?? configuration["Anthropic:Model"]
@@ -48,16 +56,96 @@ public class NebulaSidekickService(
 
     public Task<NebulaChatReply> ChatAsync(NebulaChatRequest request, CancellationToken ct)
     {
-        // Scholar mode: local frankenmerge, no tool-use, context stuffed
-        // into system prompt — overrides the provider config.
-        if (string.Equals(request.Mode, "scholar", StringComparison.OrdinalIgnoreCase))
-            return ChatViaOllamaScholarAsync(request, ct);
+        // Scholar mode: no tool-use, context stuffed into the system prompt.
+        var scholar = string.Equals(request.Mode, "scholar", StringComparison.OrdinalIgnoreCase);
 
+        // Ollama is being phased out: it answers only when Nebula:Provider says ollama.
         return _provider switch
         {
-            "anthropic" => ChatViaAnthropicAsync(request, ct),
-            _ => ChatViaOllamaAsync(request, ct),
+            "ollama" => scholar ? ChatViaOllamaScholarAsync(request, ct) : ChatViaOllamaAsync(request, ct),
+            "anthropic" when !scholar => ChatViaAnthropicAsync(request, ct),
+            _ => ChatViaChatClientAsync(request, scholar, ct),
         };
+    }
+
+    // =================================================================
+    // Provider: host chat client (default) — tools as AI functions
+    // =================================================================
+    private async Task<NebulaChatReply> ChatViaChatClientAsync(NebulaChatRequest request, bool scholar, CancellationToken ct)
+    {
+        List<AiChatMessage> messages =
+        [
+            new(ChatRole.System, scholar ? BuildScholarSystemPrompt(request.Context) : BuildSystemPrompt(request.Context)),
+        ];
+        if (request.History is { Count: > 0 })
+        {
+            messages.AddRange(request.History.Select(m => new AiChatMessage(new ChatRole(m.Role), m.Content)));
+        }
+        messages.Add(new(ChatRole.User, request.Message));
+
+        var toolCalls = new List<NebulaToolCall>();
+        var options = scholar
+            ? new ChatOptions { Temperature = 0.7f }
+            : new ChatOptions { MaxOutputTokens = 1024, Tools = ChatClientTools(request.Context, toolCalls) };
+
+        try
+        {
+            var response = await chatClient.GetResponseAsync(messages, options, ct);
+            return new NebulaChatReply(response.Text.Trim(), toolCalls, null);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Nebula chat: chat client failed");
+            return new NebulaChatReply(
+                Reply: "The chat provider is unavailable right now. Please try again shortly.",
+                ToolCalls: toolCalls,
+                Error: "chat-client-failed");
+        }
+    }
+
+    /// <summary>
+    ///     The tools of <see cref="AnthropicToolDefinitions"/> as functions the chat client's
+    ///     function-invocation loop calls; each call is recorded in <paramref name="toolCalls"/>.
+    /// </summary>
+    private List<AITool> ChatClientTools(NebulaChatContext? context, List<NebulaToolCall> toolCalls)
+    {
+        async Task<string> Run(string name, object input, CancellationToken ct)
+        {
+            var element = JsonSerializer.SerializeToElement(input);
+            var result = await ExecuteToolAsync(name, element, context, ct);
+            lock (toolCalls)
+            {
+                toolCalls.Add(new NebulaToolCall(name, element.GetRawText(), result));
+            }
+            return result;
+        }
+
+        return
+        [
+            AIFunctionFactory.Create(
+                ([Description("Natural-language musical query.")] string query,
+                 [Description("Max results (1-20). Default 8.")] int limit = 8,
+                 CancellationToken cancellationToken = default) =>
+                    Run("search_voicings", new { query, limit }, cancellationToken),
+                "search_voicings",
+                "Semantic search over the 688k-voicing OPTIC-K corpus. " +
+                "Use for musical queries like 'jazzy Cmaj7', 'easy open-position D', 'bright triads'."),
+            AIFunctionFactory.Create(
+                (CancellationToken cancellationToken) => Run("describe_selected_voicing", new { }, cancellationToken),
+                "describe_selected_voicing",
+                "Return full detail of the smartie the user has currently selected " +
+                "(notes, frets, chord name, cluster). Call this before answering " +
+                "questions about 'this chord' or 'the selected voicing'."),
+            AIFunctionFactory.Create(
+                (CancellationToken cancellationToken) => Run("get_corpus_stats", new { }, cancellationToken),
+                "get_corpus_stats",
+                "High-level stats about the Harmonic Nebula corpus — cluster count, " +
+                "voicing count per instrument, chord-family distribution."),
+        ];
     }
 
     // =================================================================
@@ -294,7 +382,7 @@ public class NebulaSidekickService(
         if (string.IsNullOrEmpty(_anthropicKey))
         {
             return new NebulaChatReply(
-                Reply: "Set ANTHROPIC_API_KEY to use the Anthropic provider, or switch Nebula:Provider to 'ollama'.",
+                Reply: "Set ANTHROPIC_API_KEY to use the Anthropic provider, or unset Nebula:Provider to use the host chat client.",
                 ToolCalls: [],
                 Error: "missing-api-key");
         }

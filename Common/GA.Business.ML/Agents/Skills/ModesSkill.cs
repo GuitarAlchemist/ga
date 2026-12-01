@@ -83,6 +83,9 @@ public sealed partial class ModesSkill(ILogger<ModesSkill> logger) : IOrchestrat
         "What modes have a major 7th",
         "Mixolydian versus Ionian differences",
         "Characteristics of Locrian",
+        // A chord follow-up to a mode question; the history overload finds the mode or declines.
+        "Which chord does this mode fit best?",
+        "What chord goes with this mode?",
         // Atonal-catalog queries (~200 families indexed by ICV)
         "What families have ICV <2 5 4 3 6 1>",
         "What is Forte number 7-29",
@@ -224,6 +227,12 @@ public sealed partial class ModesSkill(ILogger<ModesSkill> logger) : IOrchestrat
         if (AsksForBroadOverview(query))
             return Task.FromResult(FormatAllFamilies(families));
 
+        // A message that names no mode or family and does not ask about modes is not a
+        // modes request (e.g. "Which chord does it fit best?" routed with the previous turn):
+        // decline so an agent with the conversation answers it.
+        if (!query.Contains("mode", StringComparison.Ordinal) && !query.Contains("modal", StringComparison.Ordinal))
+            return Task.FromResult(NotAModesRequest());
+
         // 6) Default → diatonic family. Same behaviour as the legacy
         //    "what are the modes of the major scale" answer.
         var diatonic = families.FirstOrDefault(f =>
@@ -233,6 +242,65 @@ public sealed partial class ModesSkill(ILogger<ModesSkill> logger) : IOrchestrat
 
         // Last resort.
         return Task.FromResult(FormatAllFamilies(families));
+    }
+
+    /// <summary>
+    /// A chord question that names no mode ("Which chord does it fit best?") is about the mode
+    /// the user's latest earlier turn named, and gets that mode's tonic seventh chord. With no
+    /// such turn the skill declines, so the question goes to the agents instead of getting the
+    /// default list of diatonic modes.
+    /// </summary>
+    public Task<AgentResponse> ExecuteAsync(
+        string message,
+        IReadOnlyList<ChatHistoryTurn> history,
+        CancellationToken cancellationToken = default)
+    {
+        var query = (message ?? string.Empty).ToLowerInvariant();
+        var families = GetTonalModalFamilies();
+        if (families.Count == 0
+            || !query.Contains("chord", StringComparison.Ordinal)
+            || FindNamedModes(families, query).Count > 0
+            || TryFindFamilyByName(families, query) is not null)
+        {
+            return ExecuteAsync(message ?? string.Empty, cancellationToken);
+        }
+
+        for (var i = history.Count - 1; i >= 0; i--)
+        {
+            if (!history[i].Role.Equals("user", StringComparison.OrdinalIgnoreCase)) continue;
+            var named = FindNamedModes(families, history[i].Content.ToLowerInvariant());
+            if (named.Count != 1) continue;
+
+            var (_, mode) = named[0];
+            // A tonic named in the follow-up ("with this mode in E") wins over the earlier one;
+            // two or more note names leave the tonic unclear, so the agents answer.
+            var asked = Regex.Matches(message ?? string.Empty, @"(?<![\p{L}\p{N}#])[A-G][#b]?(?![\p{L}\p{N}#])")
+                .Select(m => m.Value).Distinct(StringComparer.Ordinal).ToList();
+            if (asked.Count > 1) break;
+            var root = asked.Count == 1 ? asked[0] : FindRootBefore(history[i].Content, mode);
+            if (TonicSeventhChord(mode.Notes, root is null ? null : TransposeNotes(mode.Notes, root)) is not { } chord)
+                break;
+            return Task.FromResult(new AgentResponse
+            {
+                AgentId    = AgentIds.Theory,
+                Result     = $"{root ?? "C"} {mode.Name} fits `{chord.Symbol}` (`{chord.Notes}`), the seventh chord on its tonic, " +
+                             "built on degrees 1, 3, 5 and 7: every chord tone is in the mode.",
+                Confidence = 1.0f,
+                Evidence   =
+                [
+                    "Source: ModesConfig.GetModalFamilies()",
+                    $"Mode from the earlier user turn: {mode.Name}",
+                ],
+            });
+        }
+
+        return Task.FromResult(new AgentResponse
+        {
+            Declined   = true,
+            AgentId    = AgentIds.Theory,
+            Result     = "Name the mode, e.g. \"which chord does Mixolydian fit?\"",
+            Confidence = 0.1f,
+        });
     }
 
     private static readonly string[] FamilyListingMarkers =
@@ -460,12 +528,20 @@ public sealed partial class ModesSkill(ILogger<ModesSkill> logger) : IOrchestrat
         }
         sb.Append('.');
         sb.AppendLine();
-        if (mode.CharacteristicIntervals.Count > 0)
+        var characteristic = CharacteristicDegrees(ComputeFormulaFromNotes(mode.Notes));
+        if (characteristic.Degrees.Count > 0)
         {
             sb.AppendLine();
-            sb.Append("Characteristic interval(s): ");
-            sb.Append(string.Join(", ", mode.CharacteristicIntervals.Select(i => $"`{i}`")));
+            sb.Append($"Characteristic interval(s) against {characteristic.Reference}: ");
+            sb.Append(string.Join(", ", characteristic.Degrees.Select(i => $"`{i}`")));
             sb.Append('.');
+        }
+
+        if (TonicSeventhChord(mode.Notes, root is null ? null : TransposeNotes(mode.Notes, root)) is { } chord)
+        {
+            sb.AppendLine();
+            sb.AppendLine();
+            sb.Append($"Chord it fits: `{chord.Symbol}` (`{chord.Notes}`), built on degrees 1, 3, 5 and 7.");
         }
 
         logger.LogDebug("ModesSkill: returning single-mode answer for {Family}/{Mode}",
@@ -483,6 +559,49 @@ public sealed partial class ModesSkill(ILogger<ModesSkill> logger) : IOrchestrat
                 $"Mode: {mode.Name} (degree {degree})",
             ],
         };
+    }
+
+    // The seventh chord on a mode's tonic, from degrees 1, 3, 5 and 7 of its formula. Only
+    // seven-note modes name one: pentatonic and blues scales are played over several chord
+    // qualities, and an unusual combination names no chord rather than a guessed one.
+    private static (string Symbol, string Notes)? TonicSeventhChord(string cNotes, string? rootNotes)
+    {
+        var formula = ComputeFormulaFromNotes(cNotes);
+        if (string.IsNullOrEmpty(formula)) return null;
+        var tokens = formula.Split(' ');
+        if (tokens.Length != 7) return null;
+        // A scale that sounds both a minor and a major third above its tonic (Altered:
+        // Eb and Fb) has no one tonic chord: the letters say m7b5, but it is played over 7alt.
+        var semitones = cNotes.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(n => (PitchSemitone[n] - PitchSemitone[cNotes.Split(' ')[0]] + 12) % 12).ToHashSet();
+        if (semitones.Contains(3) && semitones.Contains(4)) return null;
+        var notes = (rootNotes ?? cNotes).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (notes.Length != tokens.Length) return null;
+
+        string? Only(string degree)
+        {
+            var matches = tokens.Where(t => t.TrimStart('b', '#') == degree).ToList();
+            return matches.Count == 1 ? matches[0] : null;
+        }
+
+        var (third, fifth, seventh) = (Only("3"), Only("5"), Only("7"));
+        if (third is null || fifth is null || seventh is null) return null;
+        var quality = (third, fifth, seventh) switch
+        {
+            ("3", "5", "7")    => "maj7",
+            ("3", "5", "b7")   => "7",
+            ("b3", "5", "b7")  => "m7",
+            ("b3", "5", "7")   => "m(maj7)",
+            ("b3", "b5", "b7") => "m7b5",
+            ("b3", "b5", "bb7") => "dim7",
+            ("3", "#5", "7")   => "maj7#5",
+            _ => null,
+        };
+        if (quality is null) return null;
+
+        var chordNotes = new[] { "1", third, fifth, seventh }
+            .Select(t => notes[Array.IndexOf(tokens, t)]);
+        return ($"{notes[0]}{quality}", string.Join(' ', chordNotes));
     }
 
     private AgentResponse FormatComparison(
@@ -526,6 +645,10 @@ public sealed partial class ModesSkill(ILogger<ModesSkill> logger) : IOrchestrat
             sb.Append(differences.Count == 0
                 ? "They use the same degrees."
                 : "Differences: " + string.Join("; ", differences) + ".");
+
+            if (formulas.Count == 2 && modes.All(m => m.Mode.Notes.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length
+                    == formulas.First(f => f.Name == m.Mode.Name).Tokens.Length))
+                AppendHowTheyDiffer(sb, modes[0].Mode, formulas[0].Tokens, modes[1].Mode, formulas[1].Tokens);
         }
 
         logger.LogDebug("ModesSkill: returning comparison of {Modes}",
@@ -544,6 +667,54 @@ public sealed partial class ModesSkill(ILogger<ModesSkill> logger) : IOrchestrat
         };
     }
 
+    // What a listener hears: a mode whose differing degrees are all a half step higher sounds
+    // brighter, and the first differing degree, played over the tonic, is where to hear it.
+    // Degrees one mode lacks or spells twice are left out; they have no single height.
+    private static void AppendHowTheyDiffer(
+        StringBuilder sb,
+        ModesConfig.ModeData a, string[] aTokens,
+        ModesConfig.ModeData b, string[] bTokens)
+    {
+        static string DegreeOf(string token) => token.TrimStart('b', '#');
+        static int Alteration(string token) => token.Count(c => c == '#') - token.TakeWhile(c => c == 'b').Count();
+
+        var aNotes = a.Notes.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var bNotes = b.Notes.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var compared = new List<(string Degree, int Height, string ANote, string BNote)>();
+        foreach (var degree in aTokens.Select(DegreeOf).Distinct())
+        {
+            var ai = Array.FindAll(Enumerable.Range(0, aTokens.Length).ToArray(), i => DegreeOf(aTokens[i]) == degree);
+            var bi = Array.FindAll(Enumerable.Range(0, bTokens.Length).ToArray(), i => DegreeOf(bTokens[i]) == degree);
+            if (ai.Length != 1 || bi.Length != 1) continue;
+            var height = Alteration(aTokens[ai[0]]) - Alteration(bTokens[bi[0]]);
+            if (height != 0) compared.Add((degree, height, aNotes[ai[0]], bNotes[bi[0]]));
+        }
+
+        if (compared.Count == 0) return;
+
+        static string Degrees(IEnumerable<string> ds)
+        {
+            var list = ds.ToList();
+            return (list.Count == 1 ? "degree " : "degrees ") + string.Join(" and ", list);
+        }
+
+        sb.AppendLine();
+        sb.AppendLine();
+        var aHigher = compared.Where(c => c.Height > 0).Select(c => c.Degree).ToList();
+        var bHigher = compared.Where(c => c.Height < 0).Select(c => c.Degree).ToList();
+        var subject = compared.Count == 1 ? "The differing degree is" : "Every differing degree is";
+        if (bHigher.Count == 0)
+            sb.Append($"{subject} higher in {a.Name}, so {a.Name} sounds brighter than {b.Name}.");
+        else if (aHigher.Count == 0)
+            sb.Append($"{subject} higher in {b.Name}, so {b.Name} sounds brighter than {a.Name}.");
+        else
+            sb.Append($"{a.Name} is higher on {Degrees(aHigher)}, {b.Name} on {Degrees(bHigher)}, so neither is simply brighter.");
+
+        var first = compared[0];
+        sb.Append($" To hear it, play each over a C drone and land on degree {first.Degree}: " +
+                  $"`{first.ANote}` in C {a.Name}, `{first.BNote}` in C {b.Name}.");
+    }
+
     private AgentResponse FormatFamily(ModesConfig.ModalFamilyInfo family, int totalFamilies)
     {
         var sb = new StringBuilder();
@@ -557,8 +728,9 @@ public sealed partial class ModesSkill(ILogger<ModesSkill> logger) : IOrchestrat
             sb.Append($"{idx}. **{mode.Name}**");
             if (!string.IsNullOrWhiteSpace(mode.Notes))
                 sb.Append($" — on C: `{mode.Notes}`");
-            if (mode.CharacteristicIntervals.Count > 0)
-                sb.Append($" — characteristic: {string.Join(", ", mode.CharacteristicIntervals.Select(i => $"`{i}`"))}");
+            var characteristic = CharacteristicDegrees(ComputeFormulaFromNotes(mode.Notes));
+            if (characteristic.Degrees.Count > 0)
+                sb.Append($" — characteristic: {string.Join(", ", characteristic.Degrees.Select(i => $"`{i}`"))}");
             sb.AppendLine();
             idx++;
         }
@@ -623,6 +795,15 @@ public sealed partial class ModesSkill(ILogger<ModesSkill> logger) : IOrchestrat
         Result     = "The mode catalog is unavailable in this environment. Try again later, or ask about a specific scale by name.",
         Confidence = 0.3f,
         Evidence   = ["Source: ModesConfig.GetModalFamilies() returned empty"],
+    };
+
+    private static AgentResponse NotAModesRequest() => new()
+    {
+        Declined   = true,
+        AgentId    = AgentIds.Theory,
+        Result     = "Ask about a mode or a mode family by name (\"What is Lydian dominant\", \"modes of melodic minor\").",
+        Confidence = 0.1f,
+        Evidence   = ["ModesSkill: the message names no mode and does not ask about modes"],
     };
 
     private static string StripFamilySuffix(string familyName) =>
@@ -944,6 +1125,26 @@ public sealed partial class ModesSkill(ILogger<ModesSkill> logger) : IOrchestrat
             spelled.Add(letter + (diff > 0 ? new string('#', diff) : new string('b', -diff)));
         }
         return string.Join(" ", spelled);
+    }
+
+    private static readonly string[] IonianFormula = ["1", "2", "3", "4", "5", "6", "7"];
+    private static readonly string[] AeolianFormula = ["1", "2", "b3", "4", "5", "b6", "b7"];
+
+    /// <summary>
+    /// The degrees of <paramref name="formula"/> that differ from its reference mode:
+    /// Aeolian when the formula has a minor third, Ionian otherwise, as
+    /// <c>ScaleMode.RefMode</c> does in the domain. Modes.yaml's CharacteristicIntervals
+    /// lists a mode's available tensions instead (2, 3, 6, 7 for Ionian), so it cannot be
+    /// shown under this label.
+    /// </summary>
+    private static (string Reference, IReadOnlyList<string> Degrees) CharacteristicDegrees(string formula)
+    {
+        if (string.IsNullOrEmpty(formula)) return (string.Empty, []);
+        var degrees = formula.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var minor = degrees.Contains("b3");
+        var reference = minor ? AeolianFormula : IonianFormula;
+        return (minor ? "Aeolian (natural minor)" : "Ionian (major)",
+            degrees.Where(d => !reference.Contains(d)).ToList());
     }
 
     private static string ComputeFormulaFromNotes(string notes)

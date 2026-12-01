@@ -7,7 +7,7 @@ using GA.Business.ML.Rag.Models;
 using GA.Business.ML.Search;
 using GA.Domain.Services.Fretboard.Voicings.Core;
 using GaApi.Services;
-using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
@@ -71,21 +71,14 @@ public class SemanticKnowledgeSourceTests
         Assert.That(results, Has.Count.EqualTo(1));
     }
 
-    private static SemanticKnowledgeSource Create(IVoicingSearchStrategy strategy)
-    {
-        var httpClientFactory = Mock.Of<IHttpClientFactory>(f => f.CreateClient(It.IsAny<string>()) == new HttpClient());
-        var embeddings = new OllamaEmbeddingService(
-            httpClientFactory,
-            new ConfigurationBuilder().Build(),
-            NullLogger<OllamaEmbeddingService>.Instance);
-
-        return new SemanticKnowledgeSource(
+    // The OPTIC-K path encodes the query itself; the strict text embedder is never called.
+    private static SemanticKnowledgeSource Create(IVoicingSearchStrategy strategy) =>
+        new(
             new EnhancedVoicingSearchService(new VoicingIndexingService(), strategy),
-            embeddings,
+            Mock.Of<IEmbeddingGenerator<string, Embedding<float>>>(MockBehavior.Strict),
             new TypedMusicalQueryExtractor(),
             new MusicalQueryEncoder(new ModalVectorService()),
             NullLogger<SemanticKnowledgeSource>.Instance);
-    }
 
     private static VoicingSearchResult Result(string chordName) =>
         new(new ChordVoicingRagDocument

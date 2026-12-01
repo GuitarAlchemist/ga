@@ -25,6 +25,7 @@ public class ChatProviderAdapterTests
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["AI:ChatProvider"] = "ollama",
+            ["AI:EmbeddingProvider"] = "ollama",
             ["Chatbot:Readiness:ProviderCheck"] = providerCheck.ToString()
         }).Build();
         var services = new ServiceCollection();
@@ -123,6 +124,7 @@ public class ChatProviderAdapterTests
         var settings = new Dictionary<string, string?>
         {
             ["AI:ChatProvider"] = chatProvider,
+            ["AI:EmbeddingProvider"] = "ollama",
             ["Chatbot:Model"] = chatbotModel,
             ["Ollama:ChatModel"] = "ignored-when-chatbot-model-is-set"
         };

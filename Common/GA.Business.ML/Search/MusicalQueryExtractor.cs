@@ -40,6 +40,7 @@ public sealed class LlmMusicalQueryExtractor(
 
         Rules:
         - "chord": prefer the root-quality form (e.g. "Cmaj7" not "Cmajor seventh"). Null if none mentioned.
+          A list of note names is a tuning or a scale, not a chord: "tuned B E A D G B E" gives null.
         - "mode": null if the user didn't mention a mode/scale.
         - "tags": up to 6 lowercase keywords. Prefer style words (jazz, blues, rock, classical, folk, metal)
           and technique words (drop2, drop3, shell, quartal, barre, open, closed, rootless).

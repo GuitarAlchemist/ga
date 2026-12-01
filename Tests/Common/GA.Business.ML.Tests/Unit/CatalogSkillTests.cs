@@ -6,9 +6,10 @@ using GA.Business.ML.Skills;
 using Microsoft.Extensions.Logging.Abstractions;
 
 /// <summary>
-/// Verification harness for the four catalog SKILL.md skills graduated in
-/// PR #124 and wired in PR #126: <c>circle-of-fifths</c>,
-/// <c>practice-routine</c>, <c>genre-essentials</c>, <c>what-can-you-do</c>.
+/// Verification harness for the catalog SKILL.md skills graduated in
+/// PR #124 and wired in PR #126: <c>genre-essentials</c>, <c>what-can-you-do</c>.
+/// <c>practice-routine</c> and <c>circle-of-fifths</c> became reference skills on
+/// 2026-11-29 (see <c>PracticeRoutineSkill</c>, <c>CircleOfFifthsSkill</c>).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -41,8 +42,6 @@ public class CatalogSkillTests
 
     private static readonly CatalogSkillCase[] Cases =
     [
-        new(typeof(CircleOfFifthsSkill),  "circle-of-fifths",  "circle-of-fifths"),
-        new(typeof(PracticeRoutineSkill), "practice-routine",  "practice-routine"),
         new(typeof(GenreEssentialsSkill), "genre-essentials",  "genre-essentials"),
         new(typeof(WhatCanYouDoSkill),    "what-can-you-do",   "what-can-you-do"),
     ];
@@ -120,7 +119,7 @@ public class CatalogSkillTests
             Assert.That(response.Result.Length, Is.GreaterThan(200),
                 $"catalog body too short ({response.Result.Length} chars) — " +
                 $"either the SKILL.md is empty or the loader returned the fallback. " +
-                $"All four real SKILL.md bodies are >2KB.");
+                $"Every real catalog SKILL.md body is >2KB.");
             Assert.That(response.Evidence, Has.Some.Contains($"skills/{c.SkillMdFolder}"),
                 $"evidence should cite the source SKILL.md path");
         });

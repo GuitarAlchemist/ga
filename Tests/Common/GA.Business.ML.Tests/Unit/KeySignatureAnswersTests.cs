@@ -1,7 +1,11 @@
 namespace GA.Business.ML.Tests.Unit;
 
+using GA.Business.ML.Agents.Plugins;
 using GA.Business.ML.Agents.Skills;
+using GA.Business.ML.Extensions;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 
 /// <summary>
 /// Key-signature questions get a direct answer from the domain <c>Key</c>, whichever of
@@ -58,17 +62,26 @@ public class KeySignatureAnswersTests
     [Test]
     public async Task CircleOfFifthsSkill_AnswersASpecificKeySignatureDirectly()
     {
-        var skill = new CircleOfFifthsSkill(NullLogger<CircleOfFifthsSkill>.Instance);
+        var chat = new Mock<IChatClient>();
+        chat.Setup(c => c.GetResponseAsync(
+                It.IsAny<IEnumerable<ChatMessage>>(), It.IsAny<ChatOptions?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, "From the circle: the key signature …")));
+        var factory = new Mock<IChatClientFactory>();
+        factory.Setup(f => f.Create(It.IsAny<string>())).Returns(chat.Object);
+        var tools = new Mock<IMcpToolsProvider>();
+        tools.Setup(p => p.GetToolsAsync(It.IsAny<CancellationToken>()))
+            .Returns(new ValueTask<IReadOnlyList<AIFunction>>(Array.Empty<AIFunction>()));
+        var skill = new CircleOfFifthsSkill(tools.Object, factory.Object, NullLoggerFactory.Instance);
 
         var specific = await skill.ExecuteAsync("How many sharps are in the key of A major?");
-        var general = await skill.ExecuteAsync("Explain the circle of fifths");
+        var callsAfterSpecific = chat.Invocations.Count;
+        var general = await skill.ExecuteAsync("How do I use the circle of fifths to find the chords in a key?");
 
         Assert.Multiple(() =>
         {
             Assert.That(specific.Result, Does.StartWith("**A major** has 3 sharps. The sharps are F#, C#, G#."));
-            Assert.That(specific.Result, Does.Not.Contain("Circle of Fifths"));
-            Assert.That(general.Result, Does.Contain("key signature"));
-            Assert.That(general.Result.Length, Is.GreaterThan(500), "the general question still gets the whole page");
+            Assert.That(callsAfterSpecific, Is.Zero, "one key's signature is answered without the LLM");
+            Assert.That(general.Result, Does.StartWith("From the circle"), "other questions go to the LLM");
         });
     }
 

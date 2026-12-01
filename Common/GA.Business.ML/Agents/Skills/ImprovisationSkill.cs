@@ -3,6 +3,7 @@ namespace GA.Business.ML.Agents.Skills;
 using System.Text;
 using System.Text.RegularExpressions;
 using GA.Business.ML.Search;
+using GA.Domain.Services.Tonal;
 
 /// <summary>
 /// Answers "what scale can I use to solo over X" style prompts. Wraps the
@@ -252,8 +253,149 @@ public sealed partial class ImprovisationSkill(
         return chords;
     }
 
+    /// <summary>
+    /// A follow-up naming one chord of a progression from an earlier user turn ("which
+    /// arpeggio over the F?") is answered in that progression's key. Anything else takes the
+    /// history-free path.
+    /// </summary>
+    public Task<AgentResponse> ExecuteAsync(
+        string message,
+        IReadOnlyList<ChatHistoryTurn> history,
+        CancellationToken cancellationToken = default)
+    {
+        var run = ExtractChordRun(message);
+        if (run.Count == 1 && InvalidChordNames.Find(message).Count == 0
+            && EarlierDiatonicProgression(run[0], history) is { } context)
+        {
+            return Task.FromResult(BuildChordInKeyResponse(run[0], context.Chords, context.Key));
+        }
+        return ExecuteAsync(message, cancellationToken);
+    }
+
+    // -------------------------------------------------------------------
+    // Key-aware path: when every chord of a run is diatonic to one key, each
+    // chord takes the mode of its degree (IV → Lydian, V → Mixolydian) instead
+    // of the scale its quality alone suggests (any major triad → Ionian).
+    // -------------------------------------------------------------------
+
+    private static readonly string[] MajorScaleModes =
+        ["Ionian (major)", "Dorian", "Phrygian", "Lydian", "Mixolydian", "Aeolian (natural minor)", "Locrian"];
+    private static readonly string[] MajorKeyNumerals = ["I", "ii", "iii", "IV", "V", "vi", "vii°"];
+    private static readonly string[] MinorKeyNumerals = ["i", "ii°", "III", "iv", "v", "VI", "VII"];
+
+    /// <summary>The key, as KeyIdentificationService ranks keys, that every chord of the run is diatonic to.</summary>
+    private static KeyIdentificationService.KeyCandidate? DiatonicKey(IReadOnlyList<string> chords)
+    {
+        var key = KeyIdentificationService.Identify(chords).FirstOrDefault(c => c.MatchCount == c.TotalChords);
+        return key is not null && chords.All(c => DegreeInKey(key.Key, c) is not null) ? key : null;
+    }
+
+    private static (string Numeral, string Mode)? DegreeInKey(string key, string chord)
+    {
+        if (KeyIdentificationService.DiatonicDegree(key, chord) is not { } degree) return null;
+        var minor = key.EndsWith("minor", StringComparison.OrdinalIgnoreCase);
+        // The modes are the key's own scale started on each degree; a minor key's tonic is Aeolian.
+        var modeIndex = (degree + (minor ? 5 : 0)) % 7;
+        if (!WrittenQualityFitsMode(InferQuality(chord).Kind, modeIndex)) return null;
+        return ((minor ? MinorKeyNumerals : MajorKeyNumerals)[degree], MajorScaleModes[modeIndex]);
+    }
+
+    // KeyIdentificationService matches triads, so Gmaj7 passes as V of C major and G7alt as
+    // its V7. The written quality must be one the degree's mode holds: maj7 on Ionian or
+    // Lydian, a dominant seventh on Mixolydian, m7 on Dorian, Phrygian or Aeolian, m7b5 on Locrian.
+    private static bool WrittenQualityFitsMode(QualityKind kind, int modeIndex) => kind switch
+    {
+        QualityKind.Major => modeIndex is 0 or 3 or 4,
+        QualityKind.Major7 => modeIndex is 0 or 3,
+        QualityKind.Dominant7 => modeIndex == 4,
+        QualityKind.Minor or QualityKind.Minor7 => modeIndex is 1 or 2 or 5,
+        QualityKind.Diminished or QualityKind.HalfDiminished => modeIndex == 6,
+        _ => false,
+    };
+
+    private static (IReadOnlyList<string> Chords, KeyIdentificationService.KeyCandidate Key)? EarlierDiatonicProgression(
+        string chord, IReadOnlyList<ChatHistoryTurn> history)
+    {
+        for (var i = history.Count - 1; i >= 0; i--)
+        {
+            if (!history[i].Role.Equals("user", StringComparison.OrdinalIgnoreCase)) continue;
+            var run = ExtractChordRun(history[i].Content);
+            if (run.Count >= 2 && run.Contains(chord) && DiatonicKey(run) is { } key)
+                return (run, key);
+        }
+        return null;
+    }
+
+    private AgentResponse BuildChordInKeyResponse(
+        string chord, IReadOnlyList<string> progression, KeyIdentificationService.KeyCandidate key)
+    {
+        var root = ExtractRoot(chord);
+        var arpeggio = ArpeggioFor(root, InferQuality(chord));
+        var (numeral, mode) = DegreeInKey(key.Key, chord)!.Value;
+
+        var sb = new StringBuilder();
+        sb.AppendLine(
+            $"In **{key.Key}** (the key of **{string.Join(" – ", progression)}**), **{chord}** is the {numeral} chord: " +
+            $"arpeggio **{arpeggio}**, scale **{root} {mode}**.");
+        sb.AppendLine();
+        sb.AppendLine($"The arpeggio spells the chord tones; {root} {mode} is the {key.Key} scale started on {root}.");
+
+        logger.LogDebug("ImprovisationSkill: {Chord} as {Numeral} of {Key} from the earlier progression", chord, numeral, key.Key);
+
+        return new AgentResponse
+        {
+            AgentId = $"skill.{Name.ToLowerInvariant()}",
+            Result = sb.ToString(),
+            Confidence = 0.85f,
+            Evidence = [$"{chord}: {numeral} of {key.Key}; arpeggio {arpeggio}; scale {root} {mode}"],
+            Assumptions = [$"Key taken from the earlier progression {string.Join(" ", progression)}."],
+            Data = new { chord, key = key.Key, numeral, arpeggio, scale = $"{root} {mode}" },
+        };
+    }
+
+    private AgentResponse BuildDiatonicProgressionResponse(
+        IReadOnlyList<string> chords, KeyIdentificationService.KeyCandidate key)
+    {
+        var sb = new StringBuilder();
+        var relative = string.IsNullOrEmpty(key.RelativeKey) ? "" : $" (relative **{key.RelativeKey}**)";
+        sb.AppendLine(
+            $"Every chord of **{string.Join(" – ", chords)}** is diatonic to **{key.Key}**{relative}, " +
+            "so that one scale fits the whole progression. Chord by chord, it gives these modes:");
+        sb.AppendLine();
+
+        var evidence = new List<string>();
+        var data = new List<object>();
+        foreach (var chord in chords)
+        {
+            var root = ExtractRoot(chord);
+            var arpeggio = ArpeggioFor(root, InferQuality(chord));
+            var (numeral, mode) = DegreeInKey(key.Key, chord)!.Value;
+            sb.AppendLine($"- **{chord}** ({numeral}) → arpeggio **{arpeggio}**, play **{root} {mode}**.");
+            evidence.Add($"{chord}: {numeral} of {key.Key}; arpeggio {arpeggio}; scale {root} {mode}");
+            data.Add(new { chord, numeral, arpeggio, scale = $"{root} {mode}" });
+        }
+
+        sb.AppendLine();
+        sb.AppendLine("Each arpeggio spells the chord tones; each mode is the key's scale started on the chord's root.");
+
+        logger.LogDebug("ImprovisationSkill: progression [{Chords}] diatonic to {Key}", string.Join(" ", chords), key.Key);
+
+        return new AgentResponse
+        {
+            AgentId = $"skill.{Name.ToLowerInvariant()}",
+            Result = sb.ToString(),
+            Confidence = 0.85f,
+            Evidence = evidence,
+            Assumptions = [$"Every chord diatonic to {key.Key}; each takes the mode of its degree."],
+            Data = new { progression = chords, key = key.Key, perChord = data },
+        };
+    }
+
     private AgentResponse BuildProgressionResponse(IReadOnlyList<string> chords)
     {
+        if (DiatonicKey(chords) is { } key)
+            return BuildDiatonicProgressionResponse(chords, key);
+
         var sb = new StringBuilder();
         sb.AppendLine($"Over **{string.Join(" – ", chords)}**, for each chord:");
         sb.AppendLine();
@@ -454,8 +596,8 @@ public sealed partial class ImprovisationSkill(
         ],
         QualityKind.Major =>
         [
-            new("Ionian (major)", "diatonic, includes the 7 — careful on the IV chord"),
-            new("Lydian", "raise the 4 to avoid the avoid-note"),
+            new("Ionian (major)", "the home scale on a I chord; its 4 is an avoid note over the triad"),
+            new("Lydian", "#4 in place of the avoid note — the diatonic choice on a IV chord"),
             new("Major Pentatonic", "remove tension notes for blues feel"),
         ],
         QualityKind.Dominant7 =>
@@ -575,7 +717,7 @@ public sealed partial class ImprovisationSkill(
         public static readonly QualityClass Unknown = new(QualityKind.Unknown, "unknown",
             "I couldn't classify the chord quality; defaulting to the chord-root major scale.");
         public static readonly QualityClass Major = new(QualityKind.Major, "major triad",
-            "On a IV chord, prefer Lydian to dodge the avoid-note F over C.");
+            "On a IV chord, Lydian is the diatonic choice: its #4 replaces the 4, which clashes with the 3rd.");
         public static readonly QualityClass Major7 = new(QualityKind.Major7, "major 7",
             "Lydian is the modern / modal choice; Ionian is the classical choice.");
         public static readonly QualityClass LydianMaj7 = new(QualityKind.LydianMaj7, "major 7#11",

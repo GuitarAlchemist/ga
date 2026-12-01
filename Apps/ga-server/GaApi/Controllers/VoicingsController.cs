@@ -19,7 +19,7 @@ public class VoicingsController(
 {
     /// <summary>
     ///     Retrieve the top-<c>limit</c> voicings most relevant to a free-text query.
-    ///     The query is embedded via Ollama and matched against the 313k-voicing OPTIC-K index.
+    ///     The query is encoded by <see cref="ISemanticKnowledgeSource"/> and matched against the 313k-voicing OPTIC-K index.
     /// </summary>
     [HttpPost("retrieve")]
     [ProducesResponseType(typeof(VoicingRetrieveResponse), StatusCodes.Status200OK)]

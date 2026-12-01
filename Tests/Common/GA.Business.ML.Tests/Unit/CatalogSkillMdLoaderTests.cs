@@ -5,7 +5,7 @@ using GA.Business.ML.Agents.Skills;
 
 /// <summary>
 /// Tests for <see cref="CatalogSkillMdLoader"/> — the helper that lets C#
-/// catalog-skill wrappers (CircleOfFifthsSkill, etc.) load their answer body
+/// catalog-skill wrappers (GenreEssentialsSkill, etc.) load their answer body
 /// from the matching SKILL.md file at runtime, keeping the markdown as the
 /// single source of truth.
 /// </summary>
@@ -67,6 +67,12 @@ public class CatalogSkillMdLoaderTests
         "## When to use",
         "## Authoring notes",
         "## Implementation notes",
+        // 2026-11-28: these reached users verbatim in the practice-routine and
+        // circle-of-fifths answers ("When to refuse / clarify", "When to call
+        // other skills instead ... once that pending tool ships").
+        "## When to refuse",
+        "## When to call other skills",
+        "## Out of scope",
     ];
 
     [TestCaseSource(nameof(EnumerateCatalogSkillFolders))]
