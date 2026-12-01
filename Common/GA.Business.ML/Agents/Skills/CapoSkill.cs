@@ -128,7 +128,8 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
         if (!direct.Declined) return direct;
 
         var fret = FretIn(message);
-        IReadOnlyList<string> shapes = [];
+        // Chords named in this question win over the earlier ones.
+        IReadOnlyList<string> shapes = KeyIdentificationSkill.LongestChordRun(message) is { Count: >= 2 } current ? current : [];
         for (var i = history.Count - 1; i >= 0; i--)
         {
             if (!history[i].Role.Equals("user", StringComparison.OrdinalIgnoreCase)) continue;
@@ -137,6 +138,11 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
                 shapes = run;
         }
         if (fret is not { } n || n is < 1 or > 12 || shapes.Count == 0) return direct;
+
+        // Which way the question goes: the shapes that keep the song's key (down), or what the
+        // shapes sound like (up). With neither, the skill does not guess.
+        if (KeepsTheKey.IsMatch(message)) return AnswerShapesKeepingTheKey(shapes, n) ?? direct;
+        if (!AsksTheSound.IsMatch(message)) return direct;
 
         var key = GA.Domain.Services.Tonal.KeyIdentificationService.Identify(shapes).FirstOrDefault();
         var minorKey = key?.Key.EndsWith("minor", StringComparison.OrdinalIgnoreCase) == true;
@@ -159,6 +165,36 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
         sb.AppendLine($"Without a capo, play **{soundingList}** to sound the same. The capo raises every string by {n} semitone{(n == 1 ? "" : "s")}, so each chord moves up by the same amount.");
         var response = Result(sb.ToString(), $"capo(fret {n}: {shapeList} → {soundingList})");
         return response with { Assumptions = [$"Progression taken from an earlier turn: {string.Join(" ", shapes)}."] };
+    }
+
+    // "to keep it in the same key", "stay in the original key": the earlier chords are what the
+    // song sounds like, and the answer is the shapes to play under the capo.
+    private static readonly Regex KeepsTheKey =
+        new(@"\b(?:same|original)\s+key\b|\b(?:keep|stay)\s+(?:it\s+|the\s+song\s+)?in\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    // "what does it sound like", "the same shapes", "without a capo": the earlier chords are the
+    // shapes, and the answer is how they sound.
+    private static readonly Regex AsksTheSound =
+        new(@"\bsound|\bsame\s+shapes?\b|\bwithout\s+(?:a\s+|the\s+)?capo\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private AgentResponse? AnswerShapesKeepingTheKey(IReadOnlyList<string> sounding, int n)
+    {
+        var key = GA.Domain.Services.Tonal.KeyIdentificationService.Identify(sounding).FirstOrDefault();
+        var minorKey = key?.Key.EndsWith("minor", StringComparison.OrdinalIgnoreCase) == true;
+        int? shapeKeyPc = key is not null && TryParseRoot(key.Key.Split(' ')[0], out var kpc, out _) ? ((kpc - n) % 12 + 12) % 12 : null;
+        var useFlats = shapeKeyPc is { } pc && (minorKey ? pc is 2 or 7 or 0 or 5 or 10 or 3 : pc is 5 or 10 or 3 or 8 or 1);
+        var shapes = sounding.Select(s => TransposeChord(s, 12 - n, useFlats)).ToList();
+        if (shapes.Any(s => s is null)) return null;
+
+        var soundingList = string.Join(" – ", sounding);
+        var shapeList = string.Join(" – ", shapes);
+        var keyPart = key is null ? $"**{soundingList}**" : $"**{key.Key}**";
+        var sb = new StringBuilder();
+        sb.AppendLine($"To keep the song in {keyPart} with a capo on fret **{n}**, play the shapes **{shapeList}**.");
+        sb.AppendLine();
+        sb.AppendLine($"The capo raises every string by {n} semitone{(n == 1 ? "" : "s")}, so each shape sits {n} semitone{(n == 1 ? "" : "s")} below the chord you hear: {sounding[0]} − {n} = {shapes[0]}.");
+        var response = Result(sb.ToString(), $"capo(fret {n}: sounding {soundingList} → shapes {shapeList})");
+        return response with { Assumptions = [$"Sounding progression taken from the conversation: {string.Join(" ", sounding)}."] };
     }
 
     private static int? FretIn(string text) =>

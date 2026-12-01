@@ -70,6 +70,45 @@ public class CapoSkillTests
         });
     }
 
+    // Codex on #955: chords in the question win over the earlier ones, and a question that asks
+    // for the shapes keeping the earlier (sounding) key is transposed down, not up.
+    [Test]
+    public async Task FollowUp_ProgressionInTheQuestion_WinsOverTheEarlierOne()
+    {
+        GA.Business.ML.Agents.ChatHistoryTurn[] history = [new("user", "The song uses G D Em C."), new("assistant", "G major.")];
+        GA.Business.ML.Agents.IOrchestratorSkill skill = Capo;
+
+        var response = await skill.ExecuteAsync("Now I'm playing C F G; what do these sound like with capo 2?", history);
+
+        Assert.That(response.Result, Does.Contain("**C – F – G** sound as **D – G – A**"));
+    }
+
+    [Test]
+    public async Task FollowUp_KeepingTheSameKey_GivesTheShapesBelow()
+    {
+        GA.Business.ML.Agents.ChatHistoryTurn[] history = [new("user", "The song uses G D Em C."), new("assistant", "G major.")];
+        GA.Business.ML.Agents.IOrchestratorSkill skill = Capo;
+
+        var response = await skill.ExecuteAsync("What shapes should I play with capo 2 to keep it in the same key?", history);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.Declined, Is.False, response.Result);
+            Assert.That(response.Result, Does.Contain("play the shapes **F – C – Dm – Bb**"));
+        });
+    }
+
+    [Test]
+    public async Task FollowUp_WithNoDirection_Declines()
+    {
+        GA.Business.ML.Agents.ChatHistoryTurn[] history = [new("user", "The song uses G D Em C."), new("assistant", "G major.")];
+        GA.Business.ML.Agents.IOrchestratorSkill skill = Capo;
+
+        var response = await skill.ExecuteAsync("And with capo 2?", history);
+
+        Assert.That(response.Declined, Is.True, response.Result);
+    }
+
     [Test]
     public async Task FollowUp_WithoutAnEarlierProgression_Declines()
     {
