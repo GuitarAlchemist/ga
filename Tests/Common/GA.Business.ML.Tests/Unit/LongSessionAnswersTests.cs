@@ -39,6 +39,45 @@ public class LongSessionAnswersTests
     public void BluesForm_ArticleBeforeTwelveBar_IsNotAKey() =>
         Assert.That(BluesForm.Find("I want to jam over a 12-bar blues"), Is.Null);
 
+    // A minor blues uses minor chords (Am7 Dm7 Em7), not the dominant sevenths of BluesForm.
+    [TestCase("What are the chords for a 12-bar blues in A minor?")]
+    [TestCase("Chords for a blues in Am")]
+    [TestCase("What are the chords of an A minor blues?")]
+    [TestCase("Chords of a minor blues in C")]
+    public void BluesForm_MinorBlues_IsNotTheDominantForm(string message) =>
+        Assert.That(BluesForm.Find(message), Is.Null);
+
+    [Test]
+    public async Task Improvisation_ScaleFollowUp_NamingAnotherKey_UsesThatKey()
+    {
+        var skill = new ImprovisationSkill(NullLogger<ImprovisationSkill>.Instance, null!);
+        IReadOnlyList<ChatHistoryTurn> history = [new("user", "Let's jam over a 12-bar blues in A.")];
+
+        var answer = (await skill.ExecuteAsync("Which scale should I use for a blues in the key of D?", history)).Result;
+
+        Assert.That(answer, Does.Contain("**D minor pentatonic** (D F G A C)"));
+    }
+
+    [Test]
+    public async Task Improvisation_ScaleFollowUp_AfterAMinorBlues_DoesNotUseAnEarlierMajorOne()
+    {
+        IOrchestratorSkill skill = new ImprovisationSkill(
+            NullLogger<ImprovisationSkill>.Instance, new GA.Business.ML.Search.TypedMusicalQueryExtractor());
+        IReadOnlyList<ChatHistoryTurn> history =
+        [
+            new("user", "Let's jam over a 12-bar blues in A."),
+            new("user", "Now a blues in E minor."),
+        ];
+
+        var response = await skill.ExecuteAsync("Which scale should I use to solo over it?", history);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.Declined, Is.True, "the agent reading the conversation answers a minor blues");
+            Assert.That(response.Result, Does.Not.Contain("blues in **A**"));
+        });
+    }
+
     [Test]
     public async Task Improvisation_ScaleFollowUp_UsesTheEarlierBlues()
     {

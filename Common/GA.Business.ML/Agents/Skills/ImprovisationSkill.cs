@@ -271,20 +271,22 @@ public sealed partial class ImprovisationSkill(
             return Task.FromResult(BuildChordInKeyResponse(run[0], context.Chords, context.Key));
         }
         if (!NamesValidChord(message) && InvalidChordNames.Find(message).Count == 0
-            && EarlierBlues(history) is { } blues)
+            && (BluesForm.NamesKey(message) ? BluesForm.Find(message) : EarlierBlues(history)) is { } blues)
         {
             return Task.FromResult(BuildBluesResponse(blues));
         }
         return ExecuteAsync(message, cancellationToken);
     }
 
+    // The latest user turn naming a blues in a key decides: a later minor blues hides an earlier
+    // major one.
     private static BluesForm.Chords? EarlierBlues(IReadOnlyList<ChatHistoryTurn> history)
     {
         for (var i = history.Count - 1; i >= 0; i--)
         {
             if (history[i].Role.Equals("user", StringComparison.OrdinalIgnoreCase)
-                && BluesForm.Find(history[i].Content) is { } blues)
-                return blues;
+                && BluesForm.NamesKey(history[i].Content))
+                return BluesForm.Find(history[i].Content);
         }
         return null;
     }
