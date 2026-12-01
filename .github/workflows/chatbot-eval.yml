@@ -237,11 +237,18 @@ jobs:
             -tolerance "${{ vars.CHATBOT_EVAL_TOLERANCE || 1 }}" -summary "$EVAL_DIR/summary.md"
           code=$?
           echo "code=$code" >> "$GITHUB_OUTPUT"
+          # The score with its interval and the paired test, so a gain or a loss is read against the judge's noise.
+          "$RUNNER_TEMP/eval-bin/evalscore" -judge "$EVAL_DIR/judge.jsonl" -base-judge "$b/judge.jsonl" \
+            -convo "$EVAL_DIR/conversations.json,$EVAL_DIR/conversations2.json" > "$EVAL_DIR/score.txt" 2>&1
           {
             echo "<!-- chatbot-eval -->"
             echo "Baseline: main run ${{ steps.baseline.outputs.run_id }}"
             echo
             cat "$EVAL_DIR/summary.md"
+            echo
+            echo '```'
+            cat "$EVAL_DIR/score.txt"
+            echo '```'
           } > "$EVAL_DIR/comment.md"
           cat "$EVAL_DIR/comment.md" >> "$GITHUB_STEP_SUMMARY"
 
