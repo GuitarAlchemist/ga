@@ -76,10 +76,10 @@
     }
   ],
   "meta": {
-    "commitSha": "333e58a9828c303ed340732eb45da9668bf7378a",
-    "generatedAt": "2026-12-01T01:39:17.856131+00:00",
+    "commitSha": "17fca55ed6727883e200f7eb504efa2b85b47292",
+    "generatedAt": "2026-12-01T01:44:32.332969+00:00",
     "repoCount": 5,
-    "totalPRs": 44
+    "totalPRs": 43
   },
   "repos": [
     {
@@ -113,7 +113,7 @@
         "verdict": "warn"
       },
       "name": "ga",
-      "prCount": 26,
+      "prCount": 25,
       "prs": [
         {
           "ageDays": 0,
@@ -218,7 +218,7 @@
           "failingChecks": 0,
           "headRef": "fix/modes-tonic-chord",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 952,
           "title": "fix(chat): name the chord a mode fits, also on a follow-up",
           "url": "https://github.com/GuitarAlchemist/ga/pull/952"
@@ -230,7 +230,7 @@
           "failingChecks": 0,
           "headRef": "fix/chord-info-wrong-premise",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 950,
           "title": "fix(chat): check the note a chord question claims before spelling the chord",
           "url": "https://github.com/GuitarAlchemist/ga/pull/950"
@@ -270,18 +270,6 @@
           "number": 921,
           "title": "fix(chatbot): report a slow first embedding load as loading, not as a failed provider",
           "url": "https://github.com/GuitarAlchemist/ga/pull/921"
-        },
-        {
-          "ageDays": 12,
-          "author": "spareilleux",
-          "createdAt": "2026-11-19T00:15:08Z",
-          "failingChecks": 1,
-          "headRef": "chore/retire-gachatbot-api",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 916,
-          "title": "chore(chat): retire the GaChatbot.Api host",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/916"
         },
         {
           "ageDays": 12,
