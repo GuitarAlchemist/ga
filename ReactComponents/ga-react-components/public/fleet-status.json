@@ -76,10 +76,10 @@
     }
   ],
   "meta": {
-    "commitSha": "2435f4a0d285c7184039937174789b6f4bc84f17",
-    "generatedAt": "2026-12-01T04:06:47.661649+00:00",
+    "commitSha": "933198a60e5aa58c468af04eee5fd5a5a1a62747",
+    "generatedAt": "2026-12-01T04:08:05.482634+00:00",
     "repoCount": 5,
-    "totalPRs": 40
+    "totalPRs": 35
   },
   "repos": [
     {
@@ -113,7 +113,7 @@
         "verdict": "warn"
       },
       "name": "ga",
-      "prCount": 22,
+      "prCount": 17,
       "prs": [
         {
           "ageDays": 0,
@@ -138,18 +138,6 @@
           "number": 965,
           "title": "test(chatbot-eval): 8-turn sessions checked by an independent theory oracle",
           "url": "https://github.com/GuitarAlchemist/ga/pull/965"
-        },
-        {
-          "ageDays": 0,
-          "author": "spareilleux",
-          "createdAt": "2026-12-01T02:53:33Z",
-          "failingChecks": 0,
-          "headRef": "fix/contextual-retry-after-decline",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 964,
-          "title": "fix(chat): route a declined follow-up with the previous turn",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/964"
         },
         {
           "ageDays": 0,
@@ -190,30 +178,6 @@
         {
           "ageDays": 1,
           "author": "spareilleux",
-          "createdAt": "2026-11-29T19:30:07Z",
-          "failingChecks": 0,
-          "headRef": "fix/improvisation-aeolian-degree",
-          "isDraft": false,
-          "mergeable": "MERGEABLE",
-          "number": 959,
-          "title": "fix(chat): place Aeolian over m7 by its real degree",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/959"
-        },
-        {
-          "ageDays": 1,
-          "author": "spareilleux",
-          "createdAt": "2026-11-29T19:23:13Z",
-          "failingChecks": 0,
-          "headRef": "fix/voicing-guard-unambiguous-terms",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 958,
-          "title": "fix(chat): pre-route only unambiguous voicing requests",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/958"
-        },
-        {
-          "ageDays": 1,
-          "author": "spareilleux",
           "createdAt": "2026-11-29T18:01:12Z",
           "failingChecks": 1,
           "headRef": "feat/evalscore",
@@ -222,30 +186,6 @@
           "number": 956,
           "title": "feat(eval): score chatbot runs with their uncertainty and a paired test",
           "url": "https://github.com/GuitarAlchemist/ga/pull/956"
-        },
-        {
-          "ageDays": 1,
-          "author": "spareilleux",
-          "createdAt": "2026-11-29T17:56:27Z",
-          "failingChecks": 0,
-          "headRef": "fix/key-identification-from-history",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 955,
-          "title": "fix(chat): answer key and capo follow-ups from the earlier progression",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/955"
-        },
-        {
-          "ageDays": 1,
-          "author": "spareilleux",
-          "createdAt": "2026-11-29T17:20:33Z",
-          "failingChecks": 0,
-          "headRef": "fix/improvisation-decline-without-chord",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 954,
-          "title": "fix(chat): decline an improvisation question that names no chord",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/954"
         },
         {
           "ageDays": 13,
