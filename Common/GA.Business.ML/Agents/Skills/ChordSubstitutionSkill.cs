@@ -169,10 +169,30 @@ public sealed class ChordSubstitutionSkill(
         logger.LogDebug("ChordSubstitutionSkill: {Chord} → {Count} substitutions", chordName, nearby.Count);
 
         var result = new StringBuilder();
-        result.AppendLine($"Harmonic substitutions for **{chordName}** (ranked by ICV distance):");
-        result.AppendLine();
-
         var evidence = new List<string> { $"Source chord: {chordName} (bitmask {sourceSet.PitchClassMask})" };
+
+        // A dominant 7th's tritone substitute is the same chord transposed by a tritone, so its
+        // ICV is identical and it never shows among the ICV neighbours. It is still the first
+        // substitute a player reaches for ("tritone substitution for G7" was answered without Db7).
+        if (TryParseChordMatch(chordMatches[0]) is { } source && source.Intervals.SequenceEqual(Dom7))
+        {
+            var sub = $"{RootNames[(source.Root + 6) % 12]}7";
+            var third = RootNames[(source.Root + 4) % 12];
+            var seventh = RootNames[(source.Root + 10) % 12];
+            result.AppendLine($"Harmonic substitutions for **{chordName}**:");
+            result.AppendLine();
+            result.AppendLine(
+                $"- **{sub}** — tritone substitution: its root is a tritone from {chordName}'s, and it keeps " +
+                $"{chordName}'s guide tones {third} and {seventh} (3rd and 7th swap roles), so it resolves to the same chord by half step.");
+            result.AppendLine();
+            result.AppendLine("Close by ICV distance:");
+            evidence.Add($"Tritone substitute: {sub} (root + 6 semitones, shared guide tones {third} and {seventh})");
+        }
+        else
+        {
+            result.AppendLine($"Harmonic substitutions for **{chordName}** (ranked by ICV distance):");
+        }
+        result.AppendLine();
 
         foreach (var (set, delta, cost) in nearby)
         {
