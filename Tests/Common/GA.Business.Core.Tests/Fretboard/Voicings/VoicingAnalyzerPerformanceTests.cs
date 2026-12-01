@@ -39,16 +39,23 @@ public class VoicingAnalyzerPerformanceTests
         var voicing = new Voicing(positions, notes);
         // Warm up so the timed call measures steady-state, not JIT/first-touch cost
         // (the source of the 7ms-vs-6ms flake on CI runners).
-        _ = VoicingAnalyzer.Analyze(voicing);
-        // Act & Measure
-        var stopwatch = Stopwatch.StartNew();
         var analysis = VoicingAnalyzer.Analyze(voicing);
-        stopwatch.Stop();
+        // Act & Measure: the fastest of five calls. A single timed call failed on a shared CI
+        // runner (2026-12-01) when the runner preempted it; the minimum still catches a slow
+        // analysis, since every call would be slow.
+        var fastestMs = long.MaxValue;
+        for (var i = 0; i < 5; i++)
+        {
+            var stopwatch = Stopwatch.StartNew();
+            analysis = VoicingAnalyzer.Analyze(voicing);
+            stopwatch.Stop();
+            fastestMs = Math.Min(fastestMs, stopwatch.ElapsedMilliseconds);
+        }
         // Assert
         Assert.That(analysis, Is.Not.Null, "Analysis should complete successfully");
-        Assert.That(stopwatch.ElapsedMilliseconds, Is.LessThanOrEqualTo(_acceptableSingleAnalysisTimeMs),
-            $"Analysis should complete within {_acceptableSingleAnalysisTimeMs}ms (actual: {stopwatch.ElapsedMilliseconds}ms)");
-        Console.WriteLine($"Analysis time: {stopwatch.ElapsedMilliseconds}ms");
+        Assert.That(fastestMs, Is.LessThanOrEqualTo(_acceptableSingleAnalysisTimeMs),
+            $"Analysis should complete within {_acceptableSingleAnalysisTimeMs}ms (fastest of 5: {fastestMs}ms)");
+        Console.WriteLine($"Analysis time (fastest of 5): {fastestMs}ms");
     }
     [Test]
     [Category("Performance")]

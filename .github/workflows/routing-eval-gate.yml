@@ -16,15 +16,12 @@ name: Routing-Eval Ratchet
 #
 # Self-contained: no secrets, no Cloudflare — the embedder runs on the runner.
 
+# The scope job replaces a `paths:` filter: routing-eval is a required check of the merge
+# queue, and a required check whose workflow a paths filter never starts blocks the pull
+# request. A job skipped by its `if:` reports success instead.
 on:
   pull_request:
-    paths:
-      - 'Common/GA.Business.ML/Agents/**'
-      - 'Common/GA.Business.ML/Skills/**'
-      - 'Tests/Common/GA.Business.ML.Tests/Eval/**'
-      - 'Tests/Common/GA.Business.ML.Tests/Data/routing-eval-prompts.json'
-      - 'Scripts/routing-eval-gate.ps1'
-      - '.github/workflows/routing-eval-gate.yml'
+  merge_group:
   workflow_dispatch:
 
 permissions:
@@ -35,7 +32,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.changed.outputs.run }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Did a routing file change?
+        id: changed
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: |
+          set -euo pipefail
+          if [ -z "$BASE" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          changed=$(git diff --name-only "$BASE" HEAD)
+          echo "$changed"
+          if echo "$changed" | grep -qE '^(Common/GA\.Business\.ML/(Agents|Skills)/|Tests/Common/GA\.Business\.ML\.Tests/Eval/|Tests/Common/GA\.Business\.ML\.Tests/Data/routing-eval-prompts\.json$|Scripts/routing-eval-gate\.ps1$|\.github/workflows/routing-eval-gate\.yml$)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
   routing-eval:
+    needs: scope
+    if: needs.scope.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
