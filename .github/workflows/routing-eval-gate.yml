@@ -21,6 +21,9 @@ on:
     paths:
       - 'Common/GA.Business.ML/Agents/**'
       - 'Common/GA.Business.ML/Skills/**'
+      # The harness routes follow-ups with production's enricher and skill-intent adapter.
+      - 'Common/GA.Business.Core.Orchestration/Services/RoutingContextEnricher.cs'
+      - 'Common/GA.Business.Core.Orchestration/Intents/**'
       - 'Tests/Common/GA.Business.ML.Tests/Eval/**'
       - 'Tests/Common/GA.Business.ML.Tests/Data/routing-eval-prompts.json'
       - 'Scripts/routing-eval-gate.ps1'

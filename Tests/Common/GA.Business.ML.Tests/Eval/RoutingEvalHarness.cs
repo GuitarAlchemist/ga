@@ -3,6 +3,8 @@ namespace GA.Business.ML.Tests.Eval;
 using System.Reflection;
 using System.Text.Json;
 using Domain.Services.Fretboard.Voicings.Filtering;
+using GA.Business.Core.Orchestration.Intents;
+using GA.Business.Core.Orchestration.Services;
 using GA.Business.ML.Agents;
 using GA.Business.ML.Agents.Intents;
 using GA.Business.ML.Agents.Plugins;
@@ -18,6 +20,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using ConversationTurn = GA.Business.Core.Orchestration.Models.ConversationTurn;
 
 /// <summary>
 /// Evaluation harness for <see cref="SemanticIntentRouter"/>. Runs a labeled
@@ -261,6 +264,84 @@ public class RoutingEvalHarness
         });
     }
 
+    /// <summary>
+    /// Guards the follow-up dispatch order against production's: the bare message first, then
+    /// the message read with the previous user turn, taken only by an intent that resolves
+    /// follow-ups and accepts this one; after a declined pick, that read again; a message
+    /// opening with a follow-up phrase is routed once, already prefixed. Fast, no embedder.
+    /// </summary>
+    [Test]
+    [Category("Fast")]
+    public async Task FollowUpRouting_FollowsProductionOrder()
+    {
+        const string previous = "With a capo on fret 2, what key does a G shape sound in?";
+        const string message = "And a C shape?";
+        const string withPrevious = $"{previous} {message}";
+        var catalog  = new StubIntent("skill.catalog", "catalog", ["x"]);
+        var decliner = new FollowUpIntent("skill.decliner", accepts: true);
+        var resolver = new FollowUpIntent("skill.resolver", accepts: true);
+        var refuser  = new FollowUpIntent("skill.refuser", accepts: false);
+
+        // Scripted router: routes only the messages in the table and records every query;
+        // only the decliner declines.
+        async Task<(FollowUpRoute Route, List<string> Queries)> Run(string text, Dictionary<string, IIntent> table)
+        {
+            var queries = new List<string>();
+            var route = await RouteFollowUpAsync(
+                q =>
+                {
+                    queries.Add(q);
+                    return Task.FromResult<IntentMatch?>(
+                        table.TryGetValue(q, out var intent) ? new IntentMatch(intent, 0.8f, q) : null);
+                },
+                intent => Task.FromResult(intent.Id == decliner.Id),
+                text,
+                previous);
+            return (route, queries);
+        }
+
+        var claimed     = await Run(message, new() { [message] = catalog });
+        var resolved    = await Run(message, new() { [withPrevious] = resolver });
+        var notResolver = await Run(message, new() { [withPrevious] = catalog });
+        var refused     = await Run(message, new() { [withPrevious] = refuser });
+        var retried     = await Run(message, new() { [message] = decliner, [withPrevious] = resolver });
+        var sameRetry   = await Run(message, new() { [message] = decliner, [withPrevious] = decliner });
+        var prefixed    = await Run("what about a C shape?", []);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(claimed.Route.Chosen?.Id, Is.EqualTo("skill.catalog"), "a claimed bare message keeps its pick");
+            Assert.That(claimed.Queries, Is.EqualTo(new[] { message }), "no second pass after an answering pick");
+
+            Assert.That(resolved.Route.Chosen?.Id, Is.EqualTo("skill.resolver"));
+            Assert.That(resolved.Queries, Is.EqualTo(new[] { message, withPrevious }));
+
+            Assert.That(notResolver.Route.Chosen, Is.Null, "an intent that does not resolve follow-ups cannot take one");
+            Assert.That(notResolver.Route.ContextualIntentId, Is.EqualTo("skill.catalog"), "the gated-out pick is reported");
+
+            Assert.That(refused.Route.Chosen, Is.Null, "AcceptsFollowUp=false refuses the follow-up");
+
+            Assert.That(retried.Route.Chosen?.Id, Is.EqualTo("skill.resolver"), "a declined pick is retried with the previous turn");
+            Assert.That(retried.Route.Declined, Is.EqualTo(new[] { "skill.decliner" }));
+
+            Assert.That(sameRetry.Route.Chosen, Is.Null, "the retry never hands the message back to the intent that declined it");
+
+            Assert.That(prefixed.Queries, Is.EqualTo(new[] { $"{previous} what about a C shape?" }),
+                "a follow-up phrase is enriched up front and not read with the previous turn again");
+        });
+    }
+
+    private sealed class FollowUpIntent(string id, bool accepts) : IIntent
+    {
+        public string Id => id;
+        public string Description => id;
+        public IReadOnlyList<string> ExamplePrompts => ["x"];
+        public bool ResolvesFollowUps => true;
+        public bool AcceptsFollowUp(string message) => accepts;
+        public Task<IntentResult> ExecuteAsync(string query, CancellationToken cancellationToken = default)
+            => Task.FromResult(new IntentResult($"(stub for {id})"));
+    }
+
     [Test]
     [Explicit("Requires live Ollama embedding endpoint. Run manually for baselines.")]
     public async Task RunBaseline_EmitReport()
@@ -270,7 +351,7 @@ public class RoutingEvalHarness
             $"Eval prompt set is empty at {DataPath} — cannot establish a baseline.");
 
         // v0.2 (task #105) — reflect-load real IOrchestratorSkill implementations
-        // from the GA.Business.ML assembly and wrap them via SkillIntentAdapter,
+        // from the GA.Business.ML assembly and wrap them via OrchestratorSkillIntent,
         // so the harness measures discrimination against the PRODUCTION example
         // prompts rather than v0.1's hand-typed reconstruction. Set
         // GA_EVAL_USE_STUB_REGISTRY=1 to opt back into the v0.1 stub registry
@@ -332,19 +413,50 @@ public class RoutingEvalHarness
                 p.Id, p.Prompt, p.ExpectedIntentId, chosenId, confidence, margin, correct, isOos, p.Tags));
         }
 
+        // Elliptical follow-ups ("And a C shape?" after a capo question): scored apart from the
+        // standalone prompts, routed with their previous user turn as production routes them.
+        var followUpResults = new List<FollowUpResult>();
+        foreach (var f in labeledPrompts.FollowUps ?? [])
+        {
+            Assert.That(f.ExpectedIntentId is null ^ f.NotIntentId is null, Is.True,
+                $"Follow-up '{f.Id}' must set exactly one of expectedIntentId and notIntentId.");
+            var route = await RouteFollowUpAsync(
+                q => router.RouteAsync(q, services),
+                intent => DeclinesAsync(intent, f.Message, f.PreviousUserTurn),
+                f.Message,
+                f.PreviousUserTurn);
+            var chosenId = route.Chosen?.Id;
+            var correct = f.NotIntentId is { } notId ? !string.Equals(chosenId, notId, StringComparison.Ordinal)
+                : string.Equals(f.ExpectedIntentId, OosSentinel, StringComparison.Ordinal) ? chosenId is null
+                : string.Equals(chosenId, f.ExpectedIntentId, StringComparison.Ordinal);
+            followUpResults.Add(new FollowUpResult(
+                f.Id, f.Message, f.PreviousUserTurn, f.ExpectedIntentId ?? $"not {f.NotIntentId}", chosenId,
+                route.Confidence, route.BareIntentId, route.ContextualIntentId, route.Declined, correct,
+                f.KnownGap, f.Tags));
+        }
+
         // Aggregate metrics
         var overall = ComputeOverall(results);
         var perIntent = ComputePerIntent(results, labeledPrompts.IntentIdsCovered);
+        var followUpCorrect = followUpResults.Count(r => r.Correct);
+        var followUpOverall = new FollowUpMetrics(
+            followUpResults.Count,
+            followUpCorrect,
+            followUpResults.Count == 0 ? 0.0 : (double)followUpCorrect / followUpResults.Count,
+            followUpResults.Count(r => r.KnownGap is not null));
 
         var report = new
         {
-            schemaVersion  = "0.1",
+            schemaVersion  = "0.2",
             generatedAt    = DateTime.UtcNow.ToString("o"),
             routerConfig   = new { minConfidence = RouterMinConfidence, embedder = EmbeddingModel },
             totalPrompts   = results.Count,
             overall,
             perIntent,
             prompts        = results,
+            // Not part of overall: the gate holds these to their own bar (every case not marked
+            // as a known gap routes as labeled).
+            followUps      = new { overall = followUpOverall, cases = followUpResults },
         };
 
         // Persist for cohort comparison
@@ -369,6 +481,23 @@ public class RoutingEvalHarness
             }
             TestContext.WriteLine(
                 $"  {intentId,-32} prec={m.Precision:F2} recall={m.Recall:F2} f1={m.F1:F2} (n={m.Support})");
+        }
+        TestContext.WriteLine(
+            $"Follow-ups (message + previous user turn): {followUpOverall.Correct}/{followUpOverall.Total} " +
+            $"({followUpOverall.Accuracy:P1}), known gaps: {followUpOverall.KnownGaps}");
+        foreach (var r in followUpResults)
+        {
+            var status = (r.Correct, r.KnownGap is null) switch
+            {
+                (true, true)  => "PASS",
+                (true, false) => "PASS (known gap closed)",
+                (false, true) => "FAIL",
+                (false, false) => "GAP ",
+            };
+            TestContext.WriteLine(
+                $"  {status} {r.Id,-22} expected={r.Expected} chosen={r.Chosen ?? "(none)"}" +
+                $"  bare={r.BareIntentId ?? "(none)"} with-previous-turn={r.ContextualIntentId ?? "(not routed)"}" +
+                $" declined=[{string.Join(",", r.Declined)}]");
         }
 
         // Soft assertions — the baseline run shouldn't FAIL, it should
@@ -496,7 +625,148 @@ public class RoutingEvalHarness
     private sealed record LabeledPromptSet(
         string Version,
         IReadOnlyList<string> IntentIdsCovered,
-        IReadOnlyList<LabeledPrompt> Prompts);
+        IReadOnlyList<LabeledPrompt> Prompts,
+        IReadOnlyList<LabeledFollowUp>? FollowUps);
+
+    /// <summary>A message routed with the user turn before it. Exactly one of
+    /// <see cref="ExpectedIntentId"/> (the intent that must answer; <see cref="OosSentinel"/> for
+    /// the agent path) and <see cref="NotIntentId"/> (an intent that must not answer, for an
+    /// unrelated message after a turn that intent answered) is set. <see cref="KnownGap"/>
+    /// says why a case misroutes today; the gate reports such a case without failing on it.</summary>
+    private sealed record LabeledFollowUp(
+        string Id,
+        string Message,
+        string PreviousUserTurn,
+        string? ExpectedIntentId,
+        string? NotIntentId,
+        string? KnownGap,
+        string[]? Tags);
+
+    private sealed record FollowUpResult(
+        string Id,
+        string Message,
+        string PreviousUserTurn,
+        string Expected,
+        string? Chosen,
+        float Confidence,
+        string? BareIntentId,
+        string? ContextualIntentId,
+        IReadOnlyList<string> Declined,
+        bool Correct,
+        string? KnownGap,
+        string[]? Tags);
+
+    private sealed record FollowUpMetrics(int Total, int Correct, double Accuracy, int KnownGaps);
+
+    /// <summary>How a follow-up was dispatched. <see cref="Chosen"/> is the intent that answers,
+    /// null for the agent path. <see cref="BareIntentId"/> is the pick for the message alone
+    /// (enriched when it opens with a follow-up phrase); <see cref="ContextualIntentId"/> is the
+    /// top pick for the message read with the previous user turn, before the follow-up check,
+    /// or null when that pass did not run; <see cref="Declined"/> lists the intents that declined.</summary>
+    internal sealed record FollowUpRoute(
+        IIntent? Chosen,
+        float Confidence,
+        string? BareIntentId,
+        string? ContextualIntentId,
+        IReadOnlyList<string> Declined);
+
+    // Any id: the empty store has no session, so the enricher reads the request history,
+    // as it does for the React client, which posts its prior turns without a session id.
+    private const string FollowUpSessionId = "routing-eval";
+
+    /// <summary>
+    /// Dispatches a follow-up as <c>ProductionOrchestrator.TryDispatchViaIntentAsync</c> does, with
+    /// production's <see cref="RoutingContextEnricher"/>: first the message (prefixed with the
+    /// previous user turn by <see cref="RoutingContextEnricher.EnrichIfFollowUp"/> when it opens
+    /// with a follow-up phrase); when that claims no intent, the message read with the previous
+    /// user turn (<see cref="RoutingContextEnricher.WithPriorUserTurn"/>), whose pick counts only
+    /// for an intent that resolves follow-ups and accepts this one (<c>RouteWithPreviousTurnAsync</c>).
+    /// When the picked intent declines, its semantic fallback is asked, then the message read
+    /// with the previous turn, if it picks an intent other than those two.
+    /// </summary>
+    /// <param name="route">The semantic router.</param>
+    /// <param name="declines">Whether an intent declines the raw message with the previous turn
+    /// as history (the skill-side decline production reads from <see cref="IntentResult.Declined"/>).</param>
+    /// <param name="message">The follow-up.</param>
+    /// <param name="previousUserTurn">The user turn before it.</param>
+    /// <remarks>Not reproduced: hook vetoes and the tab-intent check, which the harness registry
+    /// has no intent for.</remarks>
+    internal static async Task<FollowUpRoute> RouteFollowUpAsync(
+        Func<string, Task<IntentMatch?>> route,
+        Func<IIntent, Task<bool>> declines,
+        string message,
+        string previousUserTurn)
+    {
+        var enricher = new RoutingContextEnricher(new ConversationHistoryStore());
+        IReadOnlyList<ConversationTurn> history = [new("user", previousUserTurn, DateTimeOffset.UnixEpoch)];
+        var routingMessage = enricher.EnrichIfFollowUp(message, FollowUpSessionId, history);
+        var contextualRoutingMessage = string.Equals(routingMessage, message, StringComparison.Ordinal)
+            ? enricher.WithPriorUserTurn(message, FollowUpSessionId, history)
+            : null;
+
+        var declined = new List<string>();
+        string? contextualIntentId = null;
+
+        async Task<IntentMatch?> RouteWithPreviousTurn(string contextualMessage)
+        {
+            var contextual = await route(contextualMessage);
+            contextualIntentId = contextual?.Intent.Id;
+            return contextual is { Intent.ResolvesFollowUps: true } m && m.Intent.AcceptsFollowUp(message)
+                ? contextual
+                : null;
+        }
+
+        async Task<bool> Answers(IIntent intent)
+        {
+            if (!await declines(intent)) return true;
+            declined.Add(intent.Id);
+            return false;
+        }
+
+        var match = await route(routingMessage);
+        var bareIntentId = match?.Intent.Id;
+
+        FollowUpRoute Result(IIntent? chosen, float confidence) =>
+            new(chosen, confidence, bareIntentId, contextualIntentId, declined);
+
+        var readWithPreviousTurn = false;
+        if (match is null && contextualRoutingMessage is not null)
+        {
+            match = await RouteWithPreviousTurn(contextualRoutingMessage);
+            readWithPreviousTurn = true;
+        }
+
+        if (match is not { } pick) return Result(null, 0f);
+        if (await Answers(pick.Intent)) return Result(pick.Intent, pick.Confidence);
+
+        var fallback = pick.SemanticFallback;
+        if (fallback is { } next && await Answers(next.Intent)) return Result(next.Intent, next.Confidence);
+
+        if (readWithPreviousTurn || contextualRoutingMessage is null) return Result(null, 0f);
+        if (await RouteWithPreviousTurn(contextualRoutingMessage) is not { } retry) return Result(null, 0f);
+        if (retry.Intent.Id == pick.Intent.Id || retry.Intent.Id == fallback?.Intent.Id) return Result(null, 0f);
+
+        return await Answers(retry.Intent) ? Result(retry.Intent, retry.Confidence) : Result(null, 0f);
+    }
+
+    /// <summary>
+    /// Runs <paramref name="intent"/> on the raw follow-up with the previous user turn as history,
+    /// as production dispatches it, and reports whether it declined. A skill whose model the
+    /// harness stubs fails or degrades instead of declining; with a real model it answers, so
+    /// anything but an explicit decline counts as an answer.
+    /// </summary>
+    private static async Task<bool> DeclinesAsync(IIntent intent, string message, string previousUserTurn)
+    {
+        try
+        {
+            var result = await intent.ExecuteAsync(message, [new ChatHistoryTurn("user", previousUserTurn)]);
+            return result.Declined;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return false;
+        }
+    }
 
     private sealed record PromptResult(
         string Id,
@@ -632,20 +902,18 @@ public class RoutingEvalHarness
     /// <c>GA.Business.ML</c> assembly, instantiates each via DI with minimal
     /// stubs for cross-cutting dependencies (logger, MCP tools, chat-client
     /// factory, Grothendieck service), and wraps each in
-    /// <see cref="SkillIntentAdapter"/> so the router enumerates them as
+    /// production's <see cref="OrchestratorSkillIntent"/> so the router enumerates them as
     /// <see cref="IIntent"/>. The harness now measures the router against
     /// production <c>ExamplePrompts</c> values, not the v0.1 hand-typed
     /// reconstruction that diverged for 8 of 17 intents.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>Why reflection (not project ref to Orchestration):</b> the
-    /// production <see cref="OrchestratorSkillIntent"/> adapter lives in
-    /// <c>GA.Business.Core.Orchestration</c>, which this test project does
-    /// not reference. <see cref="SkillIntentAdapter"/> below is a literal
-    /// re-implementation matching <c>OrchestratorSkillIntent</c>'s
-    /// <see cref="IIntent.Id"/>/<c>Description</c>/<c>ExamplePrompts</c>
-    /// projection (execute is a no-op since routing never executes).
+    /// <b>Why the production adapter:</b> it also forwards
+    /// <see cref="IIntent.ResolvesFollowUps"/> and <see cref="IIntent.AcceptsFollowUp"/>, which
+    /// decide whether a follow-up read with the previous turn may go to an intent. A local
+    /// mirror of it lacked both. Standalone prompts never execute an intent; follow-ups
+    /// do, to read the skill-side declines production acts on (<see cref="DeclinesAsync"/>).
     /// </para>
     /// <para>
     /// <b>What this doesn't cover:</b> the four non-skill production
@@ -653,8 +921,8 @@ public class RoutingEvalHarness
     /// <c>skill.voicing</c>) registered directly in
     /// <c>ChatbotOrchestrationExtensions</c>. None of them appear in the
     /// v0.1 labeled prompt set, so excluding them doesn't change the
-    /// observed F1. If the labeled corpus grows to include them in v0.3,
-    /// add a project ref to <c>GA.Business.Core.Orchestration</c> here.
+    /// observed F1. If the labeled corpus grows to include them, register
+    /// them here from <c>GA.Business.Core.Orchestration</c>.
     /// </para>
     /// <para>
     /// <b>Failure mode:</b> if a skill ctor depends on a service we don't
@@ -725,7 +993,7 @@ public class RoutingEvalHarness
             sc.AddSingleton<IIntent>(sp =>
             {
                 var skill = (IOrchestratorSkill)sp.GetRequiredService(skillType);
-                return new SkillIntentAdapter(skill);
+                return new OrchestratorSkillIntent(skill);
             });
         }
 
@@ -752,20 +1020,6 @@ public class RoutingEvalHarness
         TestContext.WriteLine(
             $"v0.2 production-like registry loaded {skillTypes.Count} skills via reflection.");
         return sp;
-    }
-
-    /// <summary>
-    /// Local mirror of <c>OrchestratorSkillIntent</c> from
-    /// <c>GA.Business.Core.Orchestration</c>. Same Id/Description/Examples
-    /// projection so the router sees the exact production shape.
-    /// </summary>
-    private sealed class SkillIntentAdapter(IOrchestratorSkill skill) : IIntent
-    {
-        public string Id => $"skill.{skill.Name.ToLowerInvariant().Replace(' ', '-')}";
-        public string Description => skill.Description;
-        public IReadOnlyList<string> ExamplePrompts => skill.ExamplePrompts;
-        public Task<IntentResult> ExecuteAsync(string query, CancellationToken cancellationToken = default)
-            => Task.FromResult(new IntentResult("(no-op for eval)"));
     }
 
     // ─── Cross-cutting stubs ─────────────────────────────────────────────

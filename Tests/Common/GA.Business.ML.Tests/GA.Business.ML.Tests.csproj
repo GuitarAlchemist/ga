@@ -26,6 +26,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Common\GA.Business.ML\GA.Business.ML.csproj"/>
+    <!-- The routing eval harness routes follow-ups with production's RoutingContextEnricher and OrchestratorSkillIntent. -->
+    <ProjectReference Include="..\..\..\Common\GA.Business.Core.Orchestration\GA.Business.Core.Orchestration.csproj"/>
     <ProjectReference Include="..\..\..\Common\GA.Domain.Core\GA.Domain.Core.csproj"/>
     <ProjectReference Include="..\..\..\Common\GA.Domain.Services\GA.Domain.Services.csproj"/>
     <ProjectReference Include="..\..\..\Common\GA.Core\GA.Core.csproj"/>
