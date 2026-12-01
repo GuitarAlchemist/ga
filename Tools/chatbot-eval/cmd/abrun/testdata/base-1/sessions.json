@@ -1,0 +1,1 @@
+[{"id":"capo-followup","kind":"free","ok":true,"fails":[],"turns":[{"prompt":"q","agent":"skill.blues","method":"semantic","elapsed":1.5,"answer":"a"},{"prompt":"q","agent":"skill.capo","method":"semantic","elapsed":1.5,"answer":"a"}],"voicingsChecked":2,"voicingsUnverified":[]}]
