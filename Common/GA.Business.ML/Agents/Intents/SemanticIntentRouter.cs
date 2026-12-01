@@ -336,9 +336,22 @@ public sealed class SemanticIntentRouter(
             LatencyMs   = sw.Elapsed.TotalMilliseconds,
         });
 
+        // A hint boost only breaks near-ties. When it lifted the winner over an intent with a
+        // higher cosine, that intent is the semantic pick: the caller dispatches it if the
+        // winner declines ("Why does a tritone substitution work over a dominant seventh
+        // chord?": the substitution hint lifted chordsubstitution, which needs a chord symbol,
+        // over functionalharmony).
+        // The raw cosines, not Score - Boost: the boosted score is clamped to 1.
+        var semanticTopIntent = ranking.MaxBy(r => r.Score).Intent;
+        var semanticTop = withHints.First(r => r.Intent == semanticTopIntent);
+        var semanticFallback = semanticTop.Intent != top.Intent && semanticTop.Score >= MinConfidence
+            ? new IntentFallback(semanticTop.Intent, semanticTop.Score)
+            : (IntentFallback?)null;
+
         return new IntentMatch(top.Intent, top.Score, top.MatchedSource)
         {
             Ranking = routingCandidates,
+            SemanticFallback = semanticFallback,
         };
     }
 
@@ -497,7 +510,16 @@ public readonly record struct IntentMatch(
     /// it inside the orchestrator's "orchestration.answer" black-box step.
     /// </summary>
     public IReadOnlyList<RoutingCandidate> Ranking { get; init; } = [];
+
+    /// <summary>
+    /// The intent with the highest cosine when a routing hint lifted <see cref="Intent"/> over
+    /// it, and it clears the threshold; null otherwise. Dispatched if <see cref="Intent"/> declines.
+    /// </summary>
+    public IntentFallback? SemanticFallback { get; init; }
 }
+
+/// <summary>An intent to dispatch when the routed one declines, with its routing score.</summary>
+public readonly record struct IntentFallback(IIntent Intent, float Confidence);
 
 /// <summary>
 /// One candidate in a routing trace. The fields let downstream consumers
