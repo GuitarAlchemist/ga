@@ -36,9 +36,19 @@ Catalog skill — when a user asks for a practice plan, match their goal to one 
 
 ## How to dispatch
 
-User states a goal (jazz comping, fingerstyle, soloing, ear training, scales, technique, repertoire). Match to the closest template; if none fit, ask one clarifying question before defaulting.
+User states a goal (jazz comping, fingerstyle, soloing, ear training, scales, technique, repertoire). Match to the closest template and fit its timings to the time they give.
+
+If they give no goal (e.g. *"I have 30 minutes a day, how should I split it?"*), answer with the **General balanced** template scaled to their time, then offer to tailor it in one closing sentence. Never answer with only a question: always give a usable plan first.
 
 ## Templates
+
+### ⚖️ General balanced (no goal stated)
+
+Daily 30-min routine (scale each block in proportion for other lengths):
+1. **Warm-up and technique (5 min)** — chromatic 1-2-3-4 finger exercise, then a slow scale with a metronome.
+2. **Chords and rhythm (10 min)** — chord changes you find hard, strummed in time; push the tempo only when the changes are clean.
+3. **Scales or lead (5 min)** — one scale position, then improvise a few phrases with it over a drone or backing track.
+4. **Repertoire (10 min)** — work one section of a song you're learning, then play it through once.
 
 ### 🎹 Jazz comping (rhythm guitar / piano)
 

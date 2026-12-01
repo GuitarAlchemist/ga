@@ -76,10 +76,10 @@
     }
   ],
   "meta": {
-    "commitSha": "07dc48ac9058c15053c6007ecd5f40e924f982e6",
-    "generatedAt": "2026-11-30T05:36:10.948314+00:00",
+    "commitSha": "17fca55ed6727883e200f7eb504efa2b85b47292",
+    "generatedAt": "2026-12-01T01:44:32.332969+00:00",
     "repoCount": 5,
-    "totalPRs": 52
+    "totalPRs": 43
   },
   "repos": [
     {
@@ -113,10 +113,22 @@
         "verdict": "warn"
       },
       "name": "ga",
-      "prCount": 34,
+      "prCount": 25,
       "prs": [
         {
           "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-11-30T14:03:31Z",
+          "failingChecks": 2,
+          "headRef": "refactor/shared-chord-mention-extractor",
+          "isDraft": false,
+          "mergeable": "UNKNOWN",
+          "number": 961,
+          "title": "fix(chat): read chord symbols that touch Chinese text",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/961"
+        },
+        {
+          "ageDays": 1,
           "author": "spareilleux",
           "createdAt": "2026-11-29T19:31:13Z",
           "failingChecks": 2,
@@ -128,7 +140,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/960"
         },
         {
-          "ageDays": 0,
+          "ageDays": 1,
           "author": "spareilleux",
           "createdAt": "2026-11-29T19:30:07Z",
           "failingChecks": 2,
@@ -140,7 +152,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/959"
         },
         {
-          "ageDays": 0,
+          "ageDays": 1,
           "author": "spareilleux",
           "createdAt": "2026-11-29T19:23:13Z",
           "failingChecks": 2,
@@ -152,7 +164,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/958"
         },
         {
-          "ageDays": 0,
+          "ageDays": 1,
           "author": "spareilleux",
           "createdAt": "2026-11-29T18:20:02Z",
           "failingChecks": 2,
@@ -164,7 +176,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/957"
         },
         {
-          "ageDays": 0,
+          "ageDays": 1,
           "author": "spareilleux",
           "createdAt": "2026-11-29T18:01:12Z",
           "failingChecks": 3,
@@ -176,7 +188,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/956"
         },
         {
-          "ageDays": 0,
+          "ageDays": 1,
           "author": "spareilleux",
           "createdAt": "2026-11-29T17:56:27Z",
           "failingChecks": 2,
@@ -188,7 +200,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/955"
         },
         {
-          "ageDays": 0,
+          "ageDays": 1,
           "author": "spareilleux",
           "createdAt": "2026-11-29T17:20:33Z",
           "failingChecks": 2,
@@ -200,22 +212,10 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/954"
         },
         {
-          "ageDays": 0,
-          "author": "spareilleux",
-          "createdAt": "2026-11-29T06:25:11Z",
-          "failingChecks": 2,
-          "headRef": "fix/practice-routine-default-plan",
-          "isDraft": false,
-          "mergeable": "MERGEABLE",
-          "number": 953,
-          "title": "fix(chat): give a default practice plan when no goal is stated",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/953"
-        },
-        {
           "ageDays": 1,
           "author": "spareilleux",
           "createdAt": "2026-11-29T05:31:49Z",
-          "failingChecks": 2,
+          "failingChecks": 0,
           "headRef": "fix/modes-tonic-chord",
           "isDraft": false,
           "mergeable": "MERGEABLE",
@@ -226,20 +226,8 @@
         {
           "ageDays": 1,
           "author": "spareilleux",
-          "createdAt": "2026-11-29T05:11:42Z",
-          "failingChecks": 2,
-          "headRef": "fix/modes-comparison-sound",
-          "isDraft": false,
-          "mergeable": "MERGEABLE",
-          "number": 951,
-          "title": "fix(chat): say which compared mode sounds brighter and where to hear it",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/951"
-        },
-        {
-          "ageDays": 1,
-          "author": "spareilleux",
           "createdAt": "2026-11-29T05:02:19Z",
-          "failingChecks": 2,
+          "failingChecks": 0,
           "headRef": "fix/chord-info-wrong-premise",
           "isDraft": false,
           "mergeable": "MERGEABLE",
@@ -248,55 +236,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/950"
         },
         {
-          "ageDays": 1,
-          "author": "spareilleux",
-          "createdAt": "2026-11-29T04:51:58Z",
-          "failingChecks": 2,
-          "headRef": "fix/declined-hint-winner-semantic-fallback",
-          "isDraft": false,
-          "mergeable": "MERGEABLE",
-          "number": 949,
-          "title": "fix(chat): hand a declined, hint-lifted intent's question to the semantic pick",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/949"
-        },
-        {
-          "ageDays": 1,
-          "author": "spareilleux",
-          "createdAt": "2026-11-29T04:06:30Z",
-          "failingChecks": 2,
-          "headRef": "feat/practice-routine-reference-skill",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 947,
-          "title": "feat(chat): answer practice-routine and circle-of-fifths questions via the LLM",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/947"
-        },
-        {
-          "ageDays": 1,
-          "author": "spareilleux",
-          "createdAt": "2026-11-29T03:33:30Z",
-          "failingChecks": 2,
-          "headRef": "fix/voicing-dedup-shape-key",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 946,
-          "title": "fix(optick): key the export dedup on a shape that tells muted strings apart",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/946"
-        },
-        {
-          "ageDays": 1,
-          "author": "spareilleux",
-          "createdAt": "2026-11-29T03:11:59Z",
-          "failingChecks": 2,
-          "headRef": "feat/optick-playability-tiebreak",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 945,
-          "title": "feat(search): order equal-score voicings by playability",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/945"
-        },
-        {
-          "ageDays": 1,
+          "ageDays": 2,
           "author": "spareilleux",
           "createdAt": "2026-11-28T23:26:22Z",
           "failingChecks": 0,
@@ -308,52 +248,16 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/933"
         },
         {
-          "ageDays": 2,
+          "ageDays": 3,
           "author": "spareilleux",
           "createdAt": "2026-11-27T13:41:57Z",
-          "failingChecks": 0,
+          "failingChecks": 4,
           "headRef": "feat/deploy-onnx-embedders",
           "isDraft": false,
-          "mergeable": "MERGEABLE",
+          "mergeable": "UNKNOWN",
           "number": 931,
           "title": "feat(deploy): run production GaApi on Claude and in-process ONNX embedders",
           "url": "https://github.com/GuitarAlchemist/ga/pull/931"
-        },
-        {
-          "ageDays": 2,
-          "author": "spareilleux",
-          "createdAt": "2026-11-27T05:36:40Z",
-          "failingChecks": 0,
-          "headRef": "refactor/chat-decorator-chain",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 930,
-          "title": "refactor(chat): collapse the pass-through layer of the chat decorator chain",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/930"
-        },
-        {
-          "ageDays": 10,
-          "author": "spareilleux",
-          "createdAt": "2026-11-20T00:24:16Z",
-          "failingChecks": 0,
-          "headRef": "docs/followup-rewrite-refuted",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 925,
-          "title": "docs(solutions): record the refuted follow-up rewrite experiment",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/925"
-        },
-        {
-          "ageDays": 11,
-          "author": "spareilleux",
-          "createdAt": "2026-11-19T04:14:09Z",
-          "failingChecks": 0,
-          "headRef": "fix/815-theory-comparison-phrasings",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 922,
-          "title": "fix(chat): TheoryComparisonSkill reads the phrasings of \"major vs minor\" it refused",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/922"
         },
         {
           "ageDays": 11,
@@ -368,31 +272,19 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/921"
         },
         {
-          "ageDays": 11,
-          "author": "spareilleux",
-          "createdAt": "2026-11-19T00:15:08Z",
-          "failingChecks": 3,
-          "headRef": "chore/retire-gachatbot-api",
-          "isDraft": false,
-          "mergeable": "MERGEABLE",
-          "number": 916,
-          "title": "chore(chat): retire the GaChatbot.Api host",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/916"
-        },
-        {
-          "ageDays": 11,
+          "ageDays": 12,
           "author": "spareilleux",
           "createdAt": "2026-11-18T22:50:17Z",
-          "failingChecks": 2,
+          "failingChecks": 0,
           "headRef": "fix/chat-elliptical-followup",
           "isDraft": false,
-          "mergeable": "MERGEABLE",
+          "mergeable": "UNKNOWN",
           "number": 913,
           "title": "fix(chat): route elliptical follow-ups with the previous user turn",
           "url": "https://github.com/GuitarAlchemist/ga/pull/913"
         },
         {
-          "ageDays": 12,
+          "ageDays": 13,
           "author": "spareilleux",
           "createdAt": "2026-11-17T23:11:44Z",
           "failingChecks": 1,
@@ -404,7 +296,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/909"
         },
         {
-          "ageDays": 14,
+          "ageDays": 15,
           "author": "spareilleux",
           "createdAt": "2026-11-15T15:34:57Z",
           "failingChecks": 0,
@@ -416,7 +308,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/859"
         },
         {
-          "ageDays": 15,
+          "ageDays": 16,
           "author": "spareilleux",
           "createdAt": "2026-11-14T22:37:49Z",
           "failingChecks": 1,
@@ -452,7 +344,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/853"
         },
         {
-          "ageDays": 18,
+          "ageDays": 19,
           "author": "spareilleux",
           "createdAt": "2026-11-12T00:09:00Z",
           "failingChecks": 1,
@@ -464,7 +356,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/851"
         },
         {
-          "ageDays": 39,
+          "ageDays": 40,
           "author": "spareilleux",
           "createdAt": "2026-10-21T16:58:52Z",
           "failingChecks": 0,
@@ -500,7 +392,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/807"
         },
         {
-          "ageDays": 60,
+          "ageDays": 61,
           "author": "spareilleux",
           "createdAt": "2026-09-30T23:34:07Z",
           "failingChecks": 0,
@@ -512,7 +404,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/779"
         },
         {
-          "ageDays": 65,
+          "ageDays": 66,
           "author": "spareilleux",
           "createdAt": "2026-09-25T13:36:46Z",
           "failingChecks": 2,
@@ -546,79 +438,79 @@
           "failingChecks": 0,
           "headRef": "feat/ix-origami-cp-reader",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 567,
           "title": "feat(ix-origami): read the .cp crease-pattern format",
           "url": "https://github.com/GuitarAlchemist/ix/pull/567"
         },
         {
-          "ageDays": 12,
+          "ageDays": 13,
           "author": "spareilleux",
           "createdAt": "2026-11-17T13:48:41Z",
           "failingChecks": 0,
           "headRef": "feat/ixforge-ladybug",
           "isDraft": true,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 565,
           "title": "feat(ixforge): queries on the Desktop, automatic updates, LadybugDB graph (stacked on #544)",
           "url": "https://github.com/GuitarAlchemist/ix/pull/565"
         },
         {
-          "ageDays": 13,
+          "ageDays": 14,
           "author": "spareilleux",
           "createdAt": "2026-11-17T00:36:49Z",
           "failingChecks": 0,
           "headRef": "refactor/origami-verdict-check",
           "isDraft": true,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 563,
           "title": "refactor(ix-origami): assess() applies the verdict rules; Context private (5 slices)",
           "url": "https://github.com/GuitarAlchemist/ix/pull/563"
         },
         {
-          "ageDays": 14,
+          "ageDays": 15,
           "author": "spareilleux",
           "createdAt": "2026-11-15T15:29:51Z",
           "failingChecks": 3,
           "headRef": "feat/ixforge-mobile-catalog",
           "isDraft": true,
-          "mergeable": "UNKNOWN",
+          "mergeable": "CONFLICTING",
           "number": 546,
           "title": "feat(ixforge): mobile catalog, tool states, pinning, optional names and widget traits (stacked on #544)",
           "url": "https://github.com/GuitarAlchemist/ix/pull/546"
         },
         {
-          "ageDays": 15,
+          "ageDays": 16,
           "author": "app/openai-code-agent",
           "createdAt": "2026-11-15T00:44:38Z",
           "failingChecks": 0,
           "headRef": "codex/ixforge-counter-access-r1-create-shared-counter",
           "isDraft": true,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 543,
           "title": "Document authorized remote path for IX Forge shared counter creation (no code/data mutation)",
           "url": "https://github.com/GuitarAlchemist/ix/pull/543"
         },
         {
-          "ageDays": 15,
+          "ageDays": 16,
           "author": "app/anthropic-code-agent",
           "createdAt": "2026-11-15T00:44:33Z",
           "failingChecks": 0,
           "headRef": "claude/ixforge-counter-access-r1-create-shared-counter",
           "isDraft": true,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 542,
           "title": "IXFORGE-COUNTER-ACCESS-R1: investigation \u2014 no authorized non-Desktop path to create the shared \u00ab Lectures \u00bb counter",
           "url": "https://github.com/GuitarAlchemist/ix/pull/542"
         },
         {
-          "ageDays": 15,
+          "ageDays": 16,
           "author": "spareilleux",
           "createdAt": "2026-11-14T23:55:54Z",
           "failingChecks": 0,
           "headRef": "docs/learnings-wasi-validator",
           "isDraft": true,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 538,
           "title": "docs(solutions): two learnings from the IXQL WASI validator prototype",
           "url": "https://github.com/GuitarAlchemist/ix/pull/538"
@@ -652,7 +544,7 @@
           "url": "https://github.com/GuitarAlchemist/tars/pull/392"
         },
         {
-          "ageDays": 56,
+          "ageDays": 57,
           "author": "spareilleux",
           "createdAt": "2026-10-04T07:19:24Z",
           "failingChecks": 0,
@@ -688,7 +580,7 @@
           "url": "https://github.com/GuitarAlchemist/tars/pull/337"
         },
         {
-          "ageDays": 65,
+          "ageDays": 66,
           "author": "spareilleux",
           "createdAt": "2026-09-25T13:36:49Z",
           "failingChecks": 0,
@@ -718,13 +610,13 @@
       "prCount": 6,
       "prs": [
         {
-          "ageDays": 65,
+          "ageDays": 66,
           "author": "spareilleux",
           "createdAt": "2026-09-25T12:30:30Z",
           "failingChecks": 1,
           "headRef": "ci/merge-queue",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 1126,
           "title": "ci: run under the merge queue",
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/1126"
@@ -736,55 +628,55 @@
           "failingChecks": 1,
           "headRef": "codex/gaia76-continuity-consumer-r0",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 1114,
           "title": "feat(contracts): validate Gaia continuity receipts",
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/1114"
         },
         {
-          "ageDays": 76,
+          "ageDays": 77,
           "author": "spareilleux",
           "createdAt": "2026-09-14T21:16:08Z",
           "failingChecks": 1,
           "headRef": "feat/596-pr-lifecycle-markov",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 1088,
           "title": "feat(seldon): first PR-lifecycle Markov transitions artifact + schema binding (#596)",
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/1088"
         },
         {
-          "ageDays": 76,
+          "ageDays": 77,
           "author": "spareilleux",
           "createdAt": "2026-09-14T13:05:50Z",
           "failingChecks": 1,
           "headRef": "ci/registry-check-gate",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 1084,
           "title": "ci(registry-check): gate capability-registry breaking changes with ix-registry-check",
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/1084"
         },
         {
-          "ageDays": 107,
+          "ageDays": 108,
           "author": "spareilleux",
           "createdAt": "2026-08-14T18:13:24Z",
           "failingChecks": 1,
           "headRef": "codex/epistemic-research-governance",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 994,
           "title": "feat: govern Gaia epistemic research proposals",
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/994"
         },
         {
-          "ageDays": 134,
+          "ageDays": 135,
           "author": "spareilleux",
           "createdAt": "2026-07-18T22:08:16Z",
           "failingChecks": 3,
           "headRef": "feat/comfyui-slice0-asset-pipeline",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 734,
           "title": "feat(assets): ComfyUI Slice 0 \u2014 governed generative-asset pipeline (scaffolding)",
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/734"
