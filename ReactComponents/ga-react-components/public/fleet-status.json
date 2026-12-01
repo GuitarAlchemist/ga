@@ -76,10 +76,10 @@
     }
   ],
   "meta": {
-    "commitSha": "bf78db7e0455b09c67db8297d984b6c6b0b906a5",
-    "generatedAt": "2026-12-01T05:42:24.309682+00:00",
+    "commitSha": "ec9fe737848f1060a49a3d38fe6db252b8b2d459",
+    "generatedAt": "2026-12-01T13:44:44.546451+00:00",
     "repoCount": 5,
-    "totalPRs": 37
+    "totalPRs": 36
   },
   "repos": [
     {
@@ -113,20 +113,8 @@
         "verdict": "warn"
       },
       "name": "ga",
-      "prCount": 19,
+      "prCount": 18,
       "prs": [
-        {
-          "ageDays": 0,
-          "author": "spareilleux",
-          "createdAt": "2026-12-01T05:34:28Z",
-          "failingChecks": 0,
-          "headRef": "fix/minor-blues",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 972,
-          "title": "fix(chat): answer the minor 12-bar blues deterministically",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/972"
-        },
         {
           "ageDays": 0,
           "author": "spareilleux",
@@ -332,7 +320,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/779"
         },
         {
-          "ageDays": 66,
+          "ageDays": 67,
           "author": "spareilleux",
           "createdAt": "2026-09-25T13:36:46Z",
           "failingChecks": 2,
@@ -472,7 +460,7 @@
           "url": "https://github.com/GuitarAlchemist/tars/pull/392"
         },
         {
-          "ageDays": 57,
+          "ageDays": 58,
           "author": "spareilleux",
           "createdAt": "2026-10-04T07:19:24Z",
           "failingChecks": 0,
@@ -508,7 +496,7 @@
           "url": "https://github.com/GuitarAlchemist/tars/pull/337"
         },
         {
-          "ageDays": 66,
+          "ageDays": 67,
           "author": "spareilleux",
           "createdAt": "2026-09-25T13:36:49Z",
           "failingChecks": 0,
@@ -538,7 +526,7 @@
       "prCount": 6,
       "prs": [
         {
-          "ageDays": 66,
+          "ageDays": 67,
           "author": "spareilleux",
           "createdAt": "2026-09-25T12:30:30Z",
           "failingChecks": 1,
@@ -574,7 +562,7 @@
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/1088"
         },
         {
-          "ageDays": 77,
+          "ageDays": 78,
           "author": "spareilleux",
           "createdAt": "2026-09-14T13:05:50Z",
           "failingChecks": 1,
