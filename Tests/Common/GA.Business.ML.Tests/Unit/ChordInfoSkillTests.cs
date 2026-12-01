@@ -52,6 +52,34 @@ public class ChordInfoSkillTests
         });
     }
 
+    // A question that says a named chord holds a note gets that claim checked first: "Why does a C
+    // major chord contain an F sharp?" got only "C major chord contains C, E, and G." (chatbot eval
+    // t2-wrong-premise, judge helpfulness 1 on 4 of 4 runs).
+    [TestCase("Why does a C major chord contain an F sharp?",
+        "It doesn't: a C major chord has no F#. C major chord contains C, E, and G.")]
+    [TestCase("Does Cmaj7 have a B?",
+        "Yes: B is the major seventh of a C major 7 chord. C major 7 chord contains C, E, G, and B.")]
+    [TestCase("Why does a C minor chord have a D#?",
+        "Not as spelled: a C minor chord has Eb, the same pitch as D#, as its minor third. C minor chord contains C, Eb, and G.")]
+    [TestCase("Does an A minor chord include B flat?",
+        "It doesn't: an A minor chord has no Bb. A minor chord contains A, C, and E.")]
+    public async Task NamedChordWithAClaimedNote_ChecksTheClaimFirst(string prompt, string expected)
+    {
+        var response = await Skill.ExecuteAsync(prompt);
+
+        Assert.That(response.Result, Is.EqualTo(expected));
+    }
+
+    // The diminished seventh of Cdim7 is spelled Bbb, which the root table does not read, so A
+    // used to come back as absent (Codex on #950).
+    [Test]
+    public async Task ClaimedNote_MatchesADoubleFlatSpelling()
+    {
+        var response = await Skill.ExecuteAsync("Does Cdim7 have an A?");
+
+        Assert.That(response.Result, Does.StartWith("Not as spelled: a C diminished 7 chord has Bbb, the same pitch as A, as its diminished seventh."));
+    }
+
     [TestCase("What chord contains C E G?", "C major chord contains C, E, and G.")]
     [TestCase("What chord is F A C E", "F major 7 chord contains F, A, C, and E.")]
     public async Task FullNoteSet_StillNamesOneChord(string prompt, string expected)

@@ -112,6 +112,9 @@ public sealed partial class ChordInfoSkill(ILogger<ChordInfoSkill> logger) : IOr
     public Task<AgentResponse> ExecuteAsync(string message, CancellationToken cancellationToken = default)
     {
         var parsed = TryParse(message);
+        // Only a question about a named chord can claim it holds a note; in "what chord contains
+        // C E G?" the notes are the question.
+        var claimedNote = parsed is null ? null : ReadClaimedNote(message);
         if (parsed is null && ReadQuestionNotes(message) is { } question)
         {
             // A singular question with a full note set names one chord ("what chord is C E G?").
@@ -147,10 +150,13 @@ public sealed partial class ChordInfoSkill(ILogger<ChordInfoSkill> logger) : IOr
             displayName,
             string.Join(", ", noteNames));
 
+        var spelling = $"{root} {displayName} contains {JoinNotes(noteNames)}.";
         return Task.FromResult(new AgentResponse
         {
             AgentId = AgentIds.Theory,
-            Result = $"{root} {displayName} contains {JoinNotes(noteNames)}.",
+            Result = claimedNote is null
+                ? spelling
+                : $"{CheckClaimedNote(claimedNote, root, displayName, noteNames, [.. formula.Intervals.Select(i => (rootPc + i) % 12)], formula.IntervalNames)} {spelling}",
             Confidence = 1.0f,
             Evidence =
             [
@@ -181,6 +187,68 @@ public sealed partial class ChordInfoSkill(ILogger<ChordInfoSkill> logger) : IOr
 
         return null;
     }
+
+    /// <summary>
+    /// The note a question says the named chord holds ("Why does a C major chord contain an F
+    /// sharp?" → F#), spelled like a chord root, or null.
+    /// </summary>
+    private static string? ReadClaimedNote(string message)
+    {
+        var match = ClaimedNoteRegex().Match(message);
+        if (!match.Success)
+        {
+            return null;
+        }
+
+        var accidental = match.Groups["sign"].Value switch
+        {
+            "#" or "♯" => "#",
+            "b" or "♭" => "b",
+            _ => match.Groups["word"].Value.ToLowerInvariant() switch
+            {
+                "sharp" => "#",
+                "flat" => "b",
+                _ => string.Empty,
+            },
+        };
+        return match.Groups["letter"].Value + accidental;
+    }
+
+    /// <summary>
+    /// Confirms or corrects a claimed note against the chord's spelled notes: present, present
+    /// under another spelling (D# for the Eb of C minor), or absent. The pitch is compared with
+    /// the formula's pitch classes, not read back from the spelled names: a spelling such as the
+    /// Bbb of Cdim7 has no entry in the root table, and A would then read as absent.
+    /// </summary>
+    private static string CheckClaimedNote(
+        string claimed,
+        string root,
+        string displayName,
+        IReadOnlyList<string> noteNames,
+        IReadOnlyList<int> pitchClasses,
+        IReadOnlyList<string> intervalNames)
+    {
+        var chord = $"{Article(root)} {root} {displayName}";
+        var index = noteNames.ToList().FindIndex(note => string.Equals(note, claimed, StringComparison.Ordinal));
+        if (index >= 0)
+        {
+            return $"Yes: {claimed} is the {intervalNames[index]} of {chord}.";
+        }
+
+        if (ChordVocabulary.TryGetPitchClass(claimed, out var claimedPc))
+        {
+            index = pitchClasses.ToList().IndexOf(claimedPc);
+            if (index >= 0)
+            {
+                return $"Not as spelled: {chord} has {noteNames[index]}, the same pitch as {claimed}, as its {intervalNames[index]}.";
+            }
+        }
+
+        return $"It doesn't: {chord} has no {claimed}.";
+    }
+
+    // "an A", "an E", "an F": the letter names that start with a vowel sound.
+    private static string Article(string root) => root[0] is 'A' or 'E' or 'F' ? "an" : "a";
 
     // A lowercase "a" followed by a space is the indefinite article; a chord root written in
     // lowercase sits against its quality ("a7", "am") or is capitalized ("A sus4").
@@ -438,4 +506,9 @@ public sealed partial class ChordInfoSkill(ILogger<ChordInfoSkill> logger) : IOr
 
     [GeneratedRegex(@"(?<![A-Za-z])(?<note>[A-Ga-g][#b]?)(?![A-Za-z])", RegexOptions.CultureInvariant)]
     private static partial Regex NoteTokenRegex();
+
+    // "contain an F sharp", "have a D#", "include B flat": the verb, an optional article, then
+    // one capitalised note letter (so the article "a" is never read as the note A).
+    [GeneratedRegex(@"\b(?:contains?|containing|has|have|includes?|including)\s+(?:(?:an?|the)\s+(?:note\s+)?)?(?<letter>[A-G])(?:(?<sign>[#b♯♭])|[\s-](?<word>(?i:sharp|flat)))?(?![A-Za-z#♯♭])", RegexOptions.CultureInvariant)]
+    private static partial Regex ClaimedNoteRegex();
 }
