@@ -109,7 +109,9 @@ public class ChordInfoSkillTests
     {
         var response = await Skill.ExecuteAsync(prompt);
 
-        Assert.That(response.Result, Is.EqualTo(expected));
+        // A question that claims a note gets that claim checked first (#950): "Yes: C is the root
+        // of a C major chord." The spelling still ends the answer.
+        Assert.That(response.Result, Does.EndWith(expected));
     }
 
     // A plural question asks for every chord holding the notes, even when they also spell one chord.
