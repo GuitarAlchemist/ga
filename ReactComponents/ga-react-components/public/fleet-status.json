@@ -76,10 +76,10 @@
     }
   ],
   "meta": {
-    "commitSha": "2ce80ffd6595e2eac276294756cc8caaa645759e",
-    "generatedAt": "2026-12-01T01:36:18.894216+00:00",
+    "commitSha": "d26138eecb537d9d31a2357e90dae03e890f2417",
+    "generatedAt": "2026-12-01T01:37:37.760497+00:00",
     "repoCount": 5,
-    "totalPRs": 48
+    "totalPRs": 45
   },
   "repos": [
     {
@@ -113,7 +113,7 @@
         "verdict": "warn"
       },
       "name": "ga",
-      "prCount": 30,
+      "prCount": 27,
       "prs": [
         {
           "ageDays": 0,
@@ -270,42 +270,6 @@
           "number": 931,
           "title": "feat(deploy): run production GaApi on Claude and in-process ONNX embedders",
           "url": "https://github.com/GuitarAlchemist/ga/pull/931"
-        },
-        {
-          "ageDays": 3,
-          "author": "spareilleux",
-          "createdAt": "2026-11-27T05:36:40Z",
-          "failingChecks": 0,
-          "headRef": "refactor/chat-decorator-chain",
-          "isDraft": false,
-          "mergeable": "MERGEABLE",
-          "number": 930,
-          "title": "refactor(chat): collapse the pass-through layer of the chat decorator chain",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/930"
-        },
-        {
-          "ageDays": 11,
-          "author": "spareilleux",
-          "createdAt": "2026-11-20T00:24:16Z",
-          "failingChecks": 0,
-          "headRef": "docs/followup-rewrite-refuted",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 925,
-          "title": "docs(solutions): record the refuted follow-up rewrite experiment",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/925"
-        },
-        {
-          "ageDays": 11,
-          "author": "spareilleux",
-          "createdAt": "2026-11-19T04:14:09Z",
-          "failingChecks": 0,
-          "headRef": "fix/815-theory-comparison-phrasings",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 922,
-          "title": "fix(chat): TheoryComparisonSkill reads the phrasings of \"major vs minor\" it refused",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/922"
         },
         {
           "ageDays": 11,
@@ -598,7 +562,7 @@
           "failingChecks": 0,
           "headRef": "feat/evolve-constraint-check",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 392,
           "title": "feat: check the constraints that name code against the code",
           "url": "https://github.com/GuitarAlchemist/tars/pull/392"
@@ -610,7 +574,7 @@
           "failingChecks": 0,
           "headRef": "feat/evolve-api-teacher",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 381,
           "title": "feat: let evolve's teacher run on a paid API with openai:, gemini: or anthropic:",
           "url": "https://github.com/GuitarAlchemist/tars/pull/381"
@@ -622,7 +586,7 @@
           "failingChecks": 0,
           "headRef": "docs/fsproj-not-a-one-way-door",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 346,
           "title": "docs: stop calling a project file a one-way door",
           "url": "https://github.com/GuitarAlchemist/tars/pull/346"
@@ -634,7 +598,7 @@
           "failingChecks": 0,
           "headRef": "fix/required-check-runs-on-stacked-prs",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 337,
           "title": "fix: let the required check run on a pull request that is not based on main",
           "url": "https://github.com/GuitarAlchemist/tars/pull/337"
@@ -646,7 +610,7 @@
           "failingChecks": 0,
           "headRef": "ci/merge-queue-deploy-key",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 319,
           "title": "ci: push to main over the deploy key, and run CI under the merge queue",
           "url": "https://github.com/GuitarAlchemist/tars/pull/319"
