@@ -102,6 +102,36 @@ public sealed class ModesSkillTests
         Assert.That(response.Result, Does.Contain($"(formula {formula})"));
     }
 
+    // A follow-up that names no mode and does not ask about modes ("Which chord does it fit
+    // best?" after "What is the Mixolydian mode?") is not a modes request: the skill declines so
+    // an agent with the conversation answers, instead of listing the major-scale modes.
+    [TestCase("Which chord does it fit best?")]
+    [TestCase("How many flats does it have?")]
+    public async Task MessageNamingNoModeAndNotAboutModes_Declines(string question)
+    {
+        var response = await MakeSkill().ExecuteAsync(question);
+
+        Assert.That(response.Declined, Is.True, response.Result);
+    }
+
+    [TestCase("What are the modes of the major scale")]
+    [TestCase("List the diatonic modes")]
+    public async Task ModesQuestionWithoutAModeName_StillListsTheMajorScaleModes(string question)
+    {
+        var response = await MakeSkill().ExecuteAsync(question);
+
+        Assert.That(response.Declined, Is.False);
+        Assert.That(response.Result, Does.Contain("Mixolydian"));
+    }
+
+    [Test]
+    public async Task EveryExamplePrompt_IsAnswered()
+    {
+        var skill = MakeSkill();
+        foreach (var prompt in skill.ExamplePrompts)
+            Assert.That((await skill.ExecuteAsync(prompt)).Declined, Is.False, prompt);
+    }
+
     // A 2026-11-28 judged run: Mixolydian was given "Characteristic interval(s): b7, 2, 3, 6",
     // but 2, 3 and 6 are shared with major. Only the degrees that differ from the reference
     // mode (Ionian for a major third, Aeolian for a minor third, as ScaleMode.RefMode does)
