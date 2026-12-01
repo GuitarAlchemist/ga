@@ -46,6 +46,81 @@ public class CapoSkillTests
         Assert.That(response.Result, Does.Contain("play a **G shape**"));
     }
 
+    // Long session (2026-11-29): after "I'm working on a song that uses G D Em C.", both
+    // follow-ups declined here and the LLM answered "A, B, F#m and D" (D + 2 is E, not B).
+    [TestCase("If I put a capo on the 2nd fret and keep the same shapes, what key does it sound in?")]
+    [TestCase("What chord names would I play without a capo to sound the same?")]
+    public async Task FollowUp_TransposesTheEarlierProgression(string question)
+    {
+        ChatHistoryTurn[] history =
+        [
+            new("user", "I'm working on a song that uses G D Em C."),
+            new("assistant", "That's I–V–vi–IV in G major."),
+            new("user", "If I put a capo on the 2nd fret and keep the same shapes, what key does it sound in?"),
+            new("assistant", "It sounds in A major."),
+        ];
+        IOrchestratorSkill skill = Capo;
+
+        var response = await skill.ExecuteAsync(question, history.Take(question.StartsWith("If") ? 2 : 4).ToList());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.Declined, Is.False, response.Result);
+            Assert.That(response.Result, Does.Contain("**G – D – Em – C** sound as **A – E – F#m – D**"));
+            Assert.That(response.Result, Does.Contain("**A major**"));
+        });
+    }
+
+    // Codex on #955: chords in the question win over the earlier ones, and a question that asks
+    // for the shapes keeping the earlier (sounding) key is transposed down, not up.
+    [Test]
+    public async Task FollowUp_ProgressionInTheQuestion_WinsOverTheEarlierOne()
+    {
+        ChatHistoryTurn[] history = [new("user", "The song uses G D Em C."), new("assistant", "G major.")];
+        IOrchestratorSkill skill = Capo;
+
+        var response = await skill.ExecuteAsync("Now I'm playing C F G; what do these sound like with capo 2?", history);
+
+        Assert.That(response.Result, Does.Contain("**C – F – G** sound as **D – G – A**"));
+    }
+
+    [Test]
+    public async Task FollowUp_KeepingTheSameKey_GivesTheShapesBelow()
+    {
+        ChatHistoryTurn[] history = [new("user", "The song uses G D Em C."), new("assistant", "G major.")];
+        IOrchestratorSkill skill = Capo;
+
+        var response = await skill.ExecuteAsync("What shapes should I play with capo 2 to keep it in the same key?", history);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.Declined, Is.False, response.Result);
+            Assert.That(response.Result, Does.Contain("play the shapes **F – C – Dm – Bb**"));
+        });
+    }
+
+    [Test]
+    public async Task FollowUp_WithNoDirection_Declines()
+    {
+        ChatHistoryTurn[] history = [new("user", "The song uses G D Em C."), new("assistant", "G major.")];
+        IOrchestratorSkill skill = Capo;
+
+        var response = await skill.ExecuteAsync("And with capo 2?", history);
+
+        Assert.That(response.Declined, Is.True, response.Result);
+    }
+
+    [Test]
+    public async Task FollowUp_WithoutAnEarlierProgression_Declines()
+    {
+        ChatHistoryTurn[] history = [new("user", "I just bought a capo."), new("assistant", "Nice!")];
+        IOrchestratorSkill skill = Capo;
+
+        var response = await skill.ExecuteAsync("If I put it on the 2nd fret, what changes?", history);
+
+        Assert.That(response.Declined, Is.True, response.Result);
+    }
+
     private static readonly IReadOnlyList<ChatHistoryTurn> CapoTwoGShape =
     [
         new("user", "With a capo on fret 2, what key does a G shape sound in?"),
