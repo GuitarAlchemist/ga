@@ -76,10 +76,10 @@
     }
   ],
   "meta": {
-    "commitSha": "d26138eecb537d9d31a2357e90dae03e890f2417",
-    "generatedAt": "2026-12-01T01:37:37.760497+00:00",
+    "commitSha": "333e58a9828c303ed340732eb45da9668bf7378a",
+    "generatedAt": "2026-12-01T01:39:17.856131+00:00",
     "repoCount": 5,
-    "totalPRs": 45
+    "totalPRs": 44
   },
   "repos": [
     {
@@ -113,7 +113,7 @@
         "verdict": "warn"
       },
       "name": "ga",
-      "prCount": 27,
+      "prCount": 26,
       "prs": [
         {
           "ageDays": 0,
@@ -210,18 +210,6 @@
           "number": 954,
           "title": "fix(chat): decline an improvisation question that names no chord",
           "url": "https://github.com/GuitarAlchemist/ga/pull/954"
-        },
-        {
-          "ageDays": 1,
-          "author": "spareilleux",
-          "createdAt": "2026-11-29T06:25:11Z",
-          "failingChecks": 0,
-          "headRef": "fix/practice-routine-default-plan",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 953,
-          "title": "fix(chat): give a default practice plan when no goal is stated",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/953"
         },
         {
           "ageDays": 1,
