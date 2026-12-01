@@ -21,6 +21,10 @@ public sealed class ChatTranslationTests
     [TestCase("Who was Django Reinhardt and what is his guitar style known for?")]
     [TestCase("- **Dm7b5** — harmonic cost 0.60 (Δ L1=1)")]
     [TestCase("Play CΔ7 then Bø7")]
+    // A lone letter of another script is a symbol, not a language (Codex on #960): the
+    // Grothendieck skill glosses natural transformations as η and the classifier as Ω.
+    [TestCase("A natural transformation η maps the functor F to G.")]
+    [TestCase("Ω is the subobject classifier of the topos.")]
     public void LooksEnglish_English(string message) =>
         Assert.That(QueryLanguage.LooksEnglish(message), Is.True);
 
@@ -73,6 +77,22 @@ public sealed class ChatTranslationTests
             Assert.That(toEnglish, Is.Null);
             Assert.That(fromEnglish, Is.EqualTo("The key is C major."));
         });
+    }
+
+    // A translation cut off at the output limit would replace the whole answer with part of it
+    // (Codex on #960); the answer stays in English instead.
+    [Test]
+    public async Task FromEnglish_TruncatedTranslation_KeepsTheAnswer()
+    {
+        var chat = new Mock<IChatClient>();
+        chat.Setup(c => c.GetResponseAsync(It.IsAny<IEnumerable<ChatMessage>>(), It.IsAny<ChatOptions?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, "La tonalité est"))
+            {
+                FinishReason = ChatFinishReason.Length,
+            });
+        var translator = new LlmChatTranslator(chat.Object, NullLogger<LlmChatTranslator>.Instance);
+
+        Assert.That(await translator.FromEnglishAsync("The key is C major.", "French"), Is.EqualTo("The key is C major."));
     }
 
     [Test]

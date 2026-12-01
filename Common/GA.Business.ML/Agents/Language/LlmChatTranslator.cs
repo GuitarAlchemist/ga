@@ -54,6 +54,13 @@ public sealed class LlmChatTranslator(IChatClient chatClient, ILogger<LlmChatTra
                 [new ChatMessage(ChatRole.System, FromEnglishInstructions(language)), new ChatMessage(ChatRole.User, answer)],
                 new ChatOptions { MaxOutputTokens = 2000 },
                 cancellationToken).ConfigureAwait(false);
+            // A translation cut off at the output limit would replace the whole answer with part of it.
+            if (response.FinishReason == ChatFinishReason.Length)
+            {
+                logger.LogWarning("Translation of the answer into {Language} was cut off; it stays in English", language);
+                return answer;
+            }
+
             return string.IsNullOrWhiteSpace(response.Text) ? answer : response.Text.Trim();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

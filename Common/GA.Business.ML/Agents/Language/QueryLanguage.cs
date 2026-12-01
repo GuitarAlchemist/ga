@@ -34,11 +34,16 @@ public static class QueryLanguage
         if (string.IsNullOrWhiteSpace(text)) return true;
 
         var accented = false;
+        var previousNonLatin = false;
         foreach (var rune in text.EnumerateRunes())
         {
-            if (!Rune.IsLetter(rune) || ChordSymbolLetters.Contains(rune.Value)) continue;
-            if (rune.Value > 0x024F) return false; // beyond Latin Extended-B: Han, Arabic, Cyrillic, Greek...
-            if (rune.Value > 0x007F) accented = true;
+            var letter = Rune.IsLetter(rune) && !ChordSymbolLetters.Contains(rune.Value);
+            var nonLatin = letter && rune.Value > 0x024F;
+            // Beyond Latin Extended-B (Han, Arabic, Cyrillic, Greek...), two letters in a row are a
+            // word of another script. A lone one is a symbol, such as the η and Ω of an English answer.
+            if (nonLatin && previousNonLatin) return false;
+            previousNonLatin = nonLatin;
+            if (letter && rune.Value is > 0x007F and <= 0x024F) accented = true;
         }
 
         int english = 0, other = 0;
