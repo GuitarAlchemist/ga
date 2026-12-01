@@ -45,6 +45,7 @@ public sealed class GenreEssentialsSkill(ILogger<GenreEssentialsSkill> logger) :
     /// <summary>
     /// "I want to jam over a 12-bar blues in A. What are the chords?" gets the chords of that blues,
     /// not the genre page, which only gives the form in Roman numerals (session eval 2026-12-01).
+    /// A minor blues ("in A minor") gets i m7 – iv m7 – V7 (Am7 – Dm7 – E7), not dominant sevenths.
     /// </summary>
     protected override AgentResponse? TryAnswerDirectly(string message)
     {
@@ -52,24 +53,32 @@ public sealed class GenreEssentialsSkill(ILogger<GenreEssentialsSkill> logger) :
 
         var bars = BluesForm.Bars(blues);
         var sb = new StringBuilder();
-        sb.AppendLine(
-            $"A 12-bar blues in **{blues.Key}** uses three dominant-seventh chords: **{blues.I}** (I7), " +
-            $"**{blues.IV}** (IV7) and **{blues.V}** (V7).");
+        sb.AppendLine(blues.Minor
+            ? $"A 12-bar minor blues in **{blues.Name}** uses **{blues.I}** (i m7), **{blues.IV}** (iv m7) " +
+              $"and **{blues.V}** (V7)."
+            : $"A 12-bar blues in **{blues.Key}** uses three dominant-seventh chords: **{blues.I}** (I7), " +
+              $"**{blues.IV}** (IV7) and **{blues.V}** (V7).");
         sb.AppendLine();
         sb.AppendLine($"- Bars 1–4: {string.Join(" | ", bars.Take(4))}");
         sb.AppendLine($"- Bars 5–8: {string.Join(" | ", bars.Skip(4).Take(4))}");
         sb.AppendLine($"- Bars 9–12: {string.Join(" | ", bars.Skip(8))}");
         sb.AppendLine();
-        sb.AppendLine(
-            $"A common variant, the quick change, plays {blues.IV} in bar 2. The {blues.V} in bar 12 is the " +
-            $"turnaround that leads back to bar 1.");
+        sb.AppendLine(blues.Minor
+            ? $"{blues.V} comes from {blues.Key} harmonic minor: its third, {blues.LeadingTone}, is the leading tone " +
+              $"that pulls back to {blues.Key}, which makes it the common choice (as in \"The Thrill Is Gone\"). " +
+              $"**{blues.V[..^1]}m7**, the v of {blues.Key} natural minor, is a softer variant. The {blues.V} in " +
+              $"bar 12 is the turnaround that leads back to bar 1."
+            : $"A common variant, the quick change, plays {blues.IV} in bar 2. The {blues.V} in bar 12 is the " +
+              $"turnaround that leads back to bar 1.");
 
         return new AgentResponse
         {
             AgentId    = AgentIds.Theory,
             Result     = sb.ToString().TrimEnd(),
             Confidence = 1.0f,
-            Evidence   = [$"12-bar blues in {blues.Key}: I7 {blues.I}, IV7 {blues.IV}, V7 {blues.V}"],
+            Evidence   = [blues.Minor
+                ? $"12-bar minor blues in {blues.Name}: i m7 {blues.I}, iv m7 {blues.IV}, V7 {blues.V}"
+                : $"12-bar blues in {blues.Key}: I7 {blues.I}, IV7 {blues.IV}, V7 {blues.V}"],
         };
     }
 }

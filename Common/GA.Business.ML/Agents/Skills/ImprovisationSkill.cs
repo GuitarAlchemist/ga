@@ -270,8 +270,9 @@ public sealed partial class ImprovisationSkill(
         {
             return Task.FromResult(BuildChordInKeyResponse(run[0], context.Chords, context.Key));
         }
-        if (!NamesValidChord(message) && InvalidChordNames.Find(message).Count == 0
-            && (BluesForm.NamesKey(message) ? BluesForm.Find(message) : EarlierBlues(history)) is { } blues)
+        // The blues key the message names ("in C minor") is not a chord to solo over.
+        if (!NamesValidChord(BluesForm.WithoutKey(message)) && InvalidChordNames.Find(message).Count == 0
+            && (BluesForm.Find(message) ?? EarlierBlues(history)) is { } blues)
         {
             return Task.FromResult(BuildBluesResponse(blues));
         }
@@ -285,8 +286,8 @@ public sealed partial class ImprovisationSkill(
         for (var i = history.Count - 1; i >= 0; i--)
         {
             if (history[i].Role.Equals("user", StringComparison.OrdinalIgnoreCase)
-                && BluesForm.NamesKey(history[i].Content))
-                return BluesForm.Find(history[i].Content);
+                && BluesForm.Find(history[i].Content) is { } blues)
+                return blues;
         }
         return null;
     }
@@ -295,6 +296,8 @@ public sealed partial class ImprovisationSkill(
     private static readonly (int Semitones, int Letters)[] MinorPentatonic = [(0, 0), (3, 2), (5, 3), (7, 4), (10, 6)];
     private static readonly (int Semitones, int Letters)[] BluesScale = [(0, 0), (3, 2), (5, 3), (6, 4), (7, 4), (10, 6)];
     private static readonly (int Semitones, int Letters)[] MajorPentatonic = [(0, 0), (2, 1), (4, 2), (7, 4), (9, 5)];
+    private static readonly (int Semitones, int Letters)[] Dorian = [(0, 0), (2, 1), (3, 2), (5, 3), (7, 4), (9, 5), (10, 6)];
+    private static readonly (int Semitones, int Letters)[] HarmonicMinor = [(0, 0), (2, 1), (3, 2), (5, 3), (7, 4), (8, 5), (11, 6)];
 
     private static string Notes(string key, (int Semitones, int Letters)[] degrees)
     {
@@ -305,27 +308,40 @@ public sealed partial class ImprovisationSkill(
     private AgentResponse BuildBluesResponse(BluesForm.Chords blues)
     {
         var key = blues.Key;
-        var rootOf = (string chord) => chord[..^1];
+        var rootOf = (string chord) => chord.TrimEnd('7').TrimEnd('m');
         var sb = new StringBuilder();
-        sb.AppendLine($"Over a 12-bar blues in **{key}** ({blues.I} – {blues.IV} – {blues.V}):");
+        sb.AppendLine($"Over a 12-bar {(blues.Minor ? "minor " : "")}blues in **{blues.Name}** ({blues.I} – {blues.IV} – {blues.V}):");
         sb.AppendLine();
         sb.AppendLine($"- **{key} minor pentatonic** ({Notes(key, MinorPentatonic)}): the classic blues sound, and it works over all twelve bars.");
         sb.AppendLine($"- **{key} blues scale** ({Notes(key, BluesScale)}): the minor pentatonic plus the b5, a passing note for bends and slides.");
-        sb.AppendLine($"- **{key} major pentatonic** ({Notes(key, MajorPentatonic)}): a sweeter, country-blues colour; mix it with the minor pentatonic.");
-        sb.AppendLine(
-            $"- Chord by chord: **{rootOf(blues.I)} Mixolydian** over {blues.I}, **{rootOf(blues.IV)} Mixolydian** over {blues.IV}, " +
-            $"**{rootOf(blues.V)} Mixolydian** over {blues.V}, to target each chord's 3rd and b7.");
+        if (blues.Minor)
+        {
+            var iv = rootOf(blues.IV);
+            sb.AppendLine(
+                $"- Chord by chord: **{key} Dorian** ({Notes(key, Dorian)}) over {blues.I} and **{iv} Dorian** " +
+                $"({Notes(iv, Dorian)}) over {blues.IV}; their natural 6th brightens the minor sound.");
+            sb.AppendLine(
+                $"- Over the V7: **{key} harmonic minor** ({Notes(key, HarmonicMinor)}) over {blues.V}, whose " +
+                $"{blues.LeadingTone} leads back to {key}, or simply stay on the {key} minor pentatonic.");
+        }
+        else
+        {
+            sb.AppendLine($"- **{key} major pentatonic** ({Notes(key, MajorPentatonic)}): a sweeter, country-blues colour; mix it with the minor pentatonic.");
+            sb.AppendLine(
+                $"- Chord by chord: **{rootOf(blues.I)} Mixolydian** over {blues.I}, **{rootOf(blues.IV)} Mixolydian** over {blues.IV}, " +
+                $"**{rootOf(blues.V)} Mixolydian** over {blues.V}, to target each chord's 3rd and b7.");
+        }
 
-        logger.LogDebug("ImprovisationSkill: scales for the blues in {Key} from an earlier turn", key);
+        logger.LogDebug("ImprovisationSkill: scales for the blues in {Key}", blues.Name);
 
         return new AgentResponse
         {
             AgentId = $"skill.{Name.ToLowerInvariant()}",
             Result = sb.ToString().TrimEnd(),
             Confidence = 0.85f,
-            Evidence = [$"12-bar blues in {key}: {blues.I}, {blues.IV}, {blues.V}"],
-            Assumptions = [$"Key taken from the earlier blues in {key}."],
-            Data = new { key, chords = new[] { blues.I, blues.IV, blues.V } },
+            Evidence = [$"12-bar {(blues.Minor ? "minor " : "")}blues in {blues.Name}: {blues.I}, {blues.IV}, {blues.V}"],
+            Assumptions = [$"Key taken from the blues in {blues.Name}."],
+            Data = new { key, minor = blues.Minor, chords = new[] { blues.I, blues.IV, blues.V } },
         };
     }
 

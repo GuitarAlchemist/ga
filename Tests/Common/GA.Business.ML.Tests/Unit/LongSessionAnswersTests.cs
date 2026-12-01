@@ -39,13 +39,61 @@ public class LongSessionAnswersTests
     public void BluesForm_ArticleBeforeTwelveBar_IsNotAKey() =>
         Assert.That(BluesForm.Find("I want to jam over a 12-bar blues"), Is.Null);
 
-    // A minor blues uses minor chords (Am7 Dm7 Em7), not the dominant sevenths of BluesForm.
-    [TestCase("What are the chords for a 12-bar blues in A minor?")]
-    [TestCase("Chords for a blues in Am")]
-    [TestCase("What are the chords of an A minor blues?")]
-    [TestCase("Chords of a minor blues in C")]
-    public void BluesForm_MinorBlues_IsNotTheDominantForm(string message) =>
-        Assert.That(BluesForm.Find(message), Is.Null);
+    // A minor blues is i m7 – iv m7 – V7 (Am7 Dm7 E7), not the three dominant sevenths of the major form.
+    [TestCase("What are the chords for a 12-bar blues in A minor?", "Am7", "Dm7", "E7")]
+    [TestCase("Chords for a blues in Am", "Am7", "Dm7", "E7")]
+    [TestCase("What are the chords of an A minor blues?", "Am7", "Dm7", "E7")]
+    [TestCase("Chords of a minor blues in C", "Cm7", "Fm7", "G7")]
+    public void BluesForm_MinorBlues_IsTheMinorForm(string message, string i, string iv, string v)
+    {
+        var blues = BluesForm.Find(message);
+
+        Assert.That(blues, Is.Not.Null);
+        Assert.That(blues!.Value.Minor, Is.True);
+        Assert.That((blues.Value.I, blues.Value.IV, blues.Value.V), Is.EqualTo((i, iv, v)));
+    }
+
+    [TestCase("What are the chords for a 12-bar blues in A minor?", "**Am7**", "**Dm7**", "**E7**")]
+    [TestCase("Chords for a 12-bar blues in Cm", "**Cm7**", "**Fm7**", "**G7**")]
+    [TestCase("12-bar blues in F# minor, which chords?", "**F#m7**", "**Bm7**", "**C#7**")]
+    [TestCase("What are the chords of a Bb minor blues?", "**Bbm7**", "**Ebm7**", "**F7**")]
+    public async Task GenreEssentials_MinorBluesInAKey_AnswersItsMinorChords(string message, string i, string iv, string v)
+    {
+        var answer = (await new GenreEssentialsSkill(NullLogger<GenreEssentialsSkill>.Instance).ExecuteAsync(message)).Result;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(answer, Does.Contain(i).And.Contain(iv).And.Contain(v));
+            Assert.That(answer, Does.Contain("Bars 9–12"));
+            Assert.That(answer, Does.Not.Contain("dominant-seventh chords"));
+        });
+    }
+
+    [Test]
+    public async Task GenreEssentials_MinorBluesInA_HasTheMinorLayoutAndTheEm7Variant()
+    {
+        var answer = (await new GenreEssentialsSkill(NullLogger<GenreEssentialsSkill>.Instance)
+            .ExecuteAsync("What are the chords for a 12-bar blues in A minor?")).Result;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(answer, Does.Contain("Bars 1–4: Am7 | Am7 | Am7 | Am7"));
+            Assert.That(answer, Does.Contain("Bars 5–8: Dm7 | Dm7 | Am7 | Am7"));
+            Assert.That(answer, Does.Contain("Bars 9–12: E7 | Dm7 | Am7 | E7"));
+            Assert.That(answer, Does.Contain("**Em7**"));
+            Assert.That(answer, Does.Contain("its third, G#,"), "E7's third, the leading tone of A");
+            Assert.That(answer, Does.Contain("The Thrill Is Gone"));
+        });
+    }
+
+    [Test]
+    public async Task GenreEssentials_MinorBluesInBbMinor_SpellsTheLeadingToneByLetter()
+    {
+        var answer = (await new GenreEssentialsSkill(NullLogger<GenreEssentialsSkill>.Instance)
+            .ExecuteAsync("What are the chords of a Bb minor blues?")).Result;
+
+        Assert.That(answer, Does.Contain("**F7**").And.Contain("its third, A,").And.Contain("**Fm7**"));
+    }
 
     [Test]
     public async Task Improvisation_ScaleFollowUp_NamingAnotherKey_UsesThatKey()
@@ -73,8 +121,53 @@ public class LongSessionAnswersTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(response.Declined, Is.True, "the agent reading the conversation answers a minor blues");
+            Assert.That(response.Declined, Is.False);
+            Assert.That(response.Result, Does.Contain("**E minor pentatonic** (E G A B D)"));
+            Assert.That(response.Result, Does.Contain("**E Dorian**"));
             Assert.That(response.Result, Does.Not.Contain("blues in **A**"));
+            Assert.That(response.Result, Does.Not.Contain("Mixolydian"));
+        });
+    }
+
+    [Test]
+    public async Task Improvisation_ScaleFollowUp_AfterAMinorBlues_GivesDorianAndHarmonicMinor()
+    {
+        var skill = new ImprovisationSkill(NullLogger<ImprovisationSkill>.Instance, null!);
+        IReadOnlyList<ChatHistoryTurn> history =
+        [
+            new("user", "What are the chords for a 12-bar blues in A minor?"),
+            new("assistant", "A 12-bar minor blues in **A minor** uses **Am7** (i), **Dm7** (iv) and **E7** (V)."),
+        ];
+
+        var answer = (await skill.ExecuteAsync("Which scale should I use to solo over it?", history)).Result;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(answer, Does.Contain("**A minor pentatonic** (A C D E G)"));
+            Assert.That(answer, Does.Contain("**A blues scale** (A C D Eb E G)"));
+            Assert.That(answer, Does.Contain("**A Dorian** (A B C D E F# G) over Am7"));
+            Assert.That(answer, Does.Contain("**D Dorian** (D E F G A B C) over Dm7"));
+            Assert.That(answer, Does.Contain("**A harmonic minor** (A B C D E F G#) over E7"));
+            Assert.That(answer, Does.Not.Contain("Mixolydian"));
+            Assert.That(answer, Does.Not.Contain("major pentatonic"));
+        });
+    }
+
+    [Test]
+    public async Task Improvisation_MinorBluesNamedInTheMessage_OverridesAnEarlierMajorOne()
+    {
+        var skill = new ImprovisationSkill(NullLogger<ImprovisationSkill>.Instance, null!);
+        IReadOnlyList<ChatHistoryTurn> history = [new("user", "Let's jam over a 12-bar blues in A.")];
+
+        var answer = (await skill.ExecuteAsync("Now a 12-bar blues in C minor: which scale should I solo with?", history)).Result;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(answer, Does.Contain("**C Dorian** (C D Eb F G A Bb) over Cm7"));
+            Assert.That(answer, Does.Contain("**F Dorian** (F G Ab Bb C D Eb) over Fm7"));
+            Assert.That(answer, Does.Contain("**C harmonic minor** (C D Eb F G Ab B) over G7"));
+            Assert.That(answer, Does.Not.Contain("blues in **A**"));
+            Assert.That(answer, Does.Not.Contain("Mixolydian"));
         });
     }
 
