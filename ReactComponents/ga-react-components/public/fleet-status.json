@@ -76,10 +76,10 @@
     }
   ],
   "meta": {
-    "commitSha": "2fd5ca7fd209f35cc6e02ad577ddbe5a09074633",
-    "generatedAt": "2026-12-01T05:23:01.287786+00:00",
+    "commitSha": "81d98c6bc2db4b2762490bf8e80519ab47b96d00",
+    "generatedAt": "2026-12-01T05:25:04.604082+00:00",
     "repoCount": 5,
-    "totalPRs": 37
+    "totalPRs": 36
   },
   "repos": [
     {
@@ -113,7 +113,7 @@
         "verdict": "warn"
       },
       "name": "ga",
-      "prCount": 19,
+      "prCount": 18,
       "prs": [
         {
           "ageDays": 0,
@@ -138,18 +138,6 @@
           "number": 968,
           "title": "feat(eval): add abrun, an A/B between two running GaApi hosts",
           "url": "https://github.com/GuitarAlchemist/ga/pull/968"
-        },
-        {
-          "ageDays": 0,
-          "author": "spareilleux",
-          "createdAt": "2026-12-01T03:53:00Z",
-          "failingChecks": 0,
-          "headRef": "fix/session-eval-defects",
-          "isDraft": false,
-          "mergeable": "MERGEABLE",
-          "number": 966,
-          "title": "fix(chat): answer the blues and open-chord turns of a long session",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/966"
         },
         {
           "ageDays": 0,
