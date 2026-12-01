@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using GA.Domain.Core.Primitives.Notes;
 using GA.Domain.Core.Theory.Atonal;
 using GA.Domain.Services.Atonal.Grothendieck;
+using GA.Domain.Services.Chords.Parsing;
 
 /// <summary>
 /// Returns harmonically-close chord substitutions using Grothendieck ICV distance —
@@ -67,9 +68,10 @@ public sealed class ChordSubstitutionSkill(
 
     // Extended chord symbol pattern — matches triads AND 7th chords (longer alternations first).
     // Case-sensitive: "M7" is major 7, "m7" minor 7. A bare "M" is left out so prose such as
-    // "I AM" does not read as an A major chord.
+    // "I AM" does not read as an A major chord. ChordMentionBoundary, not \b, so a chord next to
+    // Chinese text ("G7的替代和弦") is read.
     private static readonly Regex ExtendedChordSymbol =
-        new(@"\b(?<root>[A-G])(?<acc>[b#]?)(?<qual>m7b5|dim7|maj7|M7|m7|7|min|m|dim|aug|\+)?(?!\w)",
+        new(ChordMentionBoundary.Start + @"(?<root>[A-G])(?<acc>[b#]?)(?<qual>m7b5|dim7|maj7|M7|m7|7|min|m|dim|aug|\+)?" + ChordMentionBoundary.End,
             RegexOptions.Compiled);
 
     // A root named after "in" or "key of" is the key of the question ("in C major", "in the key
