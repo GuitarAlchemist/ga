@@ -180,6 +180,17 @@ public static class ChatbotOrchestrationExtensions
         // nearest skill; the intent declines, so the LLM agent path answers with history.
         services.AddSingleton<IIntent, OpenQuestionIntent>();
 
+        // Chatbot:Translation:Enabled reads a non-English message in English for the
+        // deterministic skills and writes their answer back in the user's language. Off by
+        // default: without it, every message reaches the cascade as written.
+        services.TryAddSingleton<GA.Business.ML.Agents.Language.IChatTranslator>(sp =>
+            sp.GetRequiredService<IConfiguration>().GetValue("Chatbot:Translation:Enabled", false)
+            && sp.GetService<IChatClient>() is { } translationClient
+                ? new GA.Business.ML.Agents.Language.LlmChatTranslator(
+                    translationClient,
+                    sp.GetRequiredService<ILogger<GA.Business.ML.Agents.Language.LlmChatTranslator>>())
+                : new GA.Business.ML.Agents.Language.NoChatTranslation());
+
         // Orchestrators — Scoped because they transitively depend on
         // SemanticRouter (Scoped) and SpectralRetrievalService (Scoped).
         services.AddScoped<SpectralRagOrchestrator>();
