@@ -18,8 +18,8 @@ _No open PRs._
 
 | # | Title | Age | Mergeable | Failing checks | Author |
 |---|---|---:|---|---:|---|
+| [#971](https://github.com/GuitarAlchemist/ga/pull/971) | ci: run the merge-queue checks on merge_group | 0d | UNKNOWN | 1 | spareilleux |
 | [#970](https://github.com/GuitarAlchemist/ga/pull/970) | test(routing-eval): gate elliptical follow-ups with their previous tur | 0d | UNKNOWN | 1 | spareilleux |
-| [#968](https://github.com/GuitarAlchemist/ga/pull/968) | feat(eval): add abrun, an A/B between two running GaApi hosts | 0d | UNKNOWN | 0 | spareilleux |
 | [#965](https://github.com/GuitarAlchemist/ga/pull/965) | test(chatbot-eval): 8-turn sessions checked by an independent theory o | 0d | UNKNOWN | 1 | spareilleux |
 | [#963](https://github.com/GuitarAlchemist/ga/pull/963) | ci(routing-eval): embed with the ONNX routing model, not Ollama | 0d | UNKNOWN | 1 | spareilleux |
 | [#962](https://github.com/GuitarAlchemist/ga/pull/962) | chore(chat): remove the Ollama chat provider from GaApi (draft) | 0d | UNKNOWN | 3 | spareilleux |
@@ -35,7 +35,7 @@ _No open PRs._
 | [#839](https://github.com/GuitarAlchemist/ga/pull/839) | Experiments/Brutal: BRUTAL evaluation prototype, M1 window lifecycle ( (draft) | 42d | UNKNOWN | 1 | spareilleux |
 | [#807](https://github.com/GuitarAlchemist/ga/pull/807) | fix(chatbot): stop ungrounded chat prompts from inviting invented fret | 58d | UNKNOWN | 0 | spareilleux |
 | [#779](https://github.com/GuitarAlchemist/ga/pull/779) | fix(skills): name the relative key by key signature, and theoretical k | 61d | UNKNOWN | 0 | spareilleux |
-| [#738](https://github.com/GuitarAlchemist/ga/pull/738) | ci: push to main over the deploy key, and run CI under the merge queue | 66d | UNKNOWN | 2 | spareilleux |
+| [#738](https://github.com/GuitarAlchemist/ga/pull/738) | ci: push to main over the deploy key, and run CI under the merge queue | 67d | UNKNOWN | 2 | spareilleux |
 
 ### ix (7 open)
 
@@ -54,19 +54,19 @@ _No open PRs._
 | # | Title | Age | Mergeable | Failing checks | Author |
 |---|---|---:|---|---:|---|
 | [#392](https://github.com/GuitarAlchemist/tars/pull/392) | feat: check the constraints that name code against the code | 49d | MERGEABLE | 0 | spareilleux |
-| [#381](https://github.com/GuitarAlchemist/tars/pull/381) | feat: let evolve's teacher run on a paid API with openai:, gemini: or  | 57d | MERGEABLE | 0 | spareilleux |
+| [#381](https://github.com/GuitarAlchemist/tars/pull/381) | feat: let evolve's teacher run on a paid API with openai:, gemini: or  | 58d | MERGEABLE | 0 | spareilleux |
 | [#346](https://github.com/GuitarAlchemist/tars/pull/346) | docs: stop calling a project file a one-way door | 63d | MERGEABLE | 0 | spareilleux |
 | [#337](https://github.com/GuitarAlchemist/tars/pull/337) | fix: let the required check run on a pull request that is not based on | 64d | MERGEABLE | 0 | spareilleux |
-| [#319](https://github.com/GuitarAlchemist/tars/pull/319) | ci: push to main over the deploy key, and run CI under the merge queue | 66d | MERGEABLE | 0 | spareilleux |
+| [#319](https://github.com/GuitarAlchemist/tars/pull/319) | ci: push to main over the deploy key, and run CI under the merge queue | 67d | MERGEABLE | 0 | spareilleux |
 
 ### Demerzel (6 open)
 
 | # | Title | Age | Mergeable | Failing checks | Author |
 |---|---|---:|---|---:|---|
-| [#1126](https://github.com/GuitarAlchemist/Demerzel/pull/1126) | ci: run under the merge queue | 66d | MERGEABLE | 1 | spareilleux |
+| [#1126](https://github.com/GuitarAlchemist/Demerzel/pull/1126) | ci: run under the merge queue | 67d | MERGEABLE | 1 | spareilleux |
 | [#1114](https://github.com/GuitarAlchemist/Demerzel/pull/1114) | feat(contracts): validate Gaia continuity receipts | 71d | MERGEABLE | 1 | spareilleux |
 | [#1088](https://github.com/GuitarAlchemist/Demerzel/pull/1088) | feat(seldon): first PR-lifecycle Markov transitions artifact + schema  | 77d | MERGEABLE | 1 | spareilleux |
-| [#1084](https://github.com/GuitarAlchemist/Demerzel/pull/1084) | ci(registry-check): gate capability-registry breaking changes with ix- | 77d | MERGEABLE | 1 | spareilleux |
+| [#1084](https://github.com/GuitarAlchemist/Demerzel/pull/1084) | ci(registry-check): gate capability-registry breaking changes with ix- | 78d | MERGEABLE | 1 | spareilleux |
 | [#994](https://github.com/GuitarAlchemist/Demerzel/pull/994) | feat: govern Gaia epistemic research proposals | 108d | MERGEABLE | 1 | spareilleux |
 | [#734](https://github.com/GuitarAlchemist/Demerzel/pull/734) | feat(assets): ComfyUI Slice 0 — governed generative-asset pipeline (sc | 135d | MERGEABLE | 3 | spareilleux |
 
@@ -102,6 +102,6 @@ _No open PRs._
 
 ---
 
-_Generated: 2026-12-01T05:25:04.604082+00:00 UTC_
+_Generated: 2026-12-01T13:44:44.546451+00:00 UTC_
 
-_Commit: `81d98c6bc2db`_
+_Commit: `ec9fe737848f`_

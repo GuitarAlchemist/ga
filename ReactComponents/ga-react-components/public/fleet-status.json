@@ -76,8 +76,8 @@
     }
   ],
   "meta": {
-    "commitSha": "81d98c6bc2db4b2762490bf8e80519ab47b96d00",
-    "generatedAt": "2026-12-01T05:25:04.604082+00:00",
+    "commitSha": "ec9fe737848f1060a49a3d38fe6db252b8b2d459",
+    "generatedAt": "2026-12-01T13:44:44.546451+00:00",
     "repoCount": 5,
     "totalPRs": 36
   },
@@ -118,6 +118,18 @@
         {
           "ageDays": 0,
           "author": "spareilleux",
+          "createdAt": "2026-12-01T05:31:05Z",
+          "failingChecks": 1,
+          "headRef": "ci/merge-queue-triggers",
+          "isDraft": false,
+          "mergeable": "UNKNOWN",
+          "number": 971,
+          "title": "ci: run the merge-queue checks on merge_group",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/971"
+        },
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
           "createdAt": "2026-12-01T05:03:55Z",
           "failingChecks": 1,
           "headRef": "test/routing-gate-followups",
@@ -126,18 +138,6 @@
           "number": 970,
           "title": "test(routing-eval): gate elliptical follow-ups with their previous turn",
           "url": "https://github.com/GuitarAlchemist/ga/pull/970"
-        },
-        {
-          "ageDays": 0,
-          "author": "spareilleux",
-          "createdAt": "2026-12-01T04:52:26Z",
-          "failingChecks": 0,
-          "headRef": "feat/chatbot-eval-abrun",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 968,
-          "title": "feat(eval): add abrun, an A/B between two running GaApi hosts",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/968"
         },
         {
           "ageDays": 0,
@@ -320,7 +320,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/779"
         },
         {
-          "ageDays": 66,
+          "ageDays": 67,
           "author": "spareilleux",
           "createdAt": "2026-09-25T13:36:46Z",
           "failingChecks": 2,
@@ -460,7 +460,7 @@
           "url": "https://github.com/GuitarAlchemist/tars/pull/392"
         },
         {
-          "ageDays": 57,
+          "ageDays": 58,
           "author": "spareilleux",
           "createdAt": "2026-10-04T07:19:24Z",
           "failingChecks": 0,
@@ -496,7 +496,7 @@
           "url": "https://github.com/GuitarAlchemist/tars/pull/337"
         },
         {
-          "ageDays": 66,
+          "ageDays": 67,
           "author": "spareilleux",
           "createdAt": "2026-09-25T13:36:49Z",
           "failingChecks": 0,
@@ -526,7 +526,7 @@
       "prCount": 6,
       "prs": [
         {
-          "ageDays": 66,
+          "ageDays": 67,
           "author": "spareilleux",
           "createdAt": "2026-09-25T12:30:30Z",
           "failingChecks": 1,
@@ -562,7 +562,7 @@
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/1088"
         },
         {
-          "ageDays": 77,
+          "ageDays": 78,
           "author": "spareilleux",
           "createdAt": "2026-09-14T13:05:50Z",
           "failingChecks": 1,
