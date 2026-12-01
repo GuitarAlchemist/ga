@@ -51,17 +51,17 @@ type build struct {
 
 // Summary is one build's score; it is also the trend line.
 type Summary struct {
-	Date        string  `json:"date"`
-	Label       string  `json:"label,omitempty"`
-	Cases       int     `json:"cases"`
-	Verdicts    int     `json:"verdicts"`
-	ExactRate   float64 `json:"exactRate"`
-	CILow       float64 `json:"ciLow"`
-	CIHigh      float64 `json:"ciHigh"`
-	MeanCorrect float64 `json:"meanCorrectness"`
-	Unstable    int     `json:"unstableCases"`
-	SkillShare  float64 `json:"skillTurnShare,omitempty"`
-	CostUSD     float64 `json:"judgeCostUsd"`
+	Date        string   `json:"date"`
+	Label       string   `json:"label,omitempty"`
+	Cases       int      `json:"cases"`
+	Verdicts    int      `json:"verdicts"`
+	ExactRate   float64  `json:"exactRate"`
+	CILow       *float64 `json:"ciLow,omitempty"` // nil under two cases: no variance to estimate
+	CIHigh      *float64 `json:"ciHigh,omitempty"`
+	MeanCorrect float64  `json:"meanCorrectness"`
+	Unstable    int      `json:"unstableCases"`
+	SkillShare  float64  `json:"skillTurnShare,omitempty"`
+	CostUSD     float64  `json:"judgeCostUsd"`
 }
 
 // Paired is the comparison of a candidate with a base on their common cases.
@@ -201,27 +201,35 @@ func summarize(b build) Summary {
 			s.Unstable++
 		}
 	}
-	s.ExactRate, s.CILow, s.CIHigh = meanCI(scores)
+	var lo, hi float64
+	var ok bool
+	s.ExactRate, lo, hi, ok = meanCI(scores)
+	if ok {
+		s.CILow, s.CIHigh = &lo, &hi
+	}
 	s.MeanCorrect = float64(sumCorrect) / float64(s.Verdicts)
 	return s
 }
 
-// meanCI is the mean of xs with a normal 95% interval, clipped to [0, 1].
-func meanCI(xs []float64) (mean, lo, hi float64) {
+// meanCI is the mean of xs with a normal 95% interval, clipped to [0, 1]. Under two cases
+// there is no variance to estimate, so ok is false and the interval is not reported.
+func meanCI(xs []float64) (mean, lo, hi float64, ok bool) {
 	n := float64(len(xs))
 	for _, x := range xs {
 		mean += x
 	}
-	mean /= n
+	if n > 0 {
+		mean /= n
+	}
 	if len(xs) < 2 {
-		return mean, mean, mean
+		return mean, 0, 0, false
 	}
 	var ss float64
 	for _, x := range xs {
 		ss += (x - mean) * (x - mean)
 	}
 	half := 1.96 * math.Sqrt(ss/(n-1)) / math.Sqrt(n)
-	return mean, math.Max(0, mean-half), math.Min(1, mean+half)
+	return mean, math.Max(0, mean-half), math.Min(1, mean+half), true
 }
 
 func pair(base, cand build) Paired {
@@ -308,8 +316,12 @@ func skillShare(paths []string) (float64, error) {
 }
 
 func printSummary(w io.Writer, name string, s Summary) {
-	fmt.Fprintf(w, "%s: exact %.0f%% (95%% CI %.0f–%.0f%%) over %d cases, %d verdicts; mean correctness %.2f/2; %d unstable cases",
-		name, 100*s.ExactRate, 100*s.CILow, 100*s.CIHigh, s.Cases, s.Verdicts, s.MeanCorrect, s.Unstable)
+	ci := "95% CI n/a: fewer than two cases"
+	if s.CILow != nil && s.CIHigh != nil {
+		ci = fmt.Sprintf("95%% CI %.0f–%.0f%%", 100**s.CILow, 100**s.CIHigh)
+	}
+	fmt.Fprintf(w, "%s: exact %.0f%% (%s) over %d cases, %d verdicts; mean correctness %.2f/2; %d unstable cases",
+		name, 100*s.ExactRate, ci, s.Cases, s.Verdicts, s.MeanCorrect, s.Unstable)
 	if s.SkillShare > 0 {
 		fmt.Fprintf(w, "; %.0f%% of turns by a skill", 100*s.SkillShare)
 	}

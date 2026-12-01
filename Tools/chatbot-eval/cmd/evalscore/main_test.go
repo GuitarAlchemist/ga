@@ -4,6 +4,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -41,8 +42,24 @@ func TestSummarize_ScoresCasesNotRuns(t *testing.T) {
 	if math.Abs(s.MeanCorrect-8.0/6) > 1e-9 {
 		t.Errorf("mean correctness %v, want %v", s.MeanCorrect, 8.0/6)
 	}
-	if s.CILow > s.ExactRate || s.CIHigh < s.ExactRate || s.CILow < 0 || s.CIHigh > 1 {
-		t.Errorf("interval %v–%v does not hold %v inside [0,1]", s.CILow, s.CIHigh, s.ExactRate)
+	if s.CILow == nil || s.CIHigh == nil {
+		t.Fatalf("no interval over %d cases", s.Cases)
+	}
+	if *s.CILow > s.ExactRate || *s.CIHigh < s.ExactRate || *s.CILow < 0 || *s.CIHigh > 1 {
+		t.Errorf("interval %v–%v does not hold %v inside [0,1]", *s.CILow, *s.CIHigh, s.ExactRate)
+	}
+}
+
+// One case has no variance to estimate: a zero-width "95% CI" would claim certainty.
+func TestSummarize_OneCase_ReportsNoInterval(t *testing.T) {
+	s := summarize(build{runs: map[string][]int{"a": {2}}})
+	if s.CILow != nil || s.CIHigh != nil {
+		t.Fatalf("interval %v–%v over one case", *s.CILow, *s.CIHigh)
+	}
+	var out strings.Builder
+	printSummary(&out, "build", s)
+	if !strings.Contains(out.String(), "CI n/a") {
+		t.Errorf("summary %q does not say the interval is unavailable", out.String())
 	}
 }
 
