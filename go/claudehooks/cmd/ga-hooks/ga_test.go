@@ -21,6 +21,35 @@ func withEnv(sys *system, vars map[string]string) *system {
 	return sys
 }
 
+func TestSessionBannerDiskLine(t *testing.T) {
+	root := t.TempDir()
+	const gb = uint64(1) << 30
+	cases := []struct {
+		name string
+		free uint64
+		vars map[string]string
+		want string // "" means no disk line
+	}{
+		{"plenty", 178 * gb, nil, ""},
+		{"low", 12*gb + gb/2, nil, "  Disk: 12.5 GB free (under 20 GB) - preview the cleanup: pwsh Scripts/clean-worktree-builds.ps1 -WhatIf\n"},
+		{"threshold from the environment", 30 * gb, map[string]string{"GA_DISK_WARN_GB": "50"}, "  Disk: 30.0 GB free (under 50 GB)"},
+		{"threshold not a number", 30 * gb, map[string]string{"GA_DISK_WARN_GB": "lots"}, ""},
+	}
+	for _, c := range cases {
+		sys := withEnv(fakeSystem(root, time.Now()), c.vars)
+		sys.freeBytes = func(path string) (uint64, error) {
+			if path != root {
+				t.Errorf("%s: free space read on %q, want the project directory %q", c.name, path, root)
+			}
+			return c.free, nil
+		}
+		_, out, _ := runHook(t, sys, "session-banner", "")
+		if c.want == "" && strings.Contains(out, "Disk:") || c.want != "" && !strings.Contains(out, c.want) {
+			t.Errorf("%s: %q", c.name, out)
+		}
+	}
+}
+
 func TestSessionStartBanner(t *testing.T) {
 	now := time.Now()
 	root := t.TempDir()

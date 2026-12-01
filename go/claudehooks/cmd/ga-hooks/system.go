@@ -32,6 +32,8 @@ type system struct {
 	executable func() (string, error)
 	// toplevel is the repository holding the working directory (`git rev-parse --show-toplevel`).
 	toplevel func() (string, bool)
+	// freeBytes is the space free to this user on the volume holding path.
+	freeBytes func(path string) (uint64, error)
 }
 
 type httpStatus struct{ code int }
@@ -70,6 +72,7 @@ func realSystem() *system {
 			}
 			return findTopLevel(dir)
 		},
+		freeBytes: diskFree,
 	}
 }
 

@@ -39,6 +39,7 @@ func fakeSystem(root string, now time.Time) *system {
 		},
 		executable: func() (string, error) { return "", errors.New("no executable in tests") },
 		toplevel:   func() (string, bool) { return root, root != "" },
+		freeBytes:  func(string) (uint64, error) { return 0, errors.New("no disk in tests") },
 	}
 }
 
