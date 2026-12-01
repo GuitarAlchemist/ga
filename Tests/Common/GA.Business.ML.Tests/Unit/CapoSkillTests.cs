@@ -110,6 +110,41 @@ public class CapoSkillTests
         Assert.That(response.Declined, Is.True, response.Result);
     }
 
+    // Long session (2026-12-01): after "Transpose G C D up a whole step", "Which fret?" for the
+    // same shapes was answered without the fret, or by the voicing agent.
+    [TestCase("My singer finds G too low. Transpose G C D up a whole step.", "Could I keep the G, C and D shapes with a capo instead? Which fret?", 2, "A – D – E")]
+    [TestCase("Move G C D up 3 semitones.", "Which fret should the capo go on if I keep the same shapes?", 3, "Bb – Eb – F")]
+    [TestCase("Can you transpose G C D to Bb?", "What fret do I put the capo on to keep those shapes?", 3, "Bb – Eb – F")]
+    [TestCase("Transpose G C D up a fourth.", "Could I use a capo instead? Which fret?", 5, "C – F – G")]
+    public async Task FollowUp_WhichFret_KeepsTheShapesAndSoundsTheTransposition(
+        string transposition, string question, int fret, string sounding)
+    {
+        ChatHistoryTurn[] history = [new("user", transposition), new("assistant", "Here are the transposed chords.")];
+        IOrchestratorSkill skill = Capo;
+
+        var response = await skill.ExecuteAsync(question, history);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.Declined, Is.False, response.Result);
+            Assert.That(response.Result, Does.Contain($"fret **{fret}**"));
+            Assert.That(response.Result, Does.Contain($"**{sounding}**"));
+        });
+    }
+
+    // A capo only raises the pitch: a transposition down has no capo answer to give.
+    [TestCase("Transpose G C D down a whole step.", "Could I keep the shapes with a capo instead? Which fret?")]
+    [TestCase("I just bought a capo.", "Which fret should I put it on?")]
+    public async Task FollowUp_WhichFret_WithoutAnUpwardTransposition_Declines(string earlier, string question)
+    {
+        ChatHistoryTurn[] history = [new("user", earlier), new("assistant", "OK.")];
+        IOrchestratorSkill skill = Capo;
+
+        var response = await skill.ExecuteAsync(question, history);
+
+        Assert.That(response.Declined, Is.True, response.Result);
+    }
+
     [Test]
     public async Task FollowUp_WithoutAnEarlierProgression_Declines()
     {

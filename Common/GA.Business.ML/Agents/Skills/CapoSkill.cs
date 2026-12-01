@@ -42,6 +42,9 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
         "What's the sounding key if I play in G with capo on 5",
         "Capo 7, D shape — sounding chord",
         "What chord shape for B major with capo 4",
+        // The capo instead of a transposition (2026-12-01 session: routed to voicing or to an LLM agent).
+        "Could I keep the same chord shapes with a capo instead? Which fret?",
+        "Which fret should the capo go on so I can keep my open shapes?",
     ];
 
     public bool CanHandle(string message) => false;  // semantic-routing only
@@ -109,7 +112,104 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
         if (LastCapoQuestion(history) is { } previous && Complete(message ?? string.Empty, previous) is { } completed)
             return Task.FromResult(Answer(completed));
 
-        return Task.FromResult(AnswerProgressionFollowUp(message ?? string.Empty, history) ?? direct);
+        return Task.FromResult(
+            AnswerWhichFret(message ?? string.Empty, history)
+            ?? AnswerProgressionFollowUp(message ?? string.Empty, history)
+            ?? direct);
+    }
+
+    // "Which fret?", "what fret should the capo go on", "where do I put the capo".
+    private static readonly Regex AsksWhichFret =
+        new(@"\b(?:which|what)\s+fret\b|\bwhere\s+(?:do|should)\s+I\s+(?:put|place)\s+(?:the\s+|a\s+|my\s+)?capo\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    // An upward transposition: "up a whole step", "up 3 semitones", "up a fourth", "up a minor third".
+    private static readonly Regex UpBy =
+        new(@"\bup\s+(?:by\s+)?(?:a\s+|an\s+|one\s+)?(?:(?<n>\d{1,2})\s+(?:semitones?|half[-\s]?steps?|frets?)" +
+            @"|(?<step>whole[-\s]?step|whole[-\s]?tone|tone|half[-\s]?step|semitone)" +
+            @"|(?:(?<qual>minor|major|perfect)\s+)?(?<degree>second|third|fourth|fifth|sixth|seventh))\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    // A transposition to a key: "to Bb", "into the key of A".
+    private static readonly Regex ToKey =
+        new(@"\b(?:to|into)\s+(?:the\s+key\s+of\s+)?(?<root>[A-G][#b♯♭]?)(?![\p{L}\p{N}#♯♭])", RegexOptions.Compiled);
+
+    private static readonly Regex ChordListAnd = new(@"\s+(?:and|&)\s+", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>
+    /// "Could I keep the G, C and D shapes with a capo instead? Which fret?" after a transposition
+    /// up ("Transpose G C D up a whole step", "... to Bb"): the capo fret is the transposition's
+    /// interval, and the shapes sound as the transposed chords. Null when the question names a
+    /// fret, asks no fret, or the conversation holds no upward transposition: a capo only raises.
+    /// </summary>
+    private AgentResponse? AnswerWhichFret(string message, IReadOnlyList<ChatHistoryTurn> history)
+    {
+        if (FretIn(message) is not null || !AsksWhichFret.IsMatch(message)) return null;
+
+        var current = ChordsIn(message);
+        IReadOnlyList<string> turns = [message, .. history
+            .Where(t => t.Role.Equals("user", StringComparison.OrdinalIgnoreCase))
+            .Select(t => t.Content)
+            .Reverse()];
+        foreach (var text in turns)
+        {
+            var shapes = current.Count >= 2 ? current : ChordsIn(text);
+            if (shapes.Count < 2 || SemitonesUp(text, shapes) is not { } n) continue;
+            return CapoForTransposition(shapes, n);
+        }
+        return null;
+    }
+
+    private static IReadOnlyList<string> ChordsIn(string text) =>
+        KeyIdentificationSkill.LongestChordRun(ChordListAnd.Replace(text, " "));
+
+    private static int? SemitonesUp(string text, IReadOnlyList<string> shapes)
+    {
+        if (UpBy.Match(text) is { Success: true } up)
+        {
+            if (up.Groups["n"].Success) return int.Parse(up.Groups["n"].Value) is var n and >= 1 and <= 11 ? n : null;
+            if (up.Groups["step"].Success) return up.Groups["step"].Value.StartsWith("whole", StringComparison.OrdinalIgnoreCase)
+                                                  || up.Groups["step"].Value.Equals("tone", StringComparison.OrdinalIgnoreCase) ? 2 : 1;
+            var minor = up.Groups["qual"].Value.Equals("minor", StringComparison.OrdinalIgnoreCase);
+            return up.Groups["degree"].Value.ToLowerInvariant() switch
+            {
+                "second" => minor ? 1 : 2,
+                "third" => minor ? 3 : 4,
+                "fourth" => 5,
+                "fifth" => 7,
+                "sixth" => minor ? 8 : 9,
+                "seventh" => minor ? 10 : 11,
+                _ => null,
+            };
+        }
+
+        if (ToKey.Match(text) is not { Success: true } to || !TryParseRoot(to.Groups["root"].Value, out var target, out _)) return null;
+        // "to Bb" names the key the shapes' key moves to.
+        var key = GA.Domain.Services.Tonal.KeyIdentificationService.Identify(shapes).FirstOrDefault();
+        if (key is null || !TryParseRoot(key.Key.Split(' ')[0], out var from, out _)) return null;
+        var semitones = ((target - from) % 12 + 12) % 12;
+        return semitones == 0 ? null : semitones;
+    }
+
+    private AgentResponse? CapoForTransposition(IReadOnlyList<string> shapes, int n)
+    {
+        var key = GA.Domain.Services.Tonal.KeyIdentificationService.Identify(shapes).FirstOrDefault();
+        var minorKey = key?.Key.EndsWith("minor", StringComparison.OrdinalIgnoreCase) == true;
+        int? keyPc = key is not null && TryParseRoot(key.Key.Split(' ')[0], out var kpc, out _) ? (kpc + n) % 12 : null;
+        var useFlats = keyPc is { } pc && (minorKey ? pc is 2 or 7 or 0 or 5 or 10 or 3 : pc is 5 or 10 or 3 or 8 or 1);
+        var sounding = shapes.Select(s => TransposeChord(s, n, useFlats)).ToList();
+        if (sounding.Any(s => s is null)) return null;
+
+        var shapeList = string.Join(" – ", shapes);
+        var soundingList = string.Join(" – ", sounding);
+        var sb = new StringBuilder();
+        sb.AppendLine($"Yes: put the capo on fret **{n}** and keep the **{shapeList}** shapes. They sound as **{soundingList}**, the transposed chords.");
+        sb.AppendLine();
+        sb.Append($"The capo raises every string by {n} semitone{(n == 1 ? "" : "s")}, the same interval as the transposition.");
+        if (n > 7) sb.Append(" That is high on the neck, where the shapes get cramped; most players stop around fret 7.");
+        sb.AppendLine();
+        var response = Result(sb.ToString(), $"capo(fret {n}: shapes {shapeList} → {soundingList})");
+        return response with { Assumptions = [$"Transposition taken from the conversation: {shapeList} up {n} semitone{(n == 1 ? "" : "s")}."] };
     }
 
     // The latest complete capo question of the conversation. Earlier follow-ups are resolved in
