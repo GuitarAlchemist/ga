@@ -75,6 +75,8 @@ public class ChordInfoSkillTests
 
     [TestCase("What notes are in a G chord in the key of C?", "G major chord contains G, B, and D.")]
     [TestCase("Cmaj7 和弦由哪些音组成？", "C major 7 chord contains C, E, G, and B.")]
+    // The tones of a named chord are not a progression (Codex on #961).
+    [TestCase("Does a C major chord contain C, E and G?", "C major chord contains C, E, and G.")]
     public async Task OneChordQuestion_NamingAnotherRoot_IsStillAnswered(string prompt, string expected)
     {
         var response = await Skill.ExecuteAsync(prompt);

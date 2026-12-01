@@ -113,8 +113,9 @@ public sealed partial class ChordInfoSkill(ILogger<ChordInfoSkill> logger) : IOr
     public Task<AgentResponse> ExecuteAsync(string message, CancellationToken cancellationToken = default)
     {
         // Three or more chords are a progression, which this skill would answer with its first chord
-        // alone. A note-set question ("what chord is F A C E") also reads as several chords, so it goes first.
-        if (ReadQuestionNotes(message) is null && NamesAProgression(message))
+        // alone. A note-set question ("what chord is F A C E") also reads as several chords, and so do the
+        // tones of a named chord ("does a C major chord contain C, E and G?"); both are kept.
+        if (ReadQuestionNotes(message) is null && !ChordQuestionRegex().IsMatch(message) && NamesAProgression(message))
         {
             return Task.FromResult(AgentResponse.Decline(AgentIds.Theory, "The question names a chord progression, not one chord."));
         }
