@@ -624,7 +624,9 @@ public sealed partial class ImprovisationSkill(
         QualityKind.Minor7 =>
         [
             new("Dorian", "natural 6 — modern jazz default"),
-            new("Aeolian (minor)", "b6 — darker, fits ii in minor keys"),
+            // Not "ii in minor keys": a minor key's ii is m7b5 (Locrian). An m7 is Aeolian as the
+            // minor key's i or the major key's vi (Am7 in A minor or in C major).
+            new("Aeolian (minor)", "b6 — darker; the i chord of a minor key, or vi in a major key"),
             new("Phrygian", "b2 — Spanish / modal flavor over static m7"),
         ],
         QualityKind.Minor =>

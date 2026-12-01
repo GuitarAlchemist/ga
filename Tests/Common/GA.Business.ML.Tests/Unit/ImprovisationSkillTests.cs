@@ -10,6 +10,23 @@ public class ImprovisationSkillTests
     private static ImprovisationSkill MakeSkill() =>
         new(NullLogger<ImprovisationSkill>.Instance, null!);
 
+    // Multilingual probe (2026-11-29): the judge marked every Am7 answer down for "Aeolian fits ii
+    // in minor keys"; a minor key's ii is m7b5, and Am7 is i in A minor or vi in C major.
+    [Test]
+    public async Task Minor7_DescribesAeolianByItsDegree()
+    {
+        var skill = new ImprovisationSkill(
+            NullLogger<ImprovisationSkill>.Instance, new GA.Business.ML.Search.TypedMusicalQueryExtractor());
+
+        var response = await skill.ExecuteAsync("Which scale should I solo with over Am7?");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.Result, Does.Not.Contain("ii in minor keys"));
+            Assert.That(response.Result, Does.Contain("the i chord of a minor key, or vi in a major key"));
+        });
+    }
+
     [Test]
     public void Metadata_ExposesExamplePrompts()
     {
