@@ -116,6 +116,70 @@ public class SemanticIntentRouterTests
         Assert.That(match.Value.Confidence, Is.GreaterThan(0.99f));
     }
 
+    private sealed class FixedHintProvider(string intentId) : IRoutingHintProvider
+    {
+        public IReadOnlyDictionary<string, float> GetDeltas(string query) =>
+            new Dictionary<string, float> { [intentId] = 0.06f };
+    }
+
+    // The hint only breaks near-ties: when it lifts the winner over an intent with a higher
+    // cosine, the match names that intent so the caller can dispatch it if the winner declines.
+    [TestCase("hinted", "semantic")]
+    [TestCase("semantic", null)]
+    public async Task RouteAsync_HintLiftsWinnerOverHigherCosine_NamesTheSemanticFallback(
+        string hintedId, string? expectedFallback)
+    {
+        var hintedIntent = new StubIntent("hinted", "hinted description", ["hinted example"]);
+        var semantic = new StubIntent("semantic", "semantic description", ["semantic example"]);
+        var vectors = new Dictionary<string, float[]>
+        {
+            ["the question"]     = [1f, 0f, 0f, 0f],
+            ["hinted example"]   = [1f, 0.4f, 0f, 0f], // cosine 0.93
+            ["semantic example"] = [1f, 0.2f, 0f, 0f], // cosine 0.98
+        };
+        var router = new SemanticIntentRouter(
+            StubEmbedder(vectors),
+            new FixedHintProvider(hintedId),
+            NullLogger<SemanticIntentRouter>.Instance);
+
+        var match = await router.RouteAsync("the question", Services(hintedIntent, semantic));
+
+        Assert.That(match, Is.Not.Null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(match!.Value.Intent.Id, Is.EqualTo(hintedId));
+            Assert.That(match.Value.SemanticFallback?.Intent.Id, Is.EqualTo(expectedFallback));
+        });
+    }
+
+    // The hinted winner already had the higher cosine (0.995 vs 0.989); its boosted score is
+    // clamped to 1, so Score - Boost (0.94) would wrongly rank it below the runner-up.
+    [Test]
+    public async Task RouteAsync_HintedWinnerWithHigherCosineNearOne_NamesNoFallback()
+    {
+        var hintedIntent = new StubIntent("hinted", "hinted description", ["hinted example"]);
+        var semantic = new StubIntent("semantic", "semantic description", ["semantic example"]);
+        var vectors = new Dictionary<string, float[]>
+        {
+            ["the question"]     = [1f, 0f, 0f, 0f],
+            ["hinted example"]   = [1f, 0.1f, 0f, 0f],  // cosine 0.995
+            ["semantic example"] = [1f, 0.15f, 0f, 0f], // cosine 0.989
+        };
+        var router = new SemanticIntentRouter(
+            StubEmbedder(vectors),
+            new FixedHintProvider("hinted"),
+            NullLogger<SemanticIntentRouter>.Instance);
+
+        var match = await router.RouteAsync("the question", Services(hintedIntent, semantic));
+
+        Assert.That(match, Is.Not.Null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(match!.Value.Intent.Id, Is.EqualTo("hinted"));
+            Assert.That(match.Value.SemanticFallback, Is.Null);
+        });
+    }
+
     [Test]
     public async Task RouteAsync_PicksHighestScorer_AcrossIntents()
     {

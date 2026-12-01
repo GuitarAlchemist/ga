@@ -19,6 +19,33 @@ public sealed class ModesSkillTests
         Assert.That(response.Result, Does.Contain("degree 6: Dorian `6`, Aeolian `b6`"));
     }
 
+    // "What makes Dorian sound different from natural minor?" got the differing degree and nothing
+    // about the sound (chatbot eval free-dorian-sound, judge helpfulness 1 on 6 of 7 runs).
+    [Test]
+    public async Task TwoModesCompared_SayWhichSoundsBrighterAndWhereToHearIt()
+    {
+        var response = await MakeSkill().ExecuteAsync("What makes the Dorian mode sound different from natural minor?");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.Result, Does.Contain("The differing degree is higher in Dorian, so Dorian sounds brighter than Aeolian."));
+            Assert.That(response.Result, Does.Contain("land on degree 6: `A` in C Dorian, `Ab` in C Aeolian."));
+        });
+    }
+
+    [Test]
+    public async Task TwoModesHigherOnDifferentDegrees_AreNotRankedByBrightness()
+    {
+        var response = await MakeSkill().ExecuteAsync("What is the difference between Dorian and harmonic minor?");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.Result, Does.Contain("Dorian is higher on degree 6"));
+            Assert.That(response.Result, Does.Contain("so neither is simply brighter"));
+            Assert.That(response.Result, Does.Not.Contain("sounds brighter"));
+        });
+    }
+
     [Test]
     public async Task ModeNameInsideALongerName_IsNotASecondMode()
     {

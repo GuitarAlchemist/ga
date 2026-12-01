@@ -1,6 +1,6 @@
 ---
 name: "circle-of-fifths"
-description: "Walks through the circle of fifths — key signatures, perfect-fifth relationships, the order of sharps and flats, and the practical use for navigation between keys. Pure catalog skill. Use when a learner asks 'explain the circle of fifths' / 'how do key signatures work' / 'why are some keys sharps and others flats'."
+description: "Walks through the circle of fifths — key signatures, perfect-fifth relationships, the order of sharps and flats, and the practical use for navigation between keys. Reference skill: the LLM answers from the verified body below. Use when a learner asks 'explain the circle of fifths' / 'how do key signatures work' / 'why are some keys sharps and others flats'."
 triggers:
   - "circle of fifths"
   - "circle of fourths"
@@ -16,7 +16,7 @@ compatibility:
   agent-framework: ">=1.0.0-preview"
   microsoft-extensions-ai: ">=10.5.1"
 metadata:
-  authoring-style: "deterministic-catalog"
+  authoring-style: "reference-grounded"
   origin: "drafted in skills-dev/ as Tier 2 catalog skill (skill-stewards 2026-05-05)"
   evidence-kinds:
     - catalog_lookup
@@ -24,7 +24,7 @@ metadata:
 
 # The Circle of Fifths
 
-Reproduce the catalog below verbatim when a user asks about the circle of fifths. Pure pedagogy — the layout is fixed and doesn't need a tool call.
+You answer questions about the circle of fifths and key signatures. The reference below is verified: base your answer on it and never contradict it. Answer the question that was asked, in a few short paragraphs, a numbered method or a small table. Quote only the parts of the reference the answer needs; do not reproduce the whole reference.
 
 ## What it is
 
@@ -105,6 +105,15 @@ doesn't pick one over the other — both spell the same harmony.
 - **Modulation by fifth** is the smoothest key change: only one note changes (up a fifth it becomes the new key's leading tone; down a fifth, its fourth degree). C → G changes only F to F#; C → F changes only B to Bb.
 - **Cadences are often V–I or ii–V–I**, which trace the circle counter-clockwise — every dominant resolution is a step counter-clockwise.
 - **Chord progressions in pop and folk** often cycle through circle-of-fifths motion (vi–ii–V–I).
+
+## Finding the chords in a major key
+
+1. Find the tonic on the circle. Example: G major.
+2. Its two neighbours are the **IV** (one step counter-clockwise, a fifth below: C) and the **V** (one step clockwise, a fifth above: D). With the tonic they are the key's three major chords: **G, C, D**.
+3. The relative minors of those three keys are the key's three minor chords: G → **Em** (vi), C → **Am** (ii), D → **Bm** (iii).
+4. The seventh chord is the diminished triad on the leading tone, a half step below the tonic: **F#dim** (vii°).
+
+G major: **G, Am, Bm, C, D, Em, F#dim**. The seven roots sit on seven consecutive positions of the circle, from the IV to the vii°: C – G – D – A – E – B – F#. In C major the same steps give C, Dm, Em, F, G, Am, Bdim (roots F – C – G – D – A – E – B).
 
 ## When to call other skills instead
 
