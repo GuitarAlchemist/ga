@@ -41,44 +41,15 @@ public static class ChatbotOrchestrationExtensions
         // Diagnosed 2026-05-07 via codex CLI second-opinion review.
         GA.Business.DSL.GaClosureBootstrap.init();
 
-        // HTTP client for Ollama — config resolved lazily at first use
-        services.AddHttpClient("ollama", (sp, client) =>
-        {
-            var configuration = sp.GetRequiredService<IConfiguration>();
-            var endpointRaw = configuration["Ollama:Endpoint"] ?? "http://localhost:11434";
-            var timeoutSeconds = Math.Max(30, configuration.GetValue("Ollama:GenerateTimeoutSeconds", 180));
-            if (!Uri.TryCreate(endpointRaw, UriKind.Absolute, out var uri) ||
-                (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
-            {
-                throw new InvalidOperationException(
-                    $"Ollama:Endpoint '{endpointRaw}' is not a valid http/https URI.");
-            }
-
-            client.BaseAddress = uri;
-            client.Timeout = TimeSpan.FromSeconds(timeoutSeconds);
-            // Cloudflare Access service-token headers when the endpoint is gated (remote/CI);
-            // no-op for a header-less localhost Ollama. See OllamaProvider.TryAddAccessHeaders.
-            GA.Business.ML.Providers.OllamaProvider.TryAddAccessHeaders(client, configuration);
-        });
-
         // Vector store — TryAdd so GaApi's FileBasedVectorIndex takes precedence if already registered
         services.TryAddSingleton<GA.Business.ML.Embeddings.IVectorIndex, GA.Business.ML.Embeddings.InMemoryVectorIndex>();
 
-        // Single-prompt generation. Ollama is being phased out: the chat client is the default, and
-        // Ollama's /api/generate is used only with AI:Generate:Provider=ollama or without a chat client.
+        // Single-prompt generation goes through the host's chat client.
         services.AddSingleton<ITextGenerator>(sp =>
-        {
-            var configuration = sp.GetRequiredService<IConfiguration>();
-            var chatClient = sp.GetService<IChatClient>();
-            var ollamaRequested = string.Equals(
-                configuration["AI:Generate:Provider"], "ollama", StringComparison.OrdinalIgnoreCase);
-            return chatClient is null || ollamaRequested
-                ? new OllamaGenerateClient(sp.GetRequiredService<IHttpClientFactory>(), configuration)
-                : new ChatClientTextGenerator(chatClient);
-        });
+            new ChatClientTextGenerator(sp.GetRequiredService<IChatClient>()));
 
         // Arpeggio-suggestion structured-output tracer (ga#589): LLM proposes a typed
-        // PerformanceIntent via Ollama's native JSON-schema structured outputs, then the
+        // PerformanceIntent through ITextGenerator's JSON-schema structured output, then the
         // deterministic theory engine validates it before it reaches the user.
         services.AddSingleton<PerformanceIntents.PerformanceIntentValidator>();
         services.AddSingleton<PerformanceIntents.ArpeggioIntentService>();
@@ -93,7 +64,7 @@ public static class ChatbotOrchestrationExtensions
         services.AddSingleton<IIxAlgebraService, IxAlgebraService>();
         // NOTE: IGroundedNarrator is intentionally NOT registered here.
         // Each consuming app must register its own narrator implementation:
-        //   - GaApi: services.AddScoped<IGroundedNarrator, OllamaGroundedNarrator>();
+        //   - GaApi: services.AddScoped<IGroundedNarrator, GroundedNarrator>();
         //   - GaChatbot: services.AddExtensionsAINarrator();
 
         // Plugin host — discovers [ChatPlugin] implementations in loaded assemblies

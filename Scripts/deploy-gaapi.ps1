@@ -18,7 +18,7 @@
       .deploy/work/             working directory of the host (see below)
       .deploy/run-gaapi.cmd     launcher run by the scheduled task (restarts on exit)
       .deploy/local-env.cmd     optional, operator-owned: `set` lines the launcher calls
-                                before the first start (e.g. Ollama__ChatModel).
+                                before the first start (e.g. GA_ROUTER_JEV_SHADOW=1).
                                 Never generated or overwritten; never put secrets in it.
       .deploy/logs/             stdout, stderr and restart logs (rotated at 10 MB, one old copy)
 
@@ -281,10 +281,9 @@ if ($EmbeddingProvider -eq 'onnx') { Install-OnnxModels $OnnxModelsDir }
 #    - Production: no appsettings.Development.json, no user secrets, no Swagger, and the
 #      X-Api-Key gate on /api/chatbot/* (the public page's own calls are exempt in builds
 #      that ship the page).
-#    - Chat provider Claude with the Mistral cascade (Ollama is phased out; local-env.cmd
-#      may still override it). Generation (query understanding, narration) goes through
-#      the same chat client unless AI__Generate__Provider=ollama. MISTRAL_API_KEY comes
-#      from the user environment.
+#    - Chat provider Claude with the Mistral cascade (GaApi has no Ollama chat provider).
+#      Generation (query understanding, narration) goes through the same chat client.
+#      MISTRAL_API_KEY comes from the user environment.
 #    - Embeddings in process from the pinned ONNX models (step 2b): nomic for the default
 #      embedder, bge-large for routing. -EmbeddingProvider ollama keeps the old Ollama
 #      embedders instead. The routing pair is also in
