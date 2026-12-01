@@ -100,6 +100,12 @@ public abstract class SkillMdDrivenWrapperBase : IOrchestratorSkill
             ? [$"Source: skills/{SkillFolderName}/SKILL.md"]
             : [$"Source: skills/{SkillFolderName}/SKILL.md", $"Closure: {ClosureName} (via ga_dsl_eval)"];
 
+    /// <summary>
+    /// A deterministic answer for a question the skill can compute without the LLM (e.g. one key's
+    /// signature); null sends the question to the LLM.
+    /// </summary>
+    protected virtual AgentResponse? TryAnswerDirectly(string message) => null;
+
     /// <inheritdoc />
     public Task<AgentResponse> ExecuteAsync(string message, CancellationToken cancellationToken = default) =>
         ExecuteAsync(message, [], cancellationToken);
@@ -110,6 +116,9 @@ public abstract class SkillMdDrivenWrapperBase : IOrchestratorSkill
         IReadOnlyList<ChatHistoryTurn> history,
         CancellationToken cancellationToken = default)
     {
+        if (TryAnswerDirectly(message) is { } direct)
+            return direct;
+
         _logger.LogDebug("{Skill}: delegating to SkillMdDrivenSkill (LLM + ga_dsl_eval)", GetType().Name);
 
         try
