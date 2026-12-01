@@ -1,5 +1,6 @@
 namespace GA.Business.ML.Tests.Unit;
 
+using GA.Business.ML.Agents;
 using GA.Business.ML.Agents.Skills;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -51,14 +52,14 @@ public class CapoSkillTests
     [TestCase("What chord names would I play without a capo to sound the same?")]
     public async Task FollowUp_TransposesTheEarlierProgression(string question)
     {
-        GA.Business.ML.Agents.ChatHistoryTurn[] history =
+        ChatHistoryTurn[] history =
         [
             new("user", "I'm working on a song that uses G D Em C."),
             new("assistant", "That's I–V–vi–IV in G major."),
             new("user", "If I put a capo on the 2nd fret and keep the same shapes, what key does it sound in?"),
             new("assistant", "It sounds in A major."),
         ];
-        GA.Business.ML.Agents.IOrchestratorSkill skill = Capo;
+        IOrchestratorSkill skill = Capo;
 
         var response = await skill.ExecuteAsync(question, history.Take(question.StartsWith("If") ? 2 : 4).ToList());
 
@@ -75,8 +76,8 @@ public class CapoSkillTests
     [Test]
     public async Task FollowUp_ProgressionInTheQuestion_WinsOverTheEarlierOne()
     {
-        GA.Business.ML.Agents.ChatHistoryTurn[] history = [new("user", "The song uses G D Em C."), new("assistant", "G major.")];
-        GA.Business.ML.Agents.IOrchestratorSkill skill = Capo;
+        ChatHistoryTurn[] history = [new("user", "The song uses G D Em C."), new("assistant", "G major.")];
+        IOrchestratorSkill skill = Capo;
 
         var response = await skill.ExecuteAsync("Now I'm playing C F G; what do these sound like with capo 2?", history);
 
@@ -86,8 +87,8 @@ public class CapoSkillTests
     [Test]
     public async Task FollowUp_KeepingTheSameKey_GivesTheShapesBelow()
     {
-        GA.Business.ML.Agents.ChatHistoryTurn[] history = [new("user", "The song uses G D Em C."), new("assistant", "G major.")];
-        GA.Business.ML.Agents.IOrchestratorSkill skill = Capo;
+        ChatHistoryTurn[] history = [new("user", "The song uses G D Em C."), new("assistant", "G major.")];
+        IOrchestratorSkill skill = Capo;
 
         var response = await skill.ExecuteAsync("What shapes should I play with capo 2 to keep it in the same key?", history);
 
@@ -101,8 +102,8 @@ public class CapoSkillTests
     [Test]
     public async Task FollowUp_WithNoDirection_Declines()
     {
-        GA.Business.ML.Agents.ChatHistoryTurn[] history = [new("user", "The song uses G D Em C."), new("assistant", "G major.")];
-        GA.Business.ML.Agents.IOrchestratorSkill skill = Capo;
+        ChatHistoryTurn[] history = [new("user", "The song uses G D Em C."), new("assistant", "G major.")];
+        IOrchestratorSkill skill = Capo;
 
         var response = await skill.ExecuteAsync("And with capo 2?", history);
 
@@ -112,11 +113,58 @@ public class CapoSkillTests
     [Test]
     public async Task FollowUp_WithoutAnEarlierProgression_Declines()
     {
-        GA.Business.ML.Agents.ChatHistoryTurn[] history = [new("user", "I just bought a capo."), new("assistant", "Nice!")];
-        GA.Business.ML.Agents.IOrchestratorSkill skill = Capo;
+        ChatHistoryTurn[] history = [new("user", "I just bought a capo."), new("assistant", "Nice!")];
+        IOrchestratorSkill skill = Capo;
 
         var response = await skill.ExecuteAsync("If I put it on the 2nd fret, what changes?", history);
 
         Assert.That(response.Declined, Is.True, response.Result);
+    }
+
+    private static readonly IReadOnlyList<ChatHistoryTurn> CapoTwoGShape =
+    [
+        new("user", "With a capo on fret 2, what key does a G shape sound in?"),
+        new("assistant", "A **G shape** with a capo on fret **2** sounds as **A** (A major)."),
+    ];
+
+    // An elliptical follow-up names only what changed; the other argument comes from the
+    // previous capo question.
+    [TestCase("And a C shape?", "sounds as **D**")]
+    [TestCase("and the Em shape?", "sounds as **F#m**")]
+    [TestCase("What about capo 4?", "sounds as **B**")]
+    public async Task EllipticalFollowUp_TakesTheMissingArgumentFromThePreviousQuestion(string prompt, string expected)
+    {
+        var response = await Capo.ExecuteAsync(prompt, CapoTwoGShape);
+
+        Assert.That(response.Declined, Is.False);
+        Assert.That(response.Result, Does.Contain(expected));
+    }
+
+    [TestCase("And a C shape?")]
+    [TestCase("What about capo 4?")]
+    public async Task EllipticalFollowUp_WithoutHistory_Declines(string prompt)
+    {
+        var response = await Capo.ExecuteAsync(prompt, []);
+
+        Assert.That(response.Declined, Is.True);
+    }
+
+    // A new question that happens to name a fret or a shape is not a continuation of the
+    // previous calculation (Codex review on #913).
+    [TestCase("Can I use capo 4 on a 12-string?")]
+    [TestCase("How do I finger a C shape?")]
+    public async Task NewQuestionNamingOneArgument_AfterACapoQuestion_Declines(string prompt)
+    {
+        var response = await Capo.ExecuteAsync(prompt, CapoTwoGShape);
+
+        Assert.That(response.Declined, Is.True, response.Result);
+    }
+
+    [Test]
+    public async Task UnrelatedFollowUp_AfterACapoQuestion_Declines()
+    {
+        var response = await Capo.ExecuteAsync("How do I develop a good finger vibrato?", CapoTwoGShape);
+
+        Assert.That(response.Declined, Is.True);
     }
 }
