@@ -88,10 +88,7 @@ internal static class Program
             {
                 rawCount++;
 
-                var relFrets = VoicingDecomposer.GetRelativeFrets(voicing.Positions);
-                if (relFrets == null) continue; // malformed, same rule as CLI
-
-                var shape = BuildRelativeFretSignature(relFrets);
+                var shape = VoicingDecomposer.GetShapeSignature(voicing.Positions);
                 var pcMask = BuildPitchClassMask(voicing.Notes);
                 var key = (shape, pcMask);
 
@@ -575,21 +572,8 @@ internal static class Program
     // RunExportEmbeddingsAsync). Kept identical so the corpus counts
     // match the CLI exactly.
     // ================================================================
+    // The shape key itself is VoicingDecomposer.GetShapeSignature, shared with the CLI.
     private readonly record struct DedupCandidate(Voicing Voicing, int Cost);
-
-    private static string BuildRelativeFretSignature(RelativeFret[] relativeFrets)
-    {
-        var sb = new StringBuilder(relativeFrets.Length * 3);
-        for (var i = 0; i < relativeFrets.Length; i++)
-        {
-            if (i > 0) sb.Append('-');
-            var rf = relativeFrets[i];
-            if (rf.Equals(RelativeFret.Min)) sb.Append('x');
-            else sb.Append(rf.Value);
-        }
-
-        return sb.ToString();
-    }
 
     private static int BuildPitchClassMask(MidiNote[] notes)
     {
