@@ -170,18 +170,17 @@ public sealed partial class ImprovisationSkill(
 
         var structured = await extractor.ExtractAsync(message, cancellationToken).ConfigureAwait(false);
 
+        // No chord to work on ("Which scale should I solo with?" after "a 12-bar blues in A"):
+        // decline, so the agent that reads the conversation answers instead of the user
+        // being told to name a chord they already gave.
         if (string.IsNullOrWhiteSpace(structured.ChordSymbol))
         {
             return new AgentResponse
             {
+                Declined = true,
                 AgentId = $"skill.{Name.ToLowerInvariant()}",
-                Result =
-                    "I couldn't find a chord name in your request. Name one chord " +
-                    "(e.g. 'Cmaj7', 'G7', 'Am7b5') and I'll suggest scales to improvise " +
-                    "over it, or a run of chords (e.g. 'Am F C G') and I'll give the " +
-                    "arpeggio and scales for each. Roman-numeral progressions (ii-V-I) " +
-                    "need concrete chord symbols — name the chords in your key.",
-                Confidence = 0.2f,
+                Result = "Name a chord (e.g. 'Cmaj7') or a run of chords (e.g. 'Am F C G').",
+                Confidence = 0.1f,
                 Evidence = [],
                 Assumptions = ["Typed parser produced no ChordSymbol from the query."],
             };
@@ -624,7 +623,9 @@ public sealed partial class ImprovisationSkill(
         QualityKind.Minor7 =>
         [
             new("Dorian", "natural 6 — modern jazz default"),
-            new("Aeolian (minor)", "b6 — darker, fits ii in minor keys"),
+            // Not "ii in minor keys": a minor key's ii is m7b5 (Locrian). An m7 is Aeolian as the
+            // minor key's i or the major key's vi (Am7 in A minor or in C major).
+            new("Aeolian (minor)", "b6 — darker; the i chord of a minor key, or vi in a major key"),
             new("Phrygian", "b2 — Spanish / modal flavor over static m7"),
         ],
         QualityKind.Minor =>

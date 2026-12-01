@@ -306,6 +306,77 @@ public class DeclinedIntentFallThroughTests
         Assert.That(intent.ReceivedQuery, Is.Null);
     }
 
+    // "And in its relative minor?" after "What are the diatonic chords in C major?" claims the
+    // relative-key skill on its own words, which finds no key in it and declines. Read with the
+    // previous user turn it is a diatonic-chords question, so the intent that resolves
+    // follow-ups gets it before the agent path does (eval case conv-key-followup-minor).
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    [TestCase(false, false)]
+    public async Task DeclinedPick_RoutesWithThePreviousUserTurn(bool resolvesFollowUps, bool streaming)
+    {
+        const string previous = "What are the diatonic chords in C major?";
+        const string followUp = "And in its relative minor?";
+        var vectors = new Dictionary<string, float[]>
+        {
+            [followUp] = [1f, 0f, 0f],
+            [HintedDecliner.Example] = [1f, 0f, 0f],
+            [previous] = [0f, 1f, 0f],
+            [$"{previous} {followUp}"] = [0f, 1f, 0f],
+        };
+        var decliner = new HintedDecliner();
+        var resolver = new HistoryRecordingIntent(examplePrompt: previous, resolvesFollowUps: resolvesFollowUps);
+        var chat = new RecordingChatClient();
+        using var factory = new TestWebApplicationFactory().WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Ollama:Endpoint", "http://127.0.0.1:9");
+            builder.UseSetting("Ollama:BaseUrl", "http://127.0.0.1:9");
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<IIntent>();
+                services.AddSingleton<IIntent>(decliner);
+                services.AddSingleton<IIntent>(resolver);
+                var embeddings = new KeyedEmbeddingGenerator(vectors);
+                services.RemoveAll<IEmbeddingGenerator<string, Embedding<float>>>();
+                services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(embeddings);
+                services.RemoveAll<IEmbeddingGeneratorFactory>();
+                services.AddSingleton<IEmbeddingGeneratorFactory>(new KeyedEmbeddingGeneratorFactory(embeddings));
+                services.RemoveAll<IChatClient>();
+                services.AddSingleton<IChatClient>(chat);
+            });
+        });
+        using var scope = factory.Services.CreateScope();
+        var orchestrator = scope.ServiceProvider.GetRequiredService<ProductionOrchestrator>();
+        var request = new ChatRequest(
+            followUp,
+            History:
+            [
+                new ConversationTurn("user", previous, DateTimeOffset.UnixEpoch),
+                new ConversationTurn("assistant", "C, Dm, Em, F, G, Am and B°.", DateTimeOffset.UnixEpoch),
+            ]);
+
+        var response = streaming
+            ? await orchestrator.AnswerStreamingAsync(request, _ => Task.CompletedTask)
+            : await orchestrator.AnswerAsync(request);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(decliner.Calls, Is.EqualTo(1));
+            if (resolvesFollowUps)
+            {
+                Assert.That(response.Routing?.AgentId, Is.EqualTo(resolver.Id));
+                Assert.That(resolver.ReceivedQuery, Is.EqualTo(followUp), "the intent parses the raw message");
+                Assert.That(resolver.ReceivedHistory?.Select(t => t.Content), Does.Contain(previous));
+                Assert.That(chat.Prompts, Is.Empty, "the intent answers without the LLM agent path");
+            }
+            else
+            {
+                Assert.That(resolver.ReceivedQuery, Is.Null, "an intent that does not resolve follow-ups is not given one");
+                Assert.That(response.Routing?.AgentId, Is.Not.EqualTo(resolver.Id));
+            }
+        });
+    }
+
     private static WebApplicationFactory<Program> CreateFactory(
         IIntent intent,
         IChatClient chat,
@@ -327,11 +398,37 @@ public class DeclinedIntentFallThroughTests
             });
         });
 
+    // An intent that resolves follow-ups but cannot decline one (an LLM-backed skill) is asked
+    // first whether it takes the message; one it does not take falls through to the agent path.
+    [Test]
+    public async Task EllipticalFollowUp_TheIntentDoesNotAccept_FallsThrough()
+    {
+        const string capoQuestion = "With a capo on fret 2, what key does a G shape sound in?";
+        var intent = new HistoryRecordingIntent(examplePrompt: capoQuestion, resolvesFollowUps: true, acceptsFollowUp: false);
+        var chat = new RecordingChatClient();
+        using var factory = CreateFactory(intent, chat, new TopicEmbeddingGenerator("capo"));
+        using var scope = factory.Services.CreateScope();
+        var orchestrator = scope.ServiceProvider.GetRequiredService<ProductionOrchestrator>();
+        var request = new ChatRequest(
+            "And a C shape?",
+            History: [new ConversationTurn("user", capoQuestion, DateTimeOffset.UnixEpoch)]);
+
+        var response = await orchestrator.AnswerAsync(request);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(intent.ReceivedQuery, Is.Null);
+            Assert.That(response.Routing?.AgentId, Is.Not.EqualTo(intent.Id));
+        });
+    }
+
     private sealed class HistoryRecordingIntent(
         string examplePrompt = "Describe his playing style.",
-        bool resolvesFollowUps = false) : IIntent
+        bool resolvesFollowUps = false,
+        bool acceptsFollowUp = true) : IIntent
     {
         public bool ResolvesFollowUps => resolvesFollowUps;
+        public bool AcceptsFollowUp(string message) => resolvesFollowUps && acceptsFollowUp;
         public string? ReceivedQuery { get; private set; }
         public IReadOnlyList<ChatHistoryTurn>? ReceivedHistory { get; private set; }
         public string Id => "skill.recording";

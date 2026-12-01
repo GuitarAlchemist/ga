@@ -43,6 +43,11 @@ public interface IIntent
     /// together with the previous user turn. Default: <c>false</c>.</summary>
     bool ResolvesFollowUps => false;
 
+    /// <summary>Asked before the intent gets a message read with the previous user turn: an
+    /// intent that resolves follow-ups but cannot decline one takes only those it answers.
+    /// Default: <see cref="ResolvesFollowUps"/>.</summary>
+    bool AcceptsFollowUp(string message) => ResolvesFollowUps;
+
     /// <summary>Run the intent against the user query. Implementations should
     /// return a zero-confidence result rather than throwing for recoverable
     /// errors (e.g. unparseable input) so the chatbot pipeline can degrade

@@ -41,9 +41,56 @@ public sealed class KeyIdentificationSkill(IChatClient chatClient, ILogger<KeyId
     public override bool CanHandle(string message) =>
         KeyIdentificationService.IsKeyIdentificationQuery(message);
 
-    public override async Task<AgentResponse> ExecuteAsync(string message, CancellationToken cancellationToken = default)
+    public override Task<AgentResponse> ExecuteAsync(string message, CancellationToken cancellationToken = default) =>
+        AnswerAsync(message, KeyIdentificationService.ExtractChords(message), fromHistory: false, cancellationToken);
+
+    /// <summary>
+    /// A follow-up that names no chord ("What key am I in?" after "I'm playing Am F C G over
+    /// and over.") asks about the progression of the latest user turn that names two or more
+    /// chords. Without one, the skill declines as it does without history.
+    /// </summary>
+    public Task<AgentResponse> ExecuteAsync(
+        string message,
+        IReadOnlyList<ChatHistoryTurn> history,
+        CancellationToken cancellationToken = default)
     {
-        var chords     = KeyIdentificationService.ExtractChords(message);
+        var chords = KeyIdentificationService.ExtractChords(message);
+        if (chords.Count > 0) return AnswerAsync(message, chords, fromHistory: false, cancellationToken);
+
+        for (var i = history.Count - 1; i >= 0; i--)
+        {
+            if (!history[i].Role.Equals("user", StringComparison.OrdinalIgnoreCase)) continue;
+            var earlier = LongestChordRun(history[i].Content);
+            if (earlier.Count >= 2) return AnswerAsync(message, earlier, fromHistory: true, cancellationToken);
+        }
+        return AnswerAsync(message, chords, fromHistory: false, cancellationToken);
+    }
+
+    /// <summary>
+    /// The longest run of consecutive words that are chords. A sentence that states a progression
+    /// can hold other capital letters ("The A section goes Cm7 F7 ..."): the progression is the
+    /// run, and a lone chord-like word in the prose is not part of it.
+    /// </summary>
+    internal static IReadOnlyList<string> LongestChordRun(string text)
+    {
+        List<string> best = [], current = [];
+        foreach (var word in text.Split((char[])[' ', '\t', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            var found = KeyIdentificationService.ExtractChords(word.Trim(',', '.', ';', ':', '!', '?', '(', ')', '"'));
+            if (found.Count > 0)
+            {
+                current.AddRange(found);
+                continue;
+            }
+            if (current.Count > best.Count) best = current;
+            current = [];
+        }
+        return current.Count > best.Count ? current : best;
+    }
+
+    private async Task<AgentResponse> AnswerAsync(
+        string message, IReadOnlyList<string> chords, bool fromHistory, CancellationToken cancellationToken)
+    {
         var candidates = KeyIdentificationService.Identify(chords);
 
         Logger.LogDebug("KeyIdentificationSkill: chords={Chords}, candidates={Count}",
@@ -72,6 +119,9 @@ public sealed class KeyIdentificationSkill(IChatClient chatClient, ILogger<KeyId
 
         return result with
         {
+            Assumptions = fromHistory
+                ? [.. result.Assumptions, $"Progression taken from an earlier turn: {string.Join(" ", chords)}."]
+                : result.Assumptions,
             Evidence =
             [
                 .. result.Evidence,

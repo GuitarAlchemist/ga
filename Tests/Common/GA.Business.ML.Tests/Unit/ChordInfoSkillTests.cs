@@ -89,6 +89,31 @@ public class ChordInfoSkillTests
         Assert.That(response.Result, Is.EqualTo(expected));
     }
 
+    // A progression is not a question about one chord. The skill used to answer "G dominant 7 chord
+    // contains G, B, D, and F." to a Chinese question about the key of Dm7, G7, Cmaj7.
+    [TestCase("这些和弦Dm7，G7，Cmaj7在哪个调？")]
+    [TestCase("请问A、E、F#m、D这个进行的调性是什么？")]
+    [TestCase("What key is Dm7 G7 Cmaj7 in?")]
+    public async Task Progression_IsDeclined(string prompt)
+    {
+        var response = await Skill.ExecuteAsync(prompt);
+
+        Assert.That(response.Declined, Is.True, response.Result);
+    }
+
+    [TestCase("What notes are in a G chord in the key of C?", "G major chord contains G, B, and D.")]
+    [TestCase("Cmaj7 和弦由哪些音组成？", "C major 7 chord contains C, E, G, and B.")]
+    // The tones of a named chord are not a progression (Codex on #961).
+    [TestCase("Does a C major chord contain C, E and G?", "C major chord contains C, E, and G.")]
+    public async Task OneChordQuestion_NamingAnotherRoot_IsStillAnswered(string prompt, string expected)
+    {
+        var response = await Skill.ExecuteAsync(prompt);
+
+        // A question that claims a note gets that claim checked first (#950): "Yes: C is the root
+        // of a C major chord." The spelling still ends the answer.
+        Assert.That(response.Result, Does.EndWith(expected));
+    }
+
     // A plural question asks for every chord holding the notes, even when they also spell one chord.
     [Test]
     public async Task PluralQuestion_ListsEveryChordHoldingAFullNoteSet()

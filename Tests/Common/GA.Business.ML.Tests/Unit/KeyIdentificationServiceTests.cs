@@ -30,6 +30,13 @@ public class KeyIdentificationServiceTests
     [TestCase("C° Cø7 CΔ7 C/E D/F#", new[] { "C°", "Cø7", "CΔ7", "C/E", "D/F#" })]
     // Order and repeats are kept: the cadence weight reads the last two chords.
     [TestCase("What key is C D G C in?", new[] { "C", "D", "G", "C" })]
+    // Chinese and Japanese are written without spaces, and their letters are \w, so a chord
+    // that touches them has no word boundary. Full-width punctuation separates chords too.
+    [TestCase("C Am F G是什么调？", new[] { "C", "Am", "F", "G" })]
+    [TestCase("和弦C、Am、F、G是什么调", new[] { "C", "Am", "F", "G" })]
+    [TestCase("这些和弦Dm7，G7，Cmaj7在哪个调", new[] { "Dm7", "G7", "Cmaj7" })]
+    [TestCase("ما هي مقام الكوردات Am-F-C-G؟", new[] { "Am", "F", "C", "G" })]
+    [TestCase("Quelle tonalité pour C–Am–F–G ?", new[] { "C", "Am", "F", "G" })]
     public void ExtractChords_ReadsTheProgressionAsWritten(string query, string[] expected) =>
         Assert.That(KeyIdentificationService.ExtractChords(query), Is.EqualTo(expected));
 

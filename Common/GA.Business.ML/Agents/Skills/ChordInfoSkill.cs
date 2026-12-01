@@ -1,6 +1,7 @@
 namespace GA.Business.ML.Agents.Skills;
 
 using System.Text.RegularExpressions;
+using GA.Domain.Services.Tonal;
 
 /// <summary>
 /// Answers basic chord-note questions from deterministic interval formulas.
@@ -111,6 +112,14 @@ public sealed partial class ChordInfoSkill(ILogger<ChordInfoSkill> logger) : IOr
 
     public Task<AgentResponse> ExecuteAsync(string message, CancellationToken cancellationToken = default)
     {
+        // Three or more chords are a progression, which this skill would answer with its first chord
+        // alone. A note-set question ("what chord is F A C E") also reads as several chords, and so do the
+        // tones of a named chord ("does a C major chord contain C, E and G?"); both are kept.
+        if (ReadQuestionNotes(message) is null && !ChordQuestionRegex().IsMatch(message) && NamesAProgression(message))
+        {
+            return Task.FromResult(AgentResponse.Decline(AgentIds.Theory, "The question names a chord progression, not one chord."));
+        }
+
         var parsed = TryParse(message);
         // Only a question about a named chord can claim it holds a note; in "what chord contains
         // C E G?" the notes are the question.
@@ -168,6 +177,9 @@ public sealed partial class ChordInfoSkill(ILogger<ChordInfoSkill> logger) : IOr
             Assumptions = []
         });
     }
+
+    private static bool NamesAProgression(string message) =>
+        KeyIdentificationService.ExtractChords(message).Distinct(StringComparer.Ordinal).Count() >= 3;
 
     private static (string Root, string Quality)? TryParse(string message)
     {

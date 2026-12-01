@@ -87,6 +87,11 @@ public class OrchestratorCascadeParityTests
     // for voicings; the intent router decides where such a question goes.
     [TestCase("With a capo on fret 3, what key does a G shape sound in?")]
     [TestCase("What does an Em shape sound like with capo 2?")]
+    // "fingering" and "chord shape" also name what the hand already plays (multilingual probe,
+    // 2026-11-29: these English phrasings were answered with a list of voicings).
+    [TestCase("A capo is clamped on the 3rd fret, and I play the fingering for a G chord. What key does it sound in?")]
+    [TestCase("With the capo on the 3rd fret, what key results from the G chord shape?")]
+    [TestCase("What fret span does the fingering x32010 require?")]
     public async Task ChordShapeMention_GoesToIntentRouting_NotTheVoicingGuard(string prompt)
     {
         var intent = new FixedIntent(declined: false);

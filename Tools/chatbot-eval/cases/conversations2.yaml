@@ -151,3 +151,52 @@
   # with commas, hyphens or en dashes ("La – Do – Mi").
   any: ["La, Do et Mi", "La, Do, Mi", "La-Do-Mi", "La – Do – Mi", "La - Do - Mi", "A, C, E", "A, C and E", "A-C-E", "A – C – E", "A C E"]
   min_len: 10
+
+# --- long working sessions on one piece (6 turns; each follow-up leans on earlier turns) ---
+- id: s-autumn-leaves
+  kind: conversation
+  turns:
+    - "I'm learning Autumn Leaves. The A section goes Cm7 F7 Bbmaj7 Ebmaj7 Am7b5 D7 Gm."
+    - "What key is it in?"
+    - "Which scale can I improvise with over the first four chords?"
+    - "And over the Am7b5 D7 Gm part?"
+    - "Give me a drop 2 voicing for the Cm7."
+    - "Now transpose the whole A section up a whole step."
+  all: [Dm7, G7, Cmaj7, Fmaj7]
+  any: [Bm7b5, "Bm7♭5", "Bø7", "Bm7(b5)"]
+  min_len: 60
+
+- id: s-pop-capo
+  kind: conversation
+  turns:
+    - "I'm working on a song that uses G D Em C."
+    - "What key is that?"
+    - "If I put a capo on the 2nd fret and keep the same shapes, what key does it sound in?"
+    - "What chord names would I play without a capo to sound the same?"
+    - "Suggest one chord for a bridge that adds some tension."
+    - "Give me a simple strumming pattern for the verse."
+  any: [down, up, "D D U", "D-D-U", "D U"]
+  min_len: 60
+
+- id: s-blues-a
+  kind: conversation
+  turns:
+    - "I'm practicing a 12-bar blues in A."
+    - "What are the three chords?"
+    - "Which scale should I solo with?"
+    - "What notes are in that scale?"
+    - "Which of those is the blue note?"
+    - "Give me a short practice plan for this blues."
+  any: [minutes, min, pentatonic, blues]
+  min_len: 150
+
+- id: s-ballad-modal
+  kind: conversation
+  turns:
+    - "My song is in D major and the verse goes D G A D."
+    - "I want the chorus to sound darker. Which chords could I borrow?"
+    - "What notes are in the first chord you suggested?"
+    - "How would that chord move smoothly back to D?"
+    - "Can I play a Bb chord in this song, and why does it work?"
+    - "Write me a 4-chord chorus using one borrowed chord."
+  min_len: 60

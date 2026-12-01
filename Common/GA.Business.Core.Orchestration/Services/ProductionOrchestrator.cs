@@ -138,22 +138,20 @@ public class ProductionOrchestrator(
                     ["routing.fallback_id"] = next,
                     ["routing.note"]        = "intent found no input it handles; a routing hint had lifted it over the semantic pick, which gets the question",
                 });
+
+    // Only words that ask for voicings. "fingering", "chord shape", "shell", "grip" and
+    // "fretting" also name what the hand already plays ("I play the fingering for a G chord with a
+    // capo on fret 3", "the fret span of the fingering x32010"), and the guard sent such questions
+    // to the voicing agent. Voicing requests phrased with them still reach it through VoicingIntent.
     private static readonly string[] ExplicitVoicingKeywords =
     [
         "voicing",
         "voicings",
-        "chord shape",
-        "chord shapes",
-        "fingering",
-        "fingerings",
         "drop 2",
         "drop2",
         "drop 3",
         "drop3",
         "rootless",
-        "shell",
-        "grip",
-        "fretting"
     ];
 
     /// <summary>
@@ -394,11 +392,11 @@ public class ProductionOrchestrator(
     {
         var match = await intentRouter.RouteAsync(routingMessage, services, ct);
         EmitRoutingTrace(match);
+        var readWithPreviousTurn = false;
         if (match is null && contextualRoutingMessage is not null)
         {
-            match = await intentRouter.RouteAsync(contextualRoutingMessage, services, ct);
-            EmitRoutingTrace(match, "routing.candidates.with_previous_turn");
-            if (match is { Intent.ResolvesFollowUps: false }) match = null;
+            match = await RouteWithPreviousTurnAsync(contextualRoutingMessage, turn.Message, ct);
+            readWithPreviousTurn = true;
         }
 
         if (match is not { } pick) return null;
@@ -416,13 +414,40 @@ public class ProductionOrchestrator(
             ? f
             : (IntentFallback?)null;
         EmitDeclinedTrace(pick.Intent.Id, fallback?.Intent.Id);
-        if (fallback is not { } next) return null;
+        if (fallback is { } next)
+        {
+            if (await DispatchIntentAsync(turn, next.Intent, next.Confidence, ct) is { } fallbackAnswer)
+                return fallbackAnswer;
 
-        if (await DispatchIntentAsync(turn, next.Intent, next.Confidence, ct) is { } fallbackAnswer)
-            return fallbackAnswer;
+            EmitDeclinedTrace(next.Intent.Id, next: null);
+        }
 
-        EmitDeclinedTrace(next.Intent.Id, next: null);
+        // An elliptical follow-up can claim an intent on its own words and still be a question
+        // about the previous turn ("And in its relative minor?" after the diatonic chords of
+        // C major claims the relative-key skill, which finds no key in it). Read with the
+        // previous user turn, it goes to an intent that resolves follow-ups, if one other than
+        // the intents that declined it wins.
+        if (readWithPreviousTurn || contextualRoutingMessage is null) return null;
+        if (await RouteWithPreviousTurnAsync(contextualRoutingMessage, turn.Message, ct) is not { } retry) return null;
+        if (retry.Intent.Id == pick.Intent.Id || retry.Intent.Id == fallback?.Intent.Id) return null;
+        if (IsTabIntentWithoutTab(retry.Intent.Id, turn.Message)) return null;
+
+        if (await DispatchIntentAsync(turn, retry.Intent, retry.Confidence, ct) is { } retryAnswer)
+            return retryAnswer;
+
+        EmitDeclinedTrace(retry.Intent.Id, next: null);
         return null;
+    }
+
+    /// <summary>
+    /// Routes the message read with the previous user turn. Only an intent that resolves
+    /// follow-ups and accepts this one may take it: it still parses the raw message with the history.
+    /// </summary>
+    private async Task<IntentMatch?> RouteWithPreviousTurnAsync(string contextualRoutingMessage, string message, CancellationToken ct)
+    {
+        var match = await intentRouter.RouteAsync(contextualRoutingMessage, services, ct);
+        EmitRoutingTrace(match, "routing.candidates.with_previous_turn");
+        return match is { Intent.ResolvesFollowUps: true } m && m.Intent.AcceptsFollowUp(message) ? match : null;
     }
 
     /// <summary>
@@ -877,7 +902,7 @@ public class ProductionOrchestrator(
     // capo and CAGED questions do, not a request for voicings. The guard used to match it and sent
     // "with a capo on fret 3, what key does a G shape sound in?" to the voicing agent (issue #888);
     // such questions now go to the semantic intent router. The chord-name form of the remaining
-    // nouns ("Cmaj7 voicing", "Am fingering") is covered by the keywords.
+    // nouns ("Cmaj7 voicing") is covered by the keywords.
     private static bool IsExplicitVoicingRequest(string message)
     {
         var lower = message.ToLowerInvariant();

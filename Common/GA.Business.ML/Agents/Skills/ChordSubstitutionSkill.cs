@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using GA.Domain.Core.Primitives.Notes;
 using GA.Domain.Core.Theory.Atonal;
 using GA.Domain.Services.Atonal.Grothendieck;
+using GA.Domain.Services.Chords.Parsing;
 
 /// <summary>
 /// Returns harmonically-close chord substitutions using Grothendieck ICV distance —
@@ -67,9 +68,10 @@ public sealed class ChordSubstitutionSkill(
 
     // Extended chord symbol pattern — matches triads AND 7th chords (longer alternations first).
     // Case-sensitive: "M7" is major 7, "m7" minor 7. A bare "M" is left out so prose such as
-    // "I AM" does not read as an A major chord.
+    // "I AM" does not read as an A major chord. ChordMentionBoundary, not \b, so a chord next to
+    // Chinese text ("G7的替代和弦") is read.
     private static readonly Regex ExtendedChordSymbol =
-        new(@"\b(?<root>[A-G])(?<acc>[b#]?)(?<qual>m7b5|dim7|maj7|M7|m7|7|min|m|dim|aug|\+)?(?!\w)",
+        new(ChordMentionBoundary.Start + @"(?<root>[A-G])(?<acc>[b#]?)(?<qual>m7b5|dim7|maj7|M7|m7|7|min|m|dim|aug|\+)?" + ChordMentionBoundary.End,
             RegexOptions.Compiled);
 
     // A root named after "in" or "key of" is the key of the question ("in C major", "in the key
@@ -169,10 +171,30 @@ public sealed class ChordSubstitutionSkill(
         logger.LogDebug("ChordSubstitutionSkill: {Chord} → {Count} substitutions", chordName, nearby.Count);
 
         var result = new StringBuilder();
-        result.AppendLine($"Harmonic substitutions for **{chordName}** (ranked by ICV distance):");
-        result.AppendLine();
-
         var evidence = new List<string> { $"Source chord: {chordName} (bitmask {sourceSet.PitchClassMask})" };
+
+        // A dominant 7th's tritone substitute is the same chord transposed by a tritone, so its
+        // ICV is identical and it never shows among the ICV neighbours. It is still the first
+        // substitute a player reaches for ("tritone substitution for G7" was answered without Db7).
+        if (TryParseChordMatch(chordMatches[0]) is { } source && source.Intervals.SequenceEqual(Dom7))
+        {
+            var sub = $"{RootNames[(source.Root + 6) % 12]}7";
+            var third = RootNames[(source.Root + 4) % 12];
+            var seventh = RootNames[(source.Root + 10) % 12];
+            result.AppendLine($"Harmonic substitutions for **{chordName}**:");
+            result.AppendLine();
+            result.AppendLine(
+                $"- **{sub}** — tritone substitution: its root is a tritone from {chordName}'s, and it keeps " +
+                $"{chordName}'s guide tones {third} and {seventh} (3rd and 7th swap roles), so it resolves to the same chord by half step.");
+            result.AppendLine();
+            result.AppendLine("Close by ICV distance:");
+            evidence.Add($"Tritone substitute: {sub} (root + 6 semitones, shared guide tones {third} and {seventh})");
+        }
+        else
+        {
+            result.AppendLine($"Harmonic substitutions for **{chordName}** (ranked by ICV distance):");
+        }
+        result.AppendLine();
 
         foreach (var (set, delta, cost) in nearby)
         {

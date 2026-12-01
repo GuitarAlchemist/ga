@@ -10,6 +10,23 @@ public class ImprovisationSkillTests
     private static ImprovisationSkill MakeSkill() =>
         new(NullLogger<ImprovisationSkill>.Instance, null!);
 
+    // Multilingual probe (2026-11-29): the judge marked every Am7 answer down for "Aeolian fits ii
+    // in minor keys"; a minor key's ii is m7b5, and Am7 is i in A minor or vi in C major.
+    [Test]
+    public async Task Minor7_DescribesAeolianByItsDegree()
+    {
+        var skill = new ImprovisationSkill(
+            NullLogger<ImprovisationSkill>.Instance, new GA.Business.ML.Search.TypedMusicalQueryExtractor());
+
+        var response = await skill.ExecuteAsync("Which scale should I solo with over Am7?");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.Result, Does.Not.Contain("ii in minor keys"));
+            Assert.That(response.Result, Does.Contain("the i chord of a minor key, or vi in a major key"));
+        });
+    }
+
     [Test]
     public void Metadata_ExposesExamplePrompts()
     {
@@ -397,6 +414,31 @@ public class ImprovisationSkillTests
             Assert.That(response.Result, Does.Contain("arpeggio **F**"));
             Assert.That(response.Result, Does.Contain("**F Lydian**"));
             Assert.That(response.Result, Does.Not.Contain("F over C"));
+        });
+    }
+
+    // Long sessions (2026-11-29): after "I'm practicing a 12-bar blues in A" and "What are the
+    // three chords?", "Which scale should I solo with?" got "I couldn't find a chord name in
+    // your request" as the answer. With no chord to work on, the skill hands the turn to the
+    // agent that reads the conversation.
+    [TestCase("Which scale should I solo with?")]
+    [TestCase("Which scale can I improvise with over the first four chords?")]
+    public async Task ExecuteAsync_NoChordInTheQuestion_Declines(string question)
+    {
+        ChatHistoryTurn[] history =
+        [
+            new("user", "I'm practicing a 12-bar blues in A."),
+            new("assistant", "The form uses A7, D7 and E7."),
+        ];
+        IOrchestratorSkill skill = new ImprovisationSkill(
+            NullLogger<ImprovisationSkill>.Instance, new GA.Business.ML.Search.TypedMusicalQueryExtractor());
+
+        var response = await skill.ExecuteAsync(question, history);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.Declined, Is.True);
+            Assert.That(response.Result, Does.Not.Contain("couldn't find a chord name"));
         });
     }
 
