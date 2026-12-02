@@ -9,7 +9,9 @@ services:
     container_name: ga-mongodb
     restart: unless-stopped
     ports:
-      - "27017:27017"
+      # Loopback only: other containers reach MongoDB as mongodb:27017 on the compose
+      # network, so the host port serves local tools alone, not the LAN.
+      - "127.0.0.1:27017:27017"
     environment:
       MONGO_INITDB_DATABASE: guitar-alchemist
       MONGO_INITDB_ROOT_USERNAME: admin
