@@ -59,9 +59,11 @@ jobs:
           if [ -z "$BASE" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           changed=$(git diff --name-only "$BASE" HEAD)
           echo "$changed"
+          # The harness routes follow-ups with production's enricher and skill-intent adapter, so those
+          # orchestration files count as routing files.
           # A here-string, not a pipe: grep -q exits at the first match, and with pipefail the
           # SIGPIPE of a still-writing echo would turn a match into a skip.
-          if grep -qE '^(Common/GA\.Business\.ML/(Agents|Skills)/|Tests/Common/GA\.Business\.ML\.Tests/Eval/|Tests/Common/GA\.Business\.ML\.Tests/Data/routing-eval-prompts\.json$|Scripts/routing-eval-gate\.ps1$|\.github/workflows/routing-eval-gate\.yml$)' <<< "$changed"; then
+          if grep -qE '^(Common/GA\.Business\.ML/(Agents|Skills)/|Common/GA\.Business\.Core\.Orchestration/(Services/RoutingContextEnricher\.cs$|Intents/)|Tests/Common/GA\.Business\.ML\.Tests/Eval/|Tests/Common/GA\.Business\.ML\.Tests/Data/routing-eval-prompts\.json$|Scripts/routing-eval-gate\.ps1$|\.github/workflows/routing-eval-gate\.yml$)' <<< "$changed"; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
