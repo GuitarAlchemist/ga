@@ -355,6 +355,43 @@ public sealed class SemanticIntentRouter(
         };
     }
 
+    /// <summary>
+    /// The intent that takes an elliptical follow-up routed together with the previous user turn:
+    /// <paramref name="match"/>'s own intent if it resolves follow-ups and accepts
+    /// <paramref name="message"/>, else the best runner-up that does and trails it by less than
+    /// <see cref="MinMargin"/>; null when none does. A near tie is specific to neither intent
+    /// ("And in E minor?" after "What are the chords in G major?" puts chordinfo 0.001 ahead of
+    /// diatonicchords), so the intent that can resolve the follow-up takes it.
+    /// </summary>
+    public IntentMatch? PickFollowUpResolver(IntentMatch match, IEnumerable<IIntent> intents, string message) =>
+        PickFollowUpResolver(match, intents, message, MinMargin, MinConfidence);
+
+    /// <inheritdoc cref="PickFollowUpResolver(IntentMatch, IEnumerable{IIntent}, string)"/>
+    /// <param name="match">The router's pick for the message read with the previous user turn.</param>
+    /// <param name="intents">The registered intents, to resolve a runner-up by id.</param>
+    /// <param name="message">The raw follow-up, which the intent must accept.</param>
+    /// <param name="minMargin">The router's <see cref="MinMargin"/>; 0 takes no runner-up.</param>
+    /// <param name="minConfidence">The router's <see cref="MinConfidence"/>.</param>
+    public static IntentMatch? PickFollowUpResolver(
+        IntentMatch match, IEnumerable<IIntent> intents, string message, float minMargin, float minConfidence)
+    {
+        if (TakesFollowUp(match.Intent, message)) return match;
+        if (minMargin <= 0f) return null;
+
+        var byId = intents.DistinctBy(i => i.Id).ToDictionary(i => i.Id, StringComparer.Ordinal);
+        foreach (var candidate in match.Ranking.Skip(1))
+        {
+            if (match.Confidence - candidate.FinalScore >= minMargin || candidate.FinalScore < minConfidence) break;
+            if (byId.TryGetValue(candidate.IntentId, out var intent) && TakesFollowUp(intent, message))
+                return new IntentMatch(intent, candidate.FinalScore, candidate.MatchedSource) { Ranking = match.Ranking };
+        }
+
+        return null;
+
+        static bool TakesFollowUp(IIntent intent, string message) =>
+            intent.ResolvesFollowUps && intent.AcceptsFollowUp(message);
+    }
+
     /// <summary><see cref="IntentMatch.MatchedExample"/> of a match chosen by the
     /// keyword fallback rather than by cosine similarity.</summary>
     public const string KeywordFallbackSource = "(keyword fallback)";

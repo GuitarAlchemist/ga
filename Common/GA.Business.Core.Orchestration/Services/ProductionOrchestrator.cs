@@ -13,6 +13,7 @@ using GA.Business.ML.Agents.Skills;
 using GA.Business.ML.Embeddings;
 using GA.Business.ML.Retrieval;
 using GA.Business.ML.Tabs;
+using Microsoft.Extensions.DependencyInjection;
 
 /// <summary>
 /// Top-level orchestrator that unifies RAG, tab analysis, path optimization,
@@ -447,7 +448,9 @@ public class ProductionOrchestrator(
     {
         var match = await intentRouter.RouteAsync(contextualRoutingMessage, services, ct);
         EmitRoutingTrace(match, "routing.candidates.with_previous_turn");
-        return match is { Intent.ResolvesFollowUps: true } m && m.Intent.AcceptsFollowUp(message) ? match : null;
+        return match is { } top
+            ? intentRouter.PickFollowUpResolver(top, services.GetServices<IIntent>(), message)
+            : null;
     }
 
     /// <summary>

@@ -377,6 +377,95 @@ public class DeclinedIntentFallThroughTests
         });
     }
 
+    // Read with the previous turn, "And in E minor?" can score a near tie between an intent that
+    // answers from the message alone and one that resolves follow-ups (chordinfo 0.001 ahead of
+    // diatonicchords in production). A lead below the router's MinMargin is specific to neither,
+    // so the intent that resolves follow-ups takes the message; a clear lead does not hand it over.
+    [TestCase(0.1f, true)]
+    [TestCase(0.5f, false)]
+    public async Task ContextualNearTie_GoesToTheIntentThatResolvesFollowUps(float resolverOffAxis, bool resolverAnswers)
+    {
+        const string previous = "What are the chords in G major?";
+        const string followUp = "And in E minor?";
+        const string resolverExample = "List the diatonic chords of a key";
+        var vectors = new Dictionary<string, float[]>
+        {
+            [followUp] = [1f, 0f, 0f],
+            [HintedDecliner.Example] = [1f, 0f, 0f],
+            [$"{previous} {followUp}"] = [0f, 1f, 0f],
+            [CatalogIntent.Example] = [0f, 1f, 0f],
+            // Cosine with the contextual message: 0.995 (lead 0.005) or 0.894 (lead 0.106).
+            [resolverExample] = [resolverOffAxis, 1f, 0f],
+        };
+        var decliner = new HintedDecliner();
+        var catalog = new CatalogIntent();
+        var resolver = new HistoryRecordingIntent(examplePrompt: resolverExample, resolvesFollowUps: true);
+        var chat = new RecordingChatClient();
+        using var factory = new TestWebApplicationFactory().WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Ollama:Endpoint", "http://127.0.0.1:9");
+            builder.UseSetting("Ollama:BaseUrl", "http://127.0.0.1:9");
+            builder.UseSetting("AI:Routing:MinMargin", "0.03");
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<IIntent>();
+                services.AddSingleton<IIntent>(decliner);
+                services.AddSingleton<IIntent>(catalog);
+                services.AddSingleton<IIntent>(resolver);
+                var embeddings = new KeyedEmbeddingGenerator(vectors);
+                services.RemoveAll<IEmbeddingGenerator<string, Embedding<float>>>();
+                services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(embeddings);
+                services.RemoveAll<IEmbeddingGeneratorFactory>();
+                services.AddSingleton<IEmbeddingGeneratorFactory>(new KeyedEmbeddingGeneratorFactory(embeddings));
+                services.RemoveAll<IChatClient>();
+                services.AddSingleton<IChatClient>(chat);
+            });
+        });
+        using var scope = factory.Services.CreateScope();
+        var orchestrator = scope.ServiceProvider.GetRequiredService<ProductionOrchestrator>();
+        var request = new ChatRequest(
+            followUp,
+            History:
+            [
+                new ConversationTurn("user", previous, DateTimeOffset.UnixEpoch),
+                new ConversationTurn("assistant", "G, Am, Bm, C, D, Em and F#°.", DateTimeOffset.UnixEpoch),
+            ]);
+
+        var response = await orchestrator.AnswerAsync(request);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(decliner.Calls, Is.EqualTo(1));
+            Assert.That(catalog.Calls, Is.Zero, "an intent that does not resolve follow-ups is not given one");
+            if (resolverAnswers)
+            {
+                Assert.That(response.Routing?.AgentId, Is.EqualTo(resolver.Id));
+                Assert.That(resolver.ReceivedQuery, Is.EqualTo(followUp));
+                Assert.That(chat.Prompts, Is.Empty, "the intent answers without the LLM agent path");
+            }
+            else
+            {
+                Assert.That(resolver.ReceivedQuery, Is.Null, "a clear lead is not a near tie");
+                Assert.That(response.Routing?.AgentId, Is.Not.EqualTo(resolver.Id));
+            }
+        });
+    }
+
+    private sealed class CatalogIntent : IIntent
+    {
+        public const string Example = "Tell me about the G major chord";
+        public int Calls { get; private set; }
+        public string Id => "skill.catalog";
+        public string Description => "Describes one chord";
+        public IReadOnlyList<string> ExamplePrompts => [Example];
+
+        public Task<IntentResult> ExecuteAsync(string query, CancellationToken cancellationToken = default)
+        {
+            Calls++;
+            return Task.FromResult(new IntentResult("A chord page.", Confidence: 0.9f));
+        }
+    }
+
     private static WebApplicationFactory<Program> CreateFactory(
         IIntent intent,
         IChatClient chat,
