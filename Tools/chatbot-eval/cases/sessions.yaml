@@ -1,0 +1,73 @@
+# Long sessions (8 turns) for the GA chatbot, as a guitarist would hold them: each turn
+# builds on the earlier ones, and each session has a user correction. Every turn has its own
+# checks (steps), and every chord diagram in every answer is checked by the independent
+# theory oracle (internal/theory): notes in standard tuning, required chord tones, slash
+# bass, a playable stretch. Expected notes and chords were worked out by hand.
+#
+# Step checks: any / any2 / all / none / not_agent / min_len as in conversations.yaml, plus
+#   agent:    the answer must come from one of these agent ids
+#   voicings: require -> the answer must hold at least one diagram the oracle can verify
+
+- id: session-jazz-reharmonization
+  kind: session
+  steps:
+    - say: "I'm learning a jazz ii-V-I in C major, with seventh chords. What are the chords?"
+      all: [Dm7, G7, Cmaj7]
+    - say: "Show me how to play the G7 on guitar."
+      voicings: require
+    - say: "What's the tritone substitution for that G7?"
+      any: [Db7, "C#7"]
+    - say: "Which notes do G7 and Db7 share?"
+      all: [F]
+      any: [B, Cb]
+    - say: "Give me a voicing for Db7."
+      voicings: require
+    - say: "Now transpose the whole ii-V-I to F major."
+      all: [Gm7, C7, Fmaj7]
+    - say: "What's the tritone substitute of the V chord there?"
+      any: [Gb7, "F#7"]
+    - say: "Sorry, I meant Bb major, not F. Redo the ii-V-I in Bb."
+      all: [Cm7, F7, Bbmaj7]
+
+- id: session-blues-improvisation
+  kind: session
+  steps:
+    - say: "I want to jam over a 12-bar blues in A. What are the chords?"
+      all: [A7, D7, E7]
+    - say: "Which scale should I use to solo over it?"
+      any: ["minor pentatonic", "blues scale"]
+    - say: "What notes are in the A minor pentatonic scale?"
+      all: [A, C, D, E, G]
+      none: ["F#", "C#", "G#"]
+    - say: "And the A blues scale?"
+      all: [A, C, D, E, G]
+      any: [Eb, "D#"]
+    - say: "Over the D7 chord, which chord tones should I target?"
+      all: [D, "F#", A, C]
+    - say: "Show me a D7 voicing."
+      voicings: require
+    - say: "If I put a capo on fret 2 and keep the same A blues shapes, what key does it sound in?"
+      any: ["B blues", "key of B", "B major", "**B**", "in B", "B minor"]
+    - say: "Wait, I said fret 3, not 2."
+      any: ["C blues", "key of C", "C major", "**C**", "in C", "C minor"]
+
+- id: session-beginner-first-chords
+  kind: session
+  steps:
+    - say: "I'm a complete beginner. Which open chords should I learn first?"
+      any: [G, C, D, Em, Am]
+      min_len: 80
+    - say: "How do I play an open G chord?"
+      voicings: require
+    - say: "And an open C chord?"
+      voicings: require
+    - say: "And D?"
+      voicings: require
+    - say: "Give me a simple exercise to switch between G, C and D."
+      any: [switch, change, metronome, slowly, minute]
+    - say: "What key are G, C and D in?"
+      all: ["G major"]
+    - say: "My singer finds G too low. Transpose G C D up a whole step."
+      all: [A, D, E]
+    - say: "Could I keep the G, C and D shapes with a capo instead? Which fret?"
+      any: ["fret 2", "2nd fret", "second fret", "capo 2", "fret **2**"]

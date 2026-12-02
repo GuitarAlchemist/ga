@@ -5,7 +5,9 @@
       "**/Agents/ChordVocabulary.cs",
       "**/Agents/Mcp/ChordSpelling.cs",
       "**/Agents/FretDiagram.cs",
-      "**/Search/TypedMusicalQueryExtractor.cs"
+      "**/Search/TypedMusicalQueryExtractor.cs",
+      "**/Agents/Skills/CapoSkill.cs",
+      "**/Agents/Skills/ModesSkill.cs"
     ],
     "reporters": [ "html", "json", "progress" ],
     "additional-timeout": 5000,

@@ -1,7 +1,9 @@
 name: Mutation Testing
 
 # Weekly Stryker.NET run over the deterministic code that musical correctness rests on:
-# chord spelling, the chord vocabulary, fret diagrams and the voicing query extractor.
+# chord spelling, the chord vocabulary, fret diagrams, the voicing query extractor, and the
+# capo and modes skills (a local run on 2026-12-01 scored them 50.4%: 527 killed, 406
+# survived, 113 not covered).
 # The scope lives in Tests/Common/GA.Business.ML.Tests/stryker-config.json.
 #
 # Why weekly and not per PR: one file takes about 6 minutes locally, and a mutation score

@@ -87,6 +87,34 @@ if ($new.OosDeclineRate -lt ($base.OosDeclineRate - $Tolerance)) {
         $new.OosDeclineRate, ($base.OosDeclineRate - $Tolerance))
 }
 
+# Elliptical follow-ups (a message plus the previous user turn), scored apart from the
+# standalone prompts and held to their own bar: every case not marked as a known gap must
+# route as labeled. The set is small and each case is a misroute seen live, so a percentage
+# tolerance (one case is ~8%) or a share of the standalone accuracy (~0.5%) would let one slip.
+$followUps = (Get-Content -Raw $newPath | ConvertFrom-Json).followUps
+if ($null -eq $followUps) {
+    $reasons += "report has no followUps block: the harness did not score the follow-up cases (couldnt_run)"
+} elseif ([int]$followUps.overall.Total -eq 0) {
+    Write-Host "  follow-ups    : none in this corpus (not measured)" -ForegroundColor Yellow
+} else {
+    $fo = $followUps.overall
+    Write-Host ("  follow-ups    : {0}/{1} ({2:P1}), known gaps: {3}" -f $fo.Correct, $fo.Total, $fo.Accuracy, $fo.KnownGaps)
+    foreach ($c in $followUps.cases) {
+        $chosen = if ($c.Chosen) { $c.Chosen } else { '(none)' }
+        if (-not $c.Correct -and -not $c.KnownGap) {
+            Write-Host ("    ✗ {0}: expected {1}, got {2}" -f $c.Id, $c.Expected, $chosen) -ForegroundColor Red
+        } elseif (-not $c.Correct) {
+            Write-Host ("    · {0}: known gap, got {1}" -f $c.Id, $chosen) -ForegroundColor Yellow
+        } elseif ($c.KnownGap) {
+            Write-Host ("    ✓ {0}: known gap now routes as labeled; drop its knownGap" -f $c.Id) -ForegroundColor Green
+        }
+    }
+    $misrouted = @($followUps.cases | Where-Object { -not $_.Correct -and -not $_.KnownGap })
+    if ($misrouted.Count -gt 0) {
+        $reasons += ("follow-up case(s) misrouted: {0}" -f (($misrouted | ForEach-Object { $_.Id }) -join ', '))
+    }
+}
+
 $decision = if ($reasons.Count -gt 0) { 'fail' } else { 'pass' }
 
 if ($LedgerPath) {
