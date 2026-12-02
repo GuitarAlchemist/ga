@@ -76,10 +76,10 @@
     }
   ],
   "meta": {
-    "commitSha": "df75849899ea37f61f97b22397e77086a9923d4e",
-    "generatedAt": "2026-12-02T01:51:38.646634+00:00",
+    "commitSha": "7fbfe8f1138d5d5dd77b0d6f2e440c073c0f01ba",
+    "generatedAt": "2026-12-02T02:16:00.277330+00:00",
     "repoCount": 5,
-    "totalPRs": 36
+    "totalPRs": 34
   },
   "repos": [
     {
@@ -113,7 +113,7 @@
         "verdict": "warn"
       },
       "name": "ga",
-      "prCount": 18,
+      "prCount": 16,
       "prs": [
         {
           "ageDays": 0,
@@ -130,18 +130,6 @@
         {
           "ageDays": 0,
           "author": "spareilleux",
-          "createdAt": "2026-12-01T05:31:05Z",
-          "failingChecks": 1,
-          "headRef": "ci/merge-queue-triggers",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 971,
-          "title": "ci: run the merge-queue checks on merge_group",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/971"
-        },
-        {
-          "ageDays": 0,
-          "author": "spareilleux",
           "createdAt": "2026-12-01T05:03:55Z",
           "failingChecks": 0,
           "headRef": "test/routing-gate-followups",
@@ -150,18 +138,6 @@
           "number": 970,
           "title": "test(routing-eval): gate elliptical follow-ups with their previous turn",
           "url": "https://github.com/GuitarAlchemist/ga/pull/970"
-        },
-        {
-          "ageDays": 0,
-          "author": "spareilleux",
-          "createdAt": "2026-12-01T03:52:56Z",
-          "failingChecks": 1,
-          "headRef": "test/stryker-skill-scope",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 965,
-          "title": "test(chatbot-eval): 8-turn sessions checked by an independent theory oracle",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/965"
         },
         {
           "ageDays": 0,
@@ -448,7 +424,7 @@
       "prCount": 5,
       "prs": [
         {
-          "ageDays": 49,
+          "ageDays": 50,
           "author": "spareilleux",
           "createdAt": "2026-10-13T02:09:29Z",
           "failingChecks": 0,
