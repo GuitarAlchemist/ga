@@ -273,6 +273,26 @@ Counted on this branch with grep and line counts. "Live" means registered in a h
 37 C# files outside `GA.Data.MongoDB` reference the Mongo driver; 13 project files reference
 `MongoDB.Driver` directly, at 5 different versions (2.29.0, 2.30.0, 3.2.0, 3.2.1, 3.5.0).
 
+A second read-only survey (a separate agent, spot-checked against the code) added these details:
+
+- **GraphQL exposes both `chords` and `voicings`** through `MongoCollectionsQuery`, as `IQueryable`
+  with HotChocolate paging, projection, filtering and sorting. Porting it means moving `VoicingEntity`
+  (342 lines) into an EF Core `DbSet` and migrating its data: **M–L**. Two more routes depend on Mongo
+  through a count: `GET /api/health/database` and `GET /api/monadic/health/database`.
+- **The chord search route puts the user's query into a regex without escaping it.**
+  `MongoDbService.SearchChordsAsync` builds `Filter.Regex(..., new(query, "i"))` from the raw query
+  string (`Apps/ga-server/GaApi/Services/MongoDbService.cs`, around line 213). It is reachable
+  anonymously at `/api/monadic/chords/search`. This needs fixing whatever the engine; in SQL it would
+  become `ILIKE` with escaped input or `pg_trgm`.
+- **Refresh-token rotation** validates the old token and then revokes it in a separate step. That
+  is not atomic, so there may be a race (not tested). In PostgreSQL it can be a single
+  `UPDATE ... WHERE revoked_at IS NULL RETURNING`.
+- **Survey estimate for porting everything still live:** about 4–7 days. That covers GaApi auth,
+  monadic chords, GraphQL and health, plus GA.MusicTheory.Service and ScenesService. Roughly 10,000
+  lines of other Mongo code are dead or tooling and are candidates for deletion.
+- Only one test needs a live Mongo: `MongoCollectionsGraphQLTests`, marked Integration. There is no
+  Testcontainers setup.
+
 ### 4.6 Dependency inventory
 
 | Current dependency | Replaced by PostgreSQL? | Evidence | Migration effort | Rollback plan |
