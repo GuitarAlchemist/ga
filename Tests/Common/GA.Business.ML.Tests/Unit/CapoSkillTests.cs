@@ -145,6 +145,24 @@ public class CapoSkillTests
         Assert.That(response.Declined, Is.True, response.Result);
     }
 
+    // The latest transposition decides: a request corrected downward, or a downward request that
+    // also names its target key, has no capo answer (a fret of 10 would raise the progression).
+    [TestCase("Transpose G C D up a whole step.", "Transpose G C D down a whole step.")]
+    [TestCase("What are the chords of G C D?", "Transpose G C D down a whole step to F.")]
+    public async Task FollowUp_WhichFret_AfterTheLatestTranspositionWentDown_Declines(string earlier, string latest)
+    {
+        ChatHistoryTurn[] history =
+        [
+            new("user", earlier), new("assistant", "OK."),
+            new("user", latest), new("assistant", "OK."),
+        ];
+        IOrchestratorSkill skill = Capo;
+
+        var response = await skill.ExecuteAsync("Could I keep the same shapes with a capo instead? Which fret?", history);
+
+        Assert.That(response.Declined, Is.True, response.Result);
+    }
+
     [Test]
     public async Task FollowUp_WithoutAnEarlierProgression_Declines()
     {

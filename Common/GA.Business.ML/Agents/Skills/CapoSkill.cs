@@ -130,6 +130,13 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
             @"|(?:(?<qual>minor|major|perfect)\s+)?(?<degree>second|third|fourth|fifth|sixth|seventh))\b",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    // A downward transposition: "down a whole step", "down 3 semitones", "down a fourth".
+    private static readonly Regex DownBy =
+        new(@"\bdown\s+(?:by\s+)?(?:a\s+|an\s+|one\s+)?(?:\d{1,2}\s+(?:semitones?|half[-\s]?steps?|frets?)" +
+            @"|whole[-\s]?step|whole[-\s]?tone|tone|half[-\s]?step|semitone|octave" +
+            @"|(?:(?:minor|major|perfect)\s+)?(?:second|third|fourth|fifth|sixth|seventh))\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     // A transposition to a key: "to Bb", "into the key of A".
     private static readonly Regex ToKey =
         new(@"\b(?:to|into)\s+(?:the\s+key\s+of\s+)?(?<root>[A-G][#b♯♭]?)(?![\p{L}\p{N}#♯♭])", RegexOptions.Compiled);
@@ -140,7 +147,9 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
     /// "Could I keep the G, C and D shapes with a capo instead? Which fret?" after a transposition
     /// up ("Transpose G C D up a whole step", "... to Bb"): the capo fret is the transposition's
     /// interval, and the shapes sound as the transposed chords. Null when the question names a
-    /// fret, asks no fret, or the conversation holds no upward transposition: a capo only raises.
+    /// fret, asks no fret, or the latest transposition of the conversation is not upward: a capo
+    /// only raises, so a request corrected downward ("... down a whole step", "... down a whole
+    /// step to F") has no capo answer, whatever an earlier request asked.
     /// </summary>
     private AgentResponse? AnswerWhichFret(string message, IReadOnlyList<ChatHistoryTurn> history)
     {
@@ -154,7 +163,9 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
         foreach (var text in turns)
         {
             var shapes = current.Count >= 2 ? current : ChordsIn(text);
-            if (shapes.Count < 2 || SemitonesUp(text, shapes) is not { } n) continue;
+            if (shapes.Count < 2) continue;
+            if (DownBy.IsMatch(text)) return null;
+            if (SemitonesUp(text, shapes) is not { } n) continue;
             return CapoForTransposition(shapes, n);
         }
         return null;
