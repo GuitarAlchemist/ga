@@ -9,8 +9,9 @@ import (
 	"strings"
 )
 
-// Standard tuning, low E to high e, as pitch classes.
-var standardTuning = [6]int{4, 9, 2, 7, 11, 4}
+// Standard tuning, low E to high e, as MIDI notes (E2 A2 D3 G3 B3 E4): a fretted low string can
+// sound above an open higher one, so the bass is the lowest pitch, not the first string played.
+var standardTuning = [6]int{40, 45, 50, 55, 59, 64}
 
 // MaxSpan is the widest fretted stretch (highest minus lowest fretted note) counted playable.
 const MaxSpan = 4
@@ -148,16 +149,16 @@ func CheckVoicing(chord, diagram string) (problems []string, verified bool) {
 	if !ok {
 		return nil, false
 	}
-	sounding, lowest := map[int]bool{}, -1
+	sounding, lowest := map[int]bool{}, -1 // lowest: the lowest MIDI note, -1 when nothing sounds
 	strings_, minFret, maxFret := 0, 99, -1
 	for s, f := range frets {
 		if f < 0 {
 			continue
 		}
-		pc := (standardTuning[s] + f) % 12
-		sounding[pc] = true
-		if lowest < 0 {
-			lowest = pc
+		note := standardTuning[s] + f
+		sounding[note%12] = true
+		if lowest < 0 || note < lowest {
+			lowest = note
 		}
 		strings_++
 		if f > 0 {
@@ -174,8 +175,8 @@ func CheckVoicing(chord, diagram string) (problems []string, verified bool) {
 			problems = append(problems, "missing chord tone "+noteNames[pc])
 		}
 	}
-	if c.Bass >= 0 && lowest != c.Bass {
-		problems = append(problems, fmt.Sprintf("bass is %s, not %s", noteNames[lowest], noteNames[c.Bass]))
+	if c.Bass >= 0 && lowest >= 0 && lowest%12 != c.Bass {
+		problems = append(problems, fmt.Sprintf("bass is %s, not %s", noteNames[lowest%12], noteNames[c.Bass]))
 	}
 	if maxFret >= 0 && maxFret-minFret > MaxSpan {
 		problems = append(problems, fmt.Sprintf("span of %d frets", maxFret-minFret))

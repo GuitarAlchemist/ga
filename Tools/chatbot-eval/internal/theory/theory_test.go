@@ -37,6 +37,8 @@ func TestCheckVoicing_WrongShapesFail(t *testing.T) {
 		{"C/E", "x-3-2-0-1-0", "bass"},      // lowest note is C
 		{"D", "x-x-0-9-3-2", "span"},        // frets 2..9
 		{"G", "x-x-x-x-x-3", "strings"},     // one string
+		{"A/E", "12-0-11-9-10-9", "bass"},   // the open A sounds below the fretted low E
+		{"C/E", "x-x-x-x-x-x", "strings"},   // nothing sounds: reported, not a panic
 	}
 	for _, c := range cases {
 		problems, verified := CheckVoicing(c.chord, c.diagram)
