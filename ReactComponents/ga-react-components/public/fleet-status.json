@@ -76,10 +76,10 @@
     }
   ],
   "meta": {
-    "commitSha": "933198a60e5aa58c468af04eee5fd5a5a1a62747",
-    "generatedAt": "2026-12-01T04:08:05.482634+00:00",
+    "commitSha": "df75849899ea37f61f97b22397e77086a9923d4e",
+    "generatedAt": "2026-12-02T01:51:38.646634+00:00",
     "repoCount": 5,
-    "totalPRs": 35
+    "totalPRs": 36
   },
   "repos": [
     {
@@ -113,19 +113,43 @@
         "verdict": "warn"
       },
       "name": "ga",
-      "prCount": 17,
+      "prCount": 18,
       "prs": [
         {
           "ageDays": 0,
           "author": "spareilleux",
-          "createdAt": "2026-12-01T03:53:00Z",
-          "failingChecks": 0,
-          "headRef": "fix/session-eval-defects",
+          "createdAt": "2026-12-01T14:04:07Z",
+          "failingChecks": 1,
+          "headRef": "fix/capo-which-fret",
           "isDraft": false,
           "mergeable": "UNKNOWN",
-          "number": 966,
-          "title": "fix(chat): answer the blues and open-chord turns of a long session",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/966"
+          "number": 973,
+          "title": "fix(chat): answer which fret for a capo instead of a transposition",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/973"
+        },
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-12-01T05:31:05Z",
+          "failingChecks": 1,
+          "headRef": "ci/merge-queue-triggers",
+          "isDraft": false,
+          "mergeable": "UNKNOWN",
+          "number": 971,
+          "title": "ci: run the merge-queue checks on merge_group",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/971"
+        },
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-12-01T05:03:55Z",
+          "failingChecks": 0,
+          "headRef": "test/routing-gate-followups",
+          "isDraft": false,
+          "mergeable": "UNKNOWN",
+          "number": 970,
+          "title": "test(routing-eval): gate elliptical follow-ups with their previous turn",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/970"
         },
         {
           "ageDays": 0,
@@ -142,18 +166,6 @@
         {
           "ageDays": 0,
           "author": "spareilleux",
-          "createdAt": "2026-12-01T02:51:41Z",
-          "failingChecks": 1,
-          "headRef": "ci/routing-eval-onnx",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 963,
-          "title": "ci(routing-eval): embed with the ONNX routing model, not Ollama",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/963"
-        },
-        {
-          "ageDays": 0,
-          "author": "spareilleux",
           "createdAt": "2026-12-01T02:34:25Z",
           "failingChecks": 3,
           "headRef": "chore/remove-ollama-chat-provider",
@@ -164,7 +176,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/962"
         },
         {
-          "ageDays": 1,
+          "ageDays": 2,
           "author": "spareilleux",
           "createdAt": "2026-11-29T19:31:13Z",
           "failingChecks": 1,
@@ -176,7 +188,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/960"
         },
         {
-          "ageDays": 1,
+          "ageDays": 2,
           "author": "spareilleux",
           "createdAt": "2026-11-29T18:01:12Z",
           "failingChecks": 1,
@@ -188,7 +200,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/956"
         },
         {
-          "ageDays": 13,
+          "ageDays": 14,
           "author": "spareilleux",
           "createdAt": "2026-11-17T23:11:44Z",
           "failingChecks": 1,
@@ -200,7 +212,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/909"
         },
         {
-          "ageDays": 15,
+          "ageDays": 16,
           "author": "spareilleux",
           "createdAt": "2026-11-15T15:34:57Z",
           "failingChecks": 0,
@@ -212,7 +224,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/859"
         },
         {
-          "ageDays": 16,
+          "ageDays": 17,
           "author": "spareilleux",
           "createdAt": "2026-11-14T22:37:49Z",
           "failingChecks": 1,
@@ -248,7 +260,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/853"
         },
         {
-          "ageDays": 19,
+          "ageDays": 20,
           "author": "spareilleux",
           "createdAt": "2026-11-12T00:09:00Z",
           "failingChecks": 1,
@@ -260,7 +272,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/851"
         },
         {
-          "ageDays": 40,
+          "ageDays": 41,
           "author": "spareilleux",
           "createdAt": "2026-10-21T16:58:52Z",
           "failingChecks": 0,
@@ -296,7 +308,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/807"
         },
         {
-          "ageDays": 61,
+          "ageDays": 62,
           "author": "spareilleux",
           "createdAt": "2026-09-30T23:34:07Z",
           "failingChecks": 0,
@@ -308,7 +320,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/779"
         },
         {
-          "ageDays": 66,
+          "ageDays": 67,
           "author": "spareilleux",
           "createdAt": "2026-09-25T13:36:46Z",
           "failingChecks": 2,
@@ -348,7 +360,7 @@
           "url": "https://github.com/GuitarAlchemist/ix/pull/567"
         },
         {
-          "ageDays": 13,
+          "ageDays": 14,
           "author": "spareilleux",
           "createdAt": "2026-11-17T13:48:41Z",
           "failingChecks": 0,
@@ -360,7 +372,7 @@
           "url": "https://github.com/GuitarAlchemist/ix/pull/565"
         },
         {
-          "ageDays": 14,
+          "ageDays": 15,
           "author": "spareilleux",
           "createdAt": "2026-11-17T00:36:49Z",
           "failingChecks": 0,
@@ -372,7 +384,7 @@
           "url": "https://github.com/GuitarAlchemist/ix/pull/563"
         },
         {
-          "ageDays": 15,
+          "ageDays": 16,
           "author": "spareilleux",
           "createdAt": "2026-11-15T15:29:51Z",
           "failingChecks": 3,
@@ -384,7 +396,7 @@
           "url": "https://github.com/GuitarAlchemist/ix/pull/546"
         },
         {
-          "ageDays": 16,
+          "ageDays": 17,
           "author": "app/openai-code-agent",
           "createdAt": "2026-11-15T00:44:38Z",
           "failingChecks": 0,
@@ -396,7 +408,7 @@
           "url": "https://github.com/GuitarAlchemist/ix/pull/543"
         },
         {
-          "ageDays": 16,
+          "ageDays": 17,
           "author": "app/anthropic-code-agent",
           "createdAt": "2026-11-15T00:44:33Z",
           "failingChecks": 0,
@@ -408,7 +420,7 @@
           "url": "https://github.com/GuitarAlchemist/ix/pull/542"
         },
         {
-          "ageDays": 16,
+          "ageDays": 17,
           "author": "spareilleux",
           "createdAt": "2026-11-14T23:55:54Z",
           "failingChecks": 0,
@@ -448,7 +460,7 @@
           "url": "https://github.com/GuitarAlchemist/tars/pull/392"
         },
         {
-          "ageDays": 57,
+          "ageDays": 58,
           "author": "spareilleux",
           "createdAt": "2026-10-04T07:19:24Z",
           "failingChecks": 0,
@@ -472,7 +484,7 @@
           "url": "https://github.com/GuitarAlchemist/tars/pull/346"
         },
         {
-          "ageDays": 63,
+          "ageDays": 64,
           "author": "spareilleux",
           "createdAt": "2026-09-28T05:06:46Z",
           "failingChecks": 0,
@@ -484,7 +496,7 @@
           "url": "https://github.com/GuitarAlchemist/tars/pull/337"
         },
         {
-          "ageDays": 66,
+          "ageDays": 67,
           "author": "spareilleux",
           "createdAt": "2026-09-25T13:36:49Z",
           "failingChecks": 0,
@@ -514,7 +526,7 @@
       "prCount": 6,
       "prs": [
         {
-          "ageDays": 66,
+          "ageDays": 67,
           "author": "spareilleux",
           "createdAt": "2026-09-25T12:30:30Z",
           "failingChecks": 1,
@@ -538,7 +550,7 @@
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/1114"
         },
         {
-          "ageDays": 77,
+          "ageDays": 78,
           "author": "spareilleux",
           "createdAt": "2026-09-14T21:16:08Z",
           "failingChecks": 1,
@@ -550,7 +562,7 @@
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/1088"
         },
         {
-          "ageDays": 77,
+          "ageDays": 78,
           "author": "spareilleux",
           "createdAt": "2026-09-14T13:05:50Z",
           "failingChecks": 1,
@@ -562,7 +574,7 @@
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/1084"
         },
         {
-          "ageDays": 108,
+          "ageDays": 109,
           "author": "spareilleux",
           "createdAt": "2026-08-14T18:13:24Z",
           "failingChecks": 1,
@@ -574,7 +586,7 @@
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/994"
         },
         {
-          "ageDays": 135,
+          "ageDays": 136,
           "author": "spareilleux",
           "createdAt": "2026-07-18T22:08:16Z",
           "failingChecks": 3,

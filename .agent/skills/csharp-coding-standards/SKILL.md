@@ -115,6 +115,7 @@ public override string ToString()
 - Write **unit tests** for all Domain logic.
 - Use meaningful test names: `MethodName_State_ExpectedBehavior`.
 - Mock external dependencies using `NSubstitute` or `Moq`.
+- A test of a chatbot skill asserts the **musical fact** it protects (the notes, the chord, the order that matters: `Does.Contain("**Db7**")`, `Does.EndWith(spelling)`), not the whole answer text (`Is.EqualTo(answer)`, `Does.StartWith(firstSentence)`). Another skill change may rightly add a sentence; on 2026-12-01 two correct additions broke `SkillDeclineTests` and `ChordInfoSkillTests` this way, one of them on main.
 
 ## 6. Warning Resolution Policy
 This repository aims for **Zero Warnings**. When you encounter build warnings, you MUST fix them immediately.

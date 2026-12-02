@@ -1,0 +1,7 @@
+{"case":"stable","backend":"api","model":"claude-haiku-5-5","verdict":{"verdict":"pass","reason":"fine"},"costUsd":0.0005}
+{"case":"regressed","backend":"api","model":"claude-haiku-5-5","verdict":{"verdict":"pass","reason":"fine"},"costUsd":0.0005}
+{"case":"flaky","backend":"api","model":"claude-haiku-5-5","verdict":{"verdict":"pass","reason":"fine"},"costUsd":0.0005}
+{"case":"judged-fail","backend":"api","model":"claude-haiku-5-5","verdict":{"verdict":"fail","reason":"wrong interval"},"costUsd":0.0005}
+{"case":"improved","backend":"api","model":"claude-haiku-5-5","verdict":{"verdict":"pass","reason":"fine"},"costUsd":0.0005}
+{"case":"judge-error","backend":"api","model":"claude-haiku-5-5","err":"overloaded","costUsd":0}
+{"case":"capo-followup","backend":"api","model":"claude-haiku-5-5","verdict":{"verdict":"pass","reason":"fine"},"costUsd":0.0005}
