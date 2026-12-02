@@ -2,8 +2,8 @@ name: Routing-Eval Ratchet
 
 # Phase 3 CI ratchet (mechanical axis only).
 #
-# Runs the semantic-intent RoutingEvalHarness against an in-runner Ollama
-# embedder (bge-large @ minConfidence 0.64 — the production routing pair set in
+# Runs the semantic-intent RoutingEvalHarness against the in-process ONNX
+# export of the routing embedder (bge-large @ minConfidence 0.64 — the production routing pair set in
 # Apps/ga-server/GaApi/appsettings.Production.json, plan #420 Phase 2) and FAILS the PR if in-scope
 # routing accuracy or out-of-scope decline rate regressed beyond tolerance vs
 # the newest committed state/quality/routing-eval-*.json baseline measured with
@@ -14,7 +14,7 @@ name: Routing-Eval Ratchet
 # may quietly drop it back. Fuzzy answer-quality stays human/tribunal-gated;
 # this gate touches only the deterministic routing-correctness axis.
 #
-# Self-contained: no secrets, no Cloudflare — the embedder runs on the runner.
+# Self-contained: no secrets, no Cloudflare, no Ollama — the embedder runs in the test process.
 
 on:
   pull_request:
@@ -34,6 +34,13 @@ concurrency:
   group: routing-eval-gate-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Pinned Hugging Face revision of the routing embedder, the same one
+  # chatbot-eval.yml and Scripts/deploy-gaapi.ps1 use.
+  BGE_REPO: BAAI/bge-large-en-v1.5
+  BGE_REV: d4aa6901d3a41ba39fb536a557fa166f842b0e09
+  MODELS_DIR: ${{ github.workspace }}/../models
+
 jobs:
   routing-eval:
     runs-on: ubuntu-latest
@@ -47,22 +54,21 @@ jobs:
         with:
           global-json-file: global.json
 
-      - name: Install + warm in-runner Ollama (embedder only)
-        shell: bash
+      - name: Cache the ONNX routing embedder
+        id: models
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.MODELS_DIR }}
+          key: onnx-bge-${{ env.BGE_REV }}
+
+      - name: Download the ONNX routing embedder
+        if: steps.models.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
-          curl -fsSL https://ollama.com/install.sh | sh
-          nohup ollama serve > /tmp/ollama.log 2>&1 &
-          for i in $(seq 1 60); do
-            if curl -sf http://localhost:11434/api/version >/dev/null; then echo "ollama up"; break; fi
-            sleep 1
-          done
-          curl -sf http://localhost:11434/api/version || { echo "ollama did not start:"; cat /tmp/ollama.log; exit 1; }
-          # The routing harness only embeds prompts — no chat model needed.
-          # bge-large is the production routing embedder (plan #420 Phase 2);
-          # the gate must measure the SAME embedder + threshold production deploys.
-          ollama pull bge-large
-          ollama list
+          mkdir -p "$MODELS_DIR/bge/onnx"
+          curl -fsSL --retry 3 -o "$MODELS_DIR/bge/vocab.txt" "https://huggingface.co/$BGE_REPO/resolve/$BGE_REV/vocab.txt"
+          curl -fsSL --retry 3 -o "$MODELS_DIR/bge/onnx/model.onnx" "https://huggingface.co/$BGE_REPO/resolve/$BGE_REV/onnx/model.onnx"
+          du -sh "$MODELS_DIR/bge"
 
       - name: Restore + build routing-eval test project
         run: |
@@ -72,7 +78,10 @@ jobs:
 
       - name: Run RoutingEvalHarness baseline (emits routing-eval-<date>.json)
         env:
-          GA_EMBED_ENDPOINT: http://localhost:11434
+          # In-process ONNX, as production GaApi embeds since 2026-12-01 (parity with
+          # Ollama's bge-large: cosine >= 0.99999, OnnxOllamaParityTests).
+          GA_EMBED_ONNX_DIR: ${{ env.MODELS_DIR }}/bge
+          GA_EMBED_ONNX_POOLING: cls
           # Production routing pair (GaApi appsettings.Production.json): bge-large @ 0.64.
           # The threshold is embedder-specific — measuring bge-large at nomic's 0.55
           # would force-route out-of-scope prompts (validated, plan #420 Phase 2).
