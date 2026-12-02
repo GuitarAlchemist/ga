@@ -102,6 +102,14 @@ public class RoutingEvalHarness
     private static readonly float RouterMinConfidence =
         ResolveRouterMinConfidence(Environment.GetEnvironmentVariable("GA_ROUTER_MIN_CONFIDENCE"), ProductionConfig);
 
+    // Production's ambiguity rule, with the keys and 0 (= off) fallbacks it binds: a middling top
+    // score that barely leads the runner-up claims nothing, and a follow-up's near tie goes to the
+    // intent that resolves follow-ups. Without them the harness measured a router prod never ran.
+    private static readonly float RouterAmbiguousBelow =
+        ProductionConfig?.GetValue<float?>("AI:Routing:AmbiguousBelow") ?? 0f;
+    private static readonly float RouterMinMargin =
+        ProductionConfig?.GetValue<float?>("AI:Routing:MinMargin") ?? 0f;
+
     /// <summary>
     /// Loads <see cref="ProductionAppsettings"/> by walking up from the test bin
     /// dir. Null when the file is not found; the drift guard then fails loudly
@@ -321,7 +329,10 @@ public class RoutingEvalHarness
                 },
                 intent => Task.FromResult(intent.Id == decliner.Id),
                 text,
-                previous);
+                previous,
+                [],
+                minMargin: 0f,
+                minConfidence: 0f);
             return (route, queries);
         }
 
@@ -412,7 +423,10 @@ public class RoutingEvalHarness
             NullLogger<SemanticIntentRouter>.Instance)
         {
             MinConfidence = RouterMinConfidence,
+            AmbiguousBelow = RouterAmbiguousBelow,
+            MinMargin = RouterMinMargin,
         };
+        var intents = services.GetServices<IIntent>().ToList();
 
         var results = new List<PromptResult>();
         foreach (var p in labeledPrompts.Prompts)
@@ -449,7 +463,10 @@ public class RoutingEvalHarness
                 q => router.RouteAsync(q, services),
                 intent => DeclinesAsync(intent, f.Message, f.PreviousUserTurn),
                 f.Message,
-                f.PreviousUserTurn);
+                f.PreviousUserTurn,
+                intents,
+                RouterMinMargin,
+                RouterMinConfidence);
             var chosenId = route.Chosen?.Id;
             var correct = f.NotIntentId is { } notId ? !string.Equals(chosenId, notId, StringComparison.Ordinal)
                 : string.Equals(f.ExpectedIntentId, OosSentinel, StringComparison.Ordinal) ? chosenId is null
@@ -474,7 +491,13 @@ public class RoutingEvalHarness
         {
             schemaVersion  = "0.2",
             generatedAt    = DateTime.UtcNow.ToString("o"),
-            routerConfig   = new { minConfidence = RouterMinConfidence, embedder = EmbeddingModel },
+            routerConfig   = new
+            {
+                minConfidence = RouterMinConfidence,
+                ambiguousBelow = RouterAmbiguousBelow,
+                minMargin = RouterMinMargin,
+                embedder = EmbeddingModel,
+            },
             totalPrompts   = results.Count,
             overall,
             perIntent,
@@ -704,8 +727,9 @@ public class RoutingEvalHarness
     /// production's <see cref="RoutingContextEnricher"/>: first the message (prefixed with the
     /// previous user turn by <see cref="RoutingContextEnricher.EnrichIfFollowUp"/> when it opens
     /// with a follow-up phrase); when that claims no intent, the message read with the previous
-    /// user turn (<see cref="RoutingContextEnricher.WithPriorUserTurn"/>), whose pick counts only
-    /// for an intent that resolves follow-ups and accepts this one (<c>RouteWithPreviousTurnAsync</c>).
+    /// user turn (<see cref="RoutingContextEnricher.WithPriorUserTurn"/>), taken by the intent
+    /// production's <see cref="SemanticIntentRouter.PickFollowUpResolver(IntentMatch, IEnumerable{IIntent}, string, float, float)"/>
+    /// picks (<c>RouteWithPreviousTurnAsync</c>).
     /// When the picked intent declines, its semantic fallback is asked, then the message read
     /// with the previous turn, if it picks an intent other than those two.
     /// </summary>
@@ -714,13 +738,19 @@ public class RoutingEvalHarness
     /// as history (the skill-side decline production reads from <see cref="IntentResult.Declined"/>).</param>
     /// <param name="message">The follow-up.</param>
     /// <param name="previousUserTurn">The user turn before it.</param>
+    /// <param name="intents">The registered intents, to resolve a runner-up by id.</param>
+    /// <param name="minMargin">The router's MinMargin (0: no runner-up takes a near tie).</param>
+    /// <param name="minConfidence">The router's MinConfidence.</param>
     /// <remarks>Not reproduced: hook vetoes and the tab-intent check, which the harness registry
     /// has no intent for.</remarks>
     internal static async Task<FollowUpRoute> RouteFollowUpAsync(
         Func<string, Task<IntentMatch?>> route,
         Func<IIntent, Task<bool>> declines,
         string message,
-        string previousUserTurn)
+        string previousUserTurn,
+        IReadOnlyList<IIntent> intents,
+        float minMargin,
+        float minConfidence)
     {
         var enricher = new RoutingContextEnricher(new ConversationHistoryStore());
         IReadOnlyList<ConversationTurn> history = [new("user", previousUserTurn, DateTimeOffset.UnixEpoch)];
@@ -736,8 +766,8 @@ public class RoutingEvalHarness
         {
             var contextual = await route(contextualMessage);
             contextualIntentId = contextual?.Intent.Id;
-            return contextual is { Intent.ResolvesFollowUps: true } m && m.Intent.AcceptsFollowUp(message)
-                ? contextual
+            return contextual is { } m
+                ? SemanticIntentRouter.PickFollowUpResolver(m, intents, message, minMargin, minConfidence)
                 : null;
         }
 

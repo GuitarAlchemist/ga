@@ -363,15 +363,25 @@ public sealed class SemanticIntentRouter(
     /// ("And in E minor?" after "What are the chords in G major?" puts chordinfo 0.001 ahead of
     /// diatonicchords), so the intent that can resolve the follow-up takes it.
     /// </summary>
-    public IntentMatch? PickFollowUpResolver(IntentMatch match, IEnumerable<IIntent> intents, string message)
+    public IntentMatch? PickFollowUpResolver(IntentMatch match, IEnumerable<IIntent> intents, string message) =>
+        PickFollowUpResolver(match, intents, message, MinMargin, MinConfidence);
+
+    /// <inheritdoc cref="PickFollowUpResolver(IntentMatch, IEnumerable{IIntent}, string)"/>
+    /// <param name="match">The router's pick for the message read with the previous user turn.</param>
+    /// <param name="intents">The registered intents, to resolve a runner-up by id.</param>
+    /// <param name="message">The raw follow-up, which the intent must accept.</param>
+    /// <param name="minMargin">The router's <see cref="MinMargin"/>; 0 takes no runner-up.</param>
+    /// <param name="minConfidence">The router's <see cref="MinConfidence"/>.</param>
+    public static IntentMatch? PickFollowUpResolver(
+        IntentMatch match, IEnumerable<IIntent> intents, string message, float minMargin, float minConfidence)
     {
         if (TakesFollowUp(match.Intent, message)) return match;
-        if (MinMargin <= 0f) return null;
+        if (minMargin <= 0f) return null;
 
         var byId = intents.DistinctBy(i => i.Id).ToDictionary(i => i.Id, StringComparer.Ordinal);
         foreach (var candidate in match.Ranking.Skip(1))
         {
-            if (match.Confidence - candidate.FinalScore >= MinMargin || candidate.FinalScore < MinConfidence) break;
+            if (match.Confidence - candidate.FinalScore >= minMargin || candidate.FinalScore < minConfidence) break;
             if (byId.TryGetValue(candidate.IntentId, out var intent) && TakesFollowUp(intent, message))
                 return new IntentMatch(intent, candidate.FinalScore, candidate.MatchedSource) { Ranking = match.Ranking };
         }
