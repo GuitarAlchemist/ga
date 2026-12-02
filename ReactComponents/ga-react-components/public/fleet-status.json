@@ -76,10 +76,10 @@
     }
   ],
   "meta": {
-    "commitSha": "6e708573a9a1a98e2fb71d642ba0ad23815fd3ca",
-    "generatedAt": "2026-12-02T02:40:51.848943+00:00",
+    "commitSha": "c5555e62be0e3e265e469aefe781c78991a8bc17",
+    "generatedAt": "2026-12-02T03:27:28.944107+00:00",
     "repoCount": 5,
-    "totalPRs": 35
+    "totalPRs": 37
   },
   "repos": [
     {
@@ -113,8 +113,44 @@
         "verdict": "warn"
       },
       "name": "ga",
-      "prCount": 17,
+      "prCount": 19,
       "prs": [
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-12-02T03:11:36Z",
+          "failingChecks": 1,
+          "headRef": "spike/pg-ops",
+          "isDraft": true,
+          "mergeable": "UNKNOWN",
+          "number": 978,
+          "title": "research(persistence): PostgreSQL operational-plane prototype (spike, do not merge)",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/978"
+        },
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-12-02T02:45:34Z",
+          "failingChecks": 0,
+          "headRef": "fix/followup-near-tie",
+          "isDraft": false,
+          "mergeable": "MERGEABLE",
+          "number": 977,
+          "title": "fix(chat): give a near-tie follow-up to the intent that resolves it",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/977"
+        },
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-12-02T02:42:58Z",
+          "failingChecks": 1,
+          "headRef": "ci/routing-eval-scope-failsafe",
+          "isDraft": false,
+          "mergeable": "UNKNOWN",
+          "number": 976,
+          "title": "ci(routing-eval): run the eval when the scope job fails",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/976"
+        },
         {
           "ageDays": 0,
           "author": "spareilleux",
@@ -130,20 +166,8 @@
         {
           "ageDays": 0,
           "author": "spareilleux",
-          "createdAt": "2026-12-02T02:24:21Z",
-          "failingChecks": 0,
-          "headRef": "fix/mongo-loopback-only",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 974,
-          "title": "fix(compose): publish MongoDB on loopback only",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/974"
-        },
-        {
-          "ageDays": 0,
-          "author": "spareilleux",
           "createdAt": "2026-12-01T14:04:07Z",
-          "failingChecks": 1,
+          "failingChecks": 0,
           "headRef": "fix/capo-which-fret",
           "isDraft": false,
           "mergeable": "UNKNOWN",
@@ -224,7 +248,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/858"
         },
         {
-          "ageDays": 17,
+          "ageDays": 18,
           "author": "app/claude",
           "createdAt": "2026-11-14T03:15:28Z",
           "failingChecks": 0,
@@ -236,7 +260,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/854"
         },
         {
-          "ageDays": 17,
+          "ageDays": 18,
           "author": "app/claude",
           "createdAt": "2026-11-14T03:06:25Z",
           "failingChecks": 0,
@@ -460,7 +484,7 @@
           "url": "https://github.com/GuitarAlchemist/tars/pull/381"
         },
         {
-          "ageDays": 63,
+          "ageDays": 64,
           "author": "spareilleux",
           "createdAt": "2026-09-29T03:17:50Z",
           "failingChecks": 0,
@@ -526,7 +550,7 @@
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/1126"
         },
         {
-          "ageDays": 71,
+          "ageDays": 72,
           "author": "spareilleux",
           "createdAt": "2026-09-21T03:02:23Z",
           "failingChecks": 1,
