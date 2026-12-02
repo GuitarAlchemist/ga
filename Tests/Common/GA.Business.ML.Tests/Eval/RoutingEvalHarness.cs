@@ -10,6 +10,7 @@ using GA.Business.ML.Agents.Skills;
 using GA.Business.ML.Extensions;
 using GA.Business.ML.Providers;
 using GA.Business.ML.Search;
+using GA.Business.ML.Text.Onnx;
 using GA.Domain.Services.Atonal.Grothendieck;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Caching.Memory;
@@ -55,6 +56,30 @@ public class RoutingEvalHarness
     // without recompiling the harness.
     private static readonly string EmbeddingEndpoint =
         Environment.GetEnvironmentVariable("GA_EMBED_ENDPOINT") ?? "http://localhost:11434";
+
+    // GA_EMBED_ONNX_DIR: embed in process with the model's ONNX export (onnx/model.onnx and
+    // vocab.txt), as production GaApi does since 2026-12-01, instead of through Ollama.
+    // GA_EMBED_ONNX_POOLING: cls (bge, the default) or mean (nomic).
+    private static readonly string? OnnxDir = Environment.GetEnvironmentVariable("GA_EMBED_ONNX_DIR");
+
+    private static string EmbedderDescription =>
+        string.IsNullOrWhiteSpace(OnnxDir)
+            ? $"Live Ollama at {EmbeddingEndpoint} with model '{EmbeddingModel}'"
+            : $"ONNX model '{EmbeddingModel}' in {OnnxDir}";
+
+    private static IEmbeddingGenerator<string, Embedding<float>> CreateEmbedder() =>
+        string.IsNullOrWhiteSpace(OnnxDir)
+            ? new OllamaEmbeddingGenerator(new Uri(EmbeddingEndpoint), EmbeddingModel)
+            : OnnxEmbeddingConfig.Create(
+                new ConfigurationBuilder()
+                    .AddInMemoryCollection(new Dictionary<string, string?>
+                    {
+                        ["Routing:OnnxDir"] = OnnxDir,
+                        ["Routing:Pooling"] = Environment.GetEnvironmentVariable("GA_EMBED_ONNX_POOLING") ?? "cls",
+                        ["Routing:Model"] = EmbeddingModel,
+                    })
+                    .Build(),
+                "Routing");
     // The embedder/threshold pair the harness measures DEFAULTS to the pair
     // production routes with, read from GaApi's appsettings.Production.json with the
     // same keys and fallbacks production binds (ChatbotOrchestrationExtensions +
@@ -262,7 +287,7 @@ public class RoutingEvalHarness
     }
 
     [Test]
-    [Explicit("Requires live Ollama embedding endpoint. Run manually for baselines.")]
+    [Explicit("Requires a live embedder: Ollama, or ONNX via GA_EMBED_ONNX_DIR. Run manually for baselines.")]
     public async Task RunBaseline_EmitReport()
     {
         var labeledPrompts = LoadLabeledPrompts();
@@ -287,7 +312,7 @@ public class RoutingEvalHarness
         IEmbeddingGenerator<string, Embedding<float>> embedder;
         try
         {
-            embedder = new OllamaEmbeddingGenerator(new Uri(EmbeddingEndpoint), EmbeddingModel);
+            embedder = CreateEmbedder();
             // Warm-call to confirm the model is loaded
             var probe = await embedder.GenerateAsync(["probe"]);
             Assert.That(probe, Is.Not.Null, "Embedder probe returned null.");
@@ -295,7 +320,7 @@ public class RoutingEvalHarness
         catch (Exception ex)
         {
             Assert.Inconclusive(
-                $"Live Ollama at {EmbeddingEndpoint} with model '{EmbeddingModel}' " +
+                $"{EmbedderDescription} " +
                 $"is required for the eval harness — {ex.GetType().Name}: {ex.Message}");
             return;
         }
@@ -405,7 +430,7 @@ public class RoutingEvalHarness
     /// </para>
     /// </remarks>
     [Test]
-    [Explicit("Requires live Ollama embedding endpoint. Emits the routing-anchor embedding dump.")]
+    [Explicit("Requires a live embedder: Ollama, or ONNX via GA_EMBED_ONNX_DIR. Emits the routing-anchor embedding dump.")]
     public async Task DumpRoutingAnchors_ForAmbiguityDiagnostic()
     {
         var services = BuildProductionLikeIntentRegistry();
@@ -421,14 +446,14 @@ public class RoutingEvalHarness
         IEmbeddingGenerator<string, Embedding<float>> embedder;
         try
         {
-            embedder = new OllamaEmbeddingGenerator(new Uri(EmbeddingEndpoint), EmbeddingModel);
+            embedder = CreateEmbedder();
             var probe = await embedder.GenerateAsync(["probe"]);
             Assert.That(probe, Is.Not.Null, "Embedder probe returned null.");
         }
         catch (Exception ex)
         {
             Assert.Inconclusive(
-                $"Live Ollama at {EmbeddingEndpoint} with model '{EmbeddingModel}' is required — " +
+                $"{EmbedderDescription} is required — " +
                 $"{ex.GetType().Name}: {ex.Message}");
             return;
         }
