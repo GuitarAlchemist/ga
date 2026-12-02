@@ -16,18 +16,12 @@ name: Routing-Eval Ratchet
 #
 # Self-contained: no secrets, no Cloudflare, no Ollama — the embedder runs in the test process.
 
+# The scope job replaces a `paths:` filter: routing-eval is a required check of the merge
+# queue, and a required check whose workflow a paths filter never starts blocks the pull
+# request. A job skipped by its `if:` reports success instead.
 on:
   pull_request:
-    paths:
-      - 'Common/GA.Business.ML/Agents/**'
-      - 'Common/GA.Business.ML/Skills/**'
-      # The harness routes follow-ups with production's enricher and skill-intent adapter.
-      - 'Common/GA.Business.Core.Orchestration/Services/RoutingContextEnricher.cs'
-      - 'Common/GA.Business.Core.Orchestration/Intents/**'
-      - 'Tests/Common/GA.Business.ML.Tests/Eval/**'
-      - 'Tests/Common/GA.Business.ML.Tests/Data/routing-eval-prompts.json'
-      - 'Scripts/routing-eval-gate.ps1'
-      - '.github/workflows/routing-eval-gate.yml'
+  merge_group:
   workflow_dispatch:
 
 permissions:
@@ -45,7 +39,39 @@ env:
   MODELS_DIR: ${{ github.workspace }}/../models
 
 jobs:
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.changed.outputs.run }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Did a routing file change?
+        id: changed
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: |
+          set -euo pipefail
+          if [ -z "$BASE" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          changed=$(git diff --name-only "$BASE" HEAD)
+          echo "$changed"
+          # The harness routes follow-ups with production's enricher and skill-intent adapter, so those
+          # orchestration files count as routing files.
+          # A here-string, not a pipe: grep -q exits at the first match, and with pipefail the
+          # SIGPIPE of a still-writing echo would turn a match into a skip.
+          if grep -qE '^(Common/GA\.Business\.ML/(Agents|Skills)/|Common/GA\.Business\.Core\.Orchestration/(Services/RoutingContextEnricher\.cs$|Intents/)|Tests/Common/GA\.Business\.ML\.Tests/Eval/|Tests/Common/GA\.Business\.ML\.Tests/Data/routing-eval-prompts\.json$|Scripts/routing-eval-gate\.ps1$|\.github/workflows/routing-eval-gate\.yml$)' <<< "$changed"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
   routing-eval:
+    needs: scope
+    if: needs.scope.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
