@@ -76,10 +76,10 @@
     }
   ],
   "meta": {
-    "commitSha": "7fbfe8f1138d5d5dd77b0d6f2e440c073c0f01ba",
-    "generatedAt": "2026-12-02T02:16:00.277330+00:00",
+    "commitSha": "6e708573a9a1a98e2fb71d642ba0ad23815fd3ca",
+    "generatedAt": "2026-12-02T02:40:51.848943+00:00",
     "repoCount": 5,
-    "totalPRs": 34
+    "totalPRs": 35
   },
   "repos": [
     {
@@ -113,8 +113,32 @@
         "verdict": "warn"
       },
       "name": "ga",
-      "prCount": 16,
+      "prCount": 17,
       "prs": [
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-12-02T02:33:12Z",
+          "failingChecks": 0,
+          "headRef": "fix/eval-tristate",
+          "isDraft": true,
+          "mergeable": "UNKNOWN",
+          "number": 975,
+          "title": "fix(chatbot-eval): report PASS, FAIL or INCONCLUSIVE so infrastructure failures never pass",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/975"
+        },
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-12-02T02:24:21Z",
+          "failingChecks": 0,
+          "headRef": "fix/mongo-loopback-only",
+          "isDraft": false,
+          "mergeable": "UNKNOWN",
+          "number": 974,
+          "title": "fix(compose): publish MongoDB on loopback only",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/974"
+        },
         {
           "ageDays": 0,
           "author": "spareilleux",
@@ -128,19 +152,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/973"
         },
         {
-          "ageDays": 0,
-          "author": "spareilleux",
-          "createdAt": "2026-12-01T05:03:55Z",
-          "failingChecks": 0,
-          "headRef": "test/routing-gate-followups",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 970,
-          "title": "test(routing-eval): gate elliptical follow-ups with their previous turn",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/970"
-        },
-        {
-          "ageDays": 0,
+          "ageDays": 1,
           "author": "spareilleux",
           "createdAt": "2026-12-01T02:34:25Z",
           "failingChecks": 3,
