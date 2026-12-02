@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func runOf(cases map[string]outcome) run { return run{cases: cases} }
+func runOf(cases map[string]outcome) run { return run{Cases: cases} }
 
 func TestReport_CountsRegressionsAndImprovements(t *testing.T) {
 	base := runOf(map[string]outcome{

@@ -52,8 +52,24 @@ func sessionBanner(e *env) int {
 	} else {
 		fmt.Fprintln(e.stdout, "  API: DOWN (port 5232)")
 	}
+	diskLine(e)
 	fmt.Fprintln(e.stdout)
 	return 0
+}
+
+// diskLine warns when the volume holding the project has less than GA_DISK_WARN_GB (default 20)
+// gigabytes free, and prints nothing otherwise or when the space cannot be read. A full disk
+// surfaced on 2026-12-01 only as "unable to write file" from `git worktree add` and a Stryker run
+// with no output; about 180 worktrees had accumulated their build outputs.
+func diskLine(e *env) {
+	free, err := e.sys.freeBytes(e.projectDir())
+	if err != nil {
+		return
+	}
+	limit := envCount(e, "GA_DISK_WARN_GB", 20)
+	if gb := float64(free) / (1 << 30); gb < float64(limit) {
+		fmt.Fprintf(e.stdout, "  Disk: %.1f GB free (under %d GB) - preview the cleanup: pwsh Scripts/clean-worktree-builds.ps1 -WhatIf\n", gb, limit)
+	}
 }
 
 // binPath is where the hooks other than session-start find the binary.

@@ -1,0 +1,6 @@
+[{"id":"stable","kind":"free","ok":true,"fails":[],"turns":[{"prompt":"q","agent":"agent.theory","method":"semantic","elapsed":1.5,"answer":"a"}],"voicingsChecked":0,"voicingsUnverified":[]},
+{"id":"regressed","kind":"free","ok":false,"fails":["answered by agent.voicing"],"turns":[{"prompt":"q","agent":"agent.voicing","method":"semantic","elapsed":1.5,"answer":"a"}],"voicingsChecked":0,"voicingsUnverified":[]},
+{"id":"flaky","kind":"free","ok":false,"fails":["answer 10 chars < 50"],"turns":[{"prompt":"q","agent":"agent.theory","method":"semantic","elapsed":1.5,"answer":"a"}],"voicingsChecked":0,"voicingsUnverified":[]},
+{"id":"judged-fail","kind":"free","ok":true,"fails":[],"turns":[{"prompt":"q","agent":"agent.theory","method":"semantic","elapsed":1.5,"answer":"a"}],"voicingsChecked":0,"voicingsUnverified":[]},
+{"id":"improved","kind":"free","ok":true,"fails":[],"turns":[{"prompt":"q","agent":"agent.theory","method":"semantic","elapsed":1.5,"answer":"a"}],"voicingsChecked":0,"voicingsUnverified":[]},
+{"id":"judge-error","kind":"free","ok":true,"fails":[],"turns":[{"prompt":"q","agent":"agent.theory","method":"semantic","elapsed":1.5,"answer":"a"}],"voicingsChecked":0,"voicingsUnverified":[]}]
