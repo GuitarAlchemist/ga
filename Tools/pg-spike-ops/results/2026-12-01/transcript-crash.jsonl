@@ -1,0 +1,10 @@
+{"backend":"json","run":1,"seed_turns":16000,"acked":13,"persisted":13,"lost_acked_turns":0,"persisted_but_unacked":0,"seed_turns_surviving":16000,"store_state":"tmp-file-left-behind"}
+{"backend":"json","run":2,"seed_turns":16000,"acked":18,"persisted":18,"lost_acked_turns":0,"persisted_but_unacked":0,"seed_turns_surviving":16000,"store_state":"clean"}
+{"backend":"json","run":3,"seed_turns":16000,"acked":13,"persisted":13,"lost_acked_turns":0,"persisted_but_unacked":0,"seed_turns_surviving":16000,"store_state":"clean"}
+{"backend":"json","run":4,"seed_turns":16000,"acked":20,"persisted":20,"lost_acked_turns":0,"persisted_but_unacked":0,"seed_turns_surviving":16000,"store_state":"clean"}
+{"backend":"json","run":5,"seed_turns":16000,"acked":14,"persisted":14,"lost_acked_turns":0,"persisted_but_unacked":0,"seed_turns_surviving":16000,"store_state":"clean"}
+{"backend":"pg","run":1,"seed_turns":16000,"acked":30,"persisted":31,"lost_acked_turns":0,"persisted_but_unacked":1,"seed_turns_surviving":16000,"store_state":"clean"}
+{"backend":"pg","run":2,"seed_turns":16000,"acked":18,"persisted":18,"lost_acked_turns":0,"persisted_but_unacked":0,"seed_turns_surviving":16000,"store_state":"clean"}
+{"backend":"pg","run":3,"seed_turns":16000,"acked":35,"persisted":36,"lost_acked_turns":0,"persisted_but_unacked":1,"seed_turns_surviving":16000,"store_state":"clean"}
+{"backend":"pg","run":4,"seed_turns":16000,"acked":46,"persisted":47,"lost_acked_turns":0,"persisted_but_unacked":1,"seed_turns_surviving":16000,"store_state":"clean"}
+{"backend":"pg","run":5,"seed_turns":16000,"acked":28,"persisted":29,"lost_acked_turns":0,"persisted_but_unacked":1,"seed_turns_surviving":16000,"store_state":"clean"}

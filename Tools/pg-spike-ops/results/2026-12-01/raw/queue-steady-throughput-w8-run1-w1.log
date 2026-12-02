@@ -1,0 +1,5 @@
+2026-12-02T02:51:04.9027149Z stats claimed=133 completed=123 failed=9 lease_lost=0 db_errors=0
+2026-12-02T02:51:06.9025983Z stats claimed=300 completed=270 failed=29 lease_lost=0 db_errors=0
+2026-12-02T02:51:08.9024699Z stats claimed=464 completed=416 failed=47 lease_lost=0 db_errors=0
+2026-12-02T02:51:10.9024541Z stats claimed=608 completed=544 failed=63 lease_lost=0 db_errors=0
+2026-12-02T02:51:12.9024776Z stats claimed=741 completed=615 failed=126 lease_lost=0 db_errors=0
