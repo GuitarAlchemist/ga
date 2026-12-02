@@ -1,33 +1,7 @@
 # Context decay report
 
-_Generated: 2026-11-30T20:58:44Z_
+_Generated: 2026-12-02T05:33:09Z_
 
-- `Apps/GaChatbot.Api/CONTEXT.md` → missing: `/api/chatbot/*`
-- `Apps/GaChatbot.Api/CONTEXT.md` → missing: `/api/chatbot/agui/stream`
-- `Apps/GaChatbot.Api/CONTEXT.md` → missing: `/api/chatbot/chat`
-- `Apps/GaChatbot.Api/CONTEXT.md` → missing: `/api/health`
-- `Apps/GaChatbot.Api/CONTEXT.md` → missing: `/chatbot`
-- `Apps/GaChatbot.Api/CONTEXT.md` → missing: `/chatbot/`
-- `Apps/GaChatbot.Api/CONTEXT.md` → missing: `/proxy/voxtral`
-- `Apps/GaChatbot.Api/CONTEXT.md` → missing: `<base>/state`
-- `Apps/GaChatbot.Api/CONTEXT.md` → missing: `Apps/GaChatbot.Api/`
-- `Apps/GaChatbot.Api/CONTEXT.md` → missing: `Chatbot:PathBase=/chatbot`
-- `Apps/GaChatbot.Api/CONTEXT.md` → missing: `Chatbot__PathBase=/chatbot`
-- `Apps/GaChatbot.Api/CONTEXT.md` → missing: `Scripts/start-dev.ps1`
-- `Apps/GaChatbot.Api/CONTEXT.md` → missing: `ServiceCollectionExtensions.cs`
-- `Apps/GaChatbot.Api/CONTEXT.md` → missing: `Tests/Apps/GaApi.Tests/Corpus/prompts.yaml`
-- `Apps/GaChatbot.Api/CONTEXT.md` → missing: `[ApiController] [Route("api/chatbot/<verb>")]`
-- `Apps/GaChatbot.Api/CONTEXT.md` → missing: `api/chatbot/...`
-- `Apps/GaChatbot.Api/CONTEXT.md` → missing: `demos.guitaralchemist.com`
-- `Apps/GaChatbot.Api/CONTEXT.md` → missing: `demos.guitaralchemist.com/chatbot/*`
-- `Apps/GaChatbot.Api/CONTEXT.md` → missing: `docs/runbooks/chatbot-improvement-loop.md`
-- `Apps/GaChatbot.Api/CONTEXT.md` → missing: `docs/solutions/architecture/2026-05-07-process-wide-memory-store-leaks-into-anonymous-prompts.md`
-- `Apps/GaChatbot.Api/CONTEXT.md` → missing: `docs/solutions/architecture/2026-05-07-slot-build-stale-static-web-assets-manifest.md`
-- `Apps/GaChatbot.Api/CONTEXT.md` → missing: `docs/solutions/integration-issues/2026-03-10-ollama-client-extraction-hot-alloc-fix.md`
-- `Apps/GaChatbot.Api/CONTEXT.md` → missing: `fetch('api/chatbot/chat')`
-- `Apps/GaChatbot.Api/CONTEXT.md` → missing: `index.html`
-- `Apps/GaChatbot.Api/CONTEXT.md` → missing: `vite.config.ts`
-- `Apps/GaChatbot.Api/CONTEXT.md` → missing: `winget upgrade Ollama.Ollama`
 - `Common/GA.Business.ML/Agents/CONTEXT.md` → missing: `../../../../CLAUDE.md`
 - `Common/GA.Business.ML/Agents/CONTEXT.md` → missing: `../../../../docs/architecture/layers.md`
 - `Common/GA.Business.ML/Agents/CONTEXT.md` → missing: `> 0.85`
@@ -42,6 +16,7 @@ _Generated: 2026-11-30T20:58:44Z_
 - `Common/GA.Business.ML/Agents/CONTEXT.md` → missing: `Skills/<Name>Skill.cs`
 - `Common/GA.Business.ML/Agents/CONTEXT.md` → missing: `Tests/Apps/GaApi.Tests/Corpus/prompts.yaml`
 - `Common/GA.Business.ML/Agents/CONTEXT.md` → missing: `Tests/Common/GA.Business.ML.Tests/Unit/<Name>SkillTests.cs`
+- `Common/GA.Business.ML/Agents/CONTEXT.md` → missing: `docs/architecture/chat-surfaces.md`
 - `Common/GA.Business.ML/Agents/CONTEXT.md` → missing: `docs/architecture/layers.md`
 - `Common/GA.Business.ML/Agents/CONTEXT.md` → missing: `docs/plans/2026-05-03-chatbot-agent-framework-migration-recommendation.md`
 - `Common/GA.Business.ML/Agents/CONTEXT.md` → missing: `docs/runbooks/chatbot-improvement-loop.md`
@@ -60,6 +35,7 @@ _Generated: 2026-11-30T20:58:44Z_
 - `Common/GA.Business.Core.Orchestration/Plugins/CONTEXT.md` → missing: `MemoryWriteHook.cs`
 - `Common/GA.Business.Core.Orchestration/Plugins/CONTEXT.md` → missing: `Program.cs`
 - `Common/GA.Business.Core.Orchestration/Plugins/CONTEXT.md` → missing: `ServiceLifetime.Scoped`
+- `Common/GA.Business.Core.Orchestration/Plugins/CONTEXT.md` → missing: `docs/architecture/chat-surfaces.md`
 - `Common/GA.Business.Core.Orchestration/Plugins/CONTEXT.md` → missing: `docs/architecture/layers.md`
 - `Common/GA.Business.Core.Orchestration/Plugins/CONTEXT.md` → missing: `docs/plans/2026-05-03-chatbot-agent-framework-migration-recommendation.md`
 - `Common/GA.Business.Core.Orchestration/Plugins/CONTEXT.md` → missing: `docs/solutions/architecture/2026-05-07-di-composition-root-casing-drift.md`
@@ -88,10 +64,11 @@ _Generated: 2026-11-30T20:58:44Z_
 - `ReactComponents/ga-react-components/CONTEXT.md` → missing: `<Route path="/test/<kebab-name>" element={<App><YourTest /></App>} />`
 - `ReactComponents/ga-react-components/CONTEXT.md` → missing: `@mui/x-tree-view`
 - `ReactComponents/ga-react-components/CONTEXT.md` → missing: `@react-three/fiber`
-- `ReactComponents/ga-react-components/CONTEXT.md` → missing: `Apps/GaChatbot.Api/appsettings.json`
+- `ReactComponents/ga-react-components/CONTEXT.md` → missing: `Apps/ga-server/GaApi/Program.cs`
 - `ReactComponents/ga-react-components/CONTEXT.md` → missing: `ReactComponents/ga-react-components/`
 - `ReactComponents/ga-react-components/CONTEXT.md` → missing: `TestIndex.tsx`
 - `ReactComponents/ga-react-components/CONTEXT.md` → missing: `demos.guitaralchemist.com`
+- `ReactComponents/ga-react-components/CONTEXT.md` → missing: `docs/architecture/chat-surfaces.md`
 - `ReactComponents/ga-react-components/CONTEXT.md` → missing: `docs/architecture/layers.md`
 - `ReactComponents/ga-react-components/CONTEXT.md` → missing: `docs/solutions/best-practices/showcase-demo-end-to-end-qa-2026-05-12.md`
 - `ReactComponents/ga-react-components/CONTEXT.md` → missing: `docs/solutions/integration-issues/2026-03-10-ag-ui-scale-event-sse-streaming-frontend-bridge.md`
