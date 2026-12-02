@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/GuitarAlchemist/ga/Tools/chatbot-eval/internal/evalrun"
 )
@@ -25,9 +26,17 @@ type armRun struct {
 // loadArmRun reads <dir>/<set>.json for every case file and, when judged, <dir>/judge.jsonl.
 // It reads only these exact paths, never a pattern, so nothing else in dir can leak in.
 func loadArmRun(dir, arm string, index int, sets []string, judged bool) (armRun, error) {
-	ar := armRun{Arm: arm, Index: index, Sets: map[string]setCount{}, Run: evalrun.Run{Cases: map[string]evalrun.Outcome{}}, Judged: judged}
-	for _, s := range sets {
-		cases, err := evalrun.ReadConvo(filepath.Join(dir, s+".json"))
+	paths := make([]string, len(sets))
+	for i, s := range sets {
+		paths[i] = filepath.Join(dir, s+".json")
+	}
+	run, err := evalrun.Load(paths, "")
+	if err != nil {
+		return armRun{}, err
+	}
+	ar := armRun{Arm: arm, Index: index, Sets: map[string]setCount{}, Run: run, Judged: judged}
+	for i, s := range sets {
+		cases, err := evalrun.ReadConvo(paths[i])
 		if err != nil {
 			return ar, err
 		}
@@ -37,7 +46,6 @@ func loadArmRun(dir, arm string, index int, sets []string, judged bool) (armRun,
 			if k.DetOK {
 				c.Passed++
 			}
-			ar.Run.Cases[k.ID] = k.Outcome
 		}
 		ar.Sets[s] = c
 	}
@@ -114,6 +122,25 @@ func compare(base, cand []armRun) comparison {
 		}
 	}
 	return c
+}
+
+// decide turns a comparison into the A/B result. An arm run that could not measure (no case,
+// fewer cases than its case files declare, a transport failure, a failed status probe recorded by
+// convo) makes the A/B INCONCLUSIVE: a dead base arm would otherwise hide every regression. Judge
+// errors are not checked here: judge exits 2 on any, which already stops the arm.
+func decide(base, cand []armRun, c comparison) evalrun.Result {
+	var res evalrun.Result
+	for _, runs := range [][]armRun{base, cand} {
+		for _, r := range runs {
+			for _, p := range r.Run.Problems(-1) {
+				res.Add(evalrun.Inconclusive, fmt.Sprintf("%s run %d: %s", r.Arm, r.Index, p))
+			}
+		}
+	}
+	if len(c.Regressions) > 0 {
+		res.Add(evalrun.Fail, fmt.Sprintf("%d consistent regression(s)", len(c.Regressions)))
+	}
+	return res
 }
 
 func goodRuns(runs []armRun, id string) int {
@@ -204,9 +231,18 @@ func writeSummary(w io.Writer, h header, sets []string, base, cand []armRun, c c
 	if !h.Judged {
 		judge = "not judged"
 	}
-	fmt.Fprintf(w, "## Chatbot A/B: %s\n\n", status)
-	fmt.Fprintf(w, "- base: %s\n- candidate: %s\n- cases: %s; %d run(s) per arm, %s\n- outputs: `%s`\n\n",
-		h.BaseURL, h.CandURL, strings.Join(h.CaseFiles, ", "), max(len(base), len(cand)), judge, h.Out)
+	if res := decide(base, cand, c); res.Status == evalrun.Inconclusive {
+		fmt.Fprintf(w, "## Chatbot A/B: INCONCLUSIVE\n\nAn arm could not be measured, so this is not a pass (%s counted anyway):\n\n", strings.Trim(status, "*"))
+		for _, r := range res.Reasons {
+			fmt.Fprintf(w, "- %s\n", r)
+		}
+		fmt.Fprintln(w)
+	} else {
+		fmt.Fprintf(w, "## Chatbot A/B: %s\n\n", status)
+	}
+	fmt.Fprintf(w, "- base: %s%s\n- candidate: %s%s\n- cases: %s; %d run(s) per arm, %s\n- outputs: `%s`\n- generated %s by abrun %s\n\n",
+		h.BaseURL, hostInfo(base), h.CandURL, hostInfo(cand), strings.Join(h.CaseFiles, ", "), max(len(base), len(cand)), judge, h.Out,
+		time.Now().UTC().Format(time.RFC3339), evalrun.ToolRevision())
 
 	fmt.Fprint(w, "| arm | run |")
 	for _, s := range sets {
@@ -269,6 +305,29 @@ func writeSummary(w io.Writer, h header, sets []string, base, cand []armRun, c c
 		fmt.Fprintf(w, "- `%s`: base %s; candidate %s\n", s.ID, formatRoutes(s.Base), formatRoutes(s.Cand))
 	}
 	fmt.Fprintln(w)
+}
+
+// hostInfo is what the first run of an arm recorded about its host and case files.
+func hostInfo(runs []armRun) string {
+	if len(runs) == 0 || len(runs[0].Run.Provenance) == 0 || runs[0].Run.Provenance[0] == nil {
+		return ""
+	}
+	var b strings.Builder
+	for i, p := range runs[0].Run.Provenance {
+		if p == nil {
+			continue
+		}
+		if i == 0 {
+			fmt.Fprintf(&b, " (status %s", strings.TrimSpace(string(p.HostStatus)))
+			if len(p.HostVersion) > 0 {
+				fmt.Fprintf(&b, "; version %s", strings.TrimSpace(string(p.HostVersion)))
+			}
+			fmt.Fprintf(&b, "; convo %s", p.ToolRevision)
+		}
+		fmt.Fprintf(&b, "; `%s` sha256 %s", p.CaseFile, p.CaseFileSHA256)
+	}
+	b.WriteString(")")
+	return b.String()
 }
 
 func formatRoutes(rs []routeCount) string {
