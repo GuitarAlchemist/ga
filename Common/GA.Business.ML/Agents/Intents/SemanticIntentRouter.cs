@@ -355,6 +355,33 @@ public sealed class SemanticIntentRouter(
         };
     }
 
+    /// <summary>
+    /// The intent that takes an elliptical follow-up routed together with the previous user turn:
+    /// <paramref name="match"/>'s own intent if it resolves follow-ups and accepts
+    /// <paramref name="message"/>, else the best runner-up that does and trails it by less than
+    /// <see cref="MinMargin"/>; null when none does. A near tie is specific to neither intent
+    /// ("And in E minor?" after "What are the chords in G major?" puts chordinfo 0.001 ahead of
+    /// diatonicchords), so the intent that can resolve the follow-up takes it.
+    /// </summary>
+    public IntentMatch? PickFollowUpResolver(IntentMatch match, IEnumerable<IIntent> intents, string message)
+    {
+        if (TakesFollowUp(match.Intent, message)) return match;
+        if (MinMargin <= 0f) return null;
+
+        var byId = intents.DistinctBy(i => i.Id).ToDictionary(i => i.Id, StringComparer.Ordinal);
+        foreach (var candidate in match.Ranking.Skip(1))
+        {
+            if (match.Confidence - candidate.FinalScore >= MinMargin || candidate.FinalScore < MinConfidence) break;
+            if (byId.TryGetValue(candidate.IntentId, out var intent) && TakesFollowUp(intent, message))
+                return new IntentMatch(intent, candidate.FinalScore, candidate.MatchedSource) { Ranking = match.Ranking };
+        }
+
+        return null;
+
+        static bool TakesFollowUp(IIntent intent, string message) =>
+            intent.ResolvesFollowUps && intent.AcceptsFollowUp(message);
+    }
+
     /// <summary><see cref="IntentMatch.MatchedExample"/> of a match chosen by the
     /// keyword fallback rather than by cosine similarity.</summary>
     public const string KeywordFallbackSource = "(keyword fallback)";
