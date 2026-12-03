@@ -1,6 +1,6 @@
 {
   "schema": "presence-snapshot-v0.1.0",
-  "generated_at": "2026-12-02T04:45:19.955577Z",
+  "generated_at": "2026-12-03T05:20:16.969705Z",
   "repo": "GuitarAlchemist/ga",
   "overall": "red",
   "limbs": [
@@ -44,10 +44,10 @@
       "id": "sensor:ecosystem-health",
       "kind": "sensor",
       "workflow": "ecosystem-health.yml",
-      "status": "green",
-      "last_heartbeat": "2026-12-01T23:46:25Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/46772904871",
-      "detail": "latest completed run: success"
+      "status": "yellow",
+      "last_heartbeat": "2026-12-02T19:23:18Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/46951240256",
+      "detail": "stale: last run 2026-12-02T19:23:18Z, expected cadence ~240 min"
     },
     {
       "id": "sensor:quality-snapshot",
