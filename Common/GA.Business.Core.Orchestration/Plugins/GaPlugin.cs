@@ -168,6 +168,10 @@ public sealed class GaPlugin : IChatPlugin
             new ChatTranscriptStore(sp.GetService<ILogger<ChatTranscriptStore>>() ?? NullLogger<ChatTranscriptStore>.Instance));
         services.TryAddSingleton<IOperatorTranscriptReader>(sp =>
             sp.GetRequiredService<ChatTranscriptStore>());
+        // Write seam used by MemoryHook. Defaults to the same JSON store; a
+        // host may register another ITranscriptTurnWriter first to swap it.
+        services.TryAddSingleton<ITranscriptTurnWriter>(sp =>
+            sp.GetRequiredService<ChatTranscriptStore>());
 
         // ── Hooks (execute in registration order at each lifecycle point) ─────
         services.AddSingleton<IChatHook, PromptSanitizationHook>();
