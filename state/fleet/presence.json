@@ -1,6 +1,6 @@
 {
   "schema": "presence-snapshot-v0.1.0",
-  "generated_at": "2026-12-03T05:20:16.969705Z",
+  "generated_at": "2026-12-04T06:10:16.628497Z",
   "repo": "GuitarAlchemist/ga",
   "overall": "red",
   "limbs": [
@@ -9,8 +9,8 @@
       "kind": "delegation-lane",
       "workflow": "jules-auto-delegate.yml",
       "status": "green",
-      "last_heartbeat": "2026-12-02T02:34:23Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/46796071947",
+      "last_heartbeat": "2026-12-03T07:24:16Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/47057641740",
       "detail": "latest completed run: success"
     },
     {
@@ -18,8 +18,8 @@
       "kind": "delegation-lane",
       "workflow": "claude.yml",
       "status": "green",
-      "last_heartbeat": "2026-12-02T03:43:42Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/46804686343",
+      "last_heartbeat": "2026-12-03T06:00:15Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/47046720691",
       "detail": "latest completed run: skipped"
     },
     {
@@ -45,9 +45,9 @@
       "kind": "sensor",
       "workflow": "ecosystem-health.yml",
       "status": "yellow",
-      "last_heartbeat": "2026-12-02T19:23:18Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/46951240256",
-      "detail": "stale: last run 2026-12-02T19:23:18Z, expected cadence ~240 min"
+      "last_heartbeat": "2026-12-03T20:13:26Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/47193600997",
+      "detail": "stale: last run 2026-12-03T20:13:26Z, expected cadence ~240 min"
     },
     {
       "id": "sensor:quality-snapshot",
@@ -63,8 +63,8 @@
       "kind": "sensor",
       "workflow": "fleet-status.yml",
       "status": "green",
-      "last_heartbeat": "2026-12-02T03:27:33Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/46802690093",
+      "last_heartbeat": "2026-12-03T05:51:42Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/47045671303",
       "detail": "latest completed run: success"
     },
     {
