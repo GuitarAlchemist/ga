@@ -9,11 +9,6 @@ public sealed class ChatbotOptions
     public const string SectionName = "Chatbot";
 
     /// <summary>
-    ///     Primary conversational model identifier registered in Ollama.
-    /// </summary>
-    public string Model { get; set; } = "llama3.2:1b";
-
-    /// <summary>
     ///     Maximum number of back-and-forth messages (user + assistant) to retain.
     /// </summary>
     public int HistoryLimit { get; set; } = 12;
@@ -32,9 +27,4 @@ public sealed class ChatbotOptions
     ///     How many semantic snippets to embed in the system prompt.
     /// </summary>
     public int SemanticContextDocuments { get; set; } = 3;
-
-    /// <summary>
-    ///     Timeout applied when waiting for streaming completions (in seconds).
-    /// </summary>
-    public int StreamTimeoutSeconds { get; set; } = 60;
 }
