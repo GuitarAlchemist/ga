@@ -14,6 +14,8 @@ import (
 	"os"
 	"sort"
 	"strings"
+
+	"github.com/GuitarAlchemist/ga/Tools/chatbot-eval/internal/evalrun"
 )
 
 type step struct {
@@ -76,8 +78,8 @@ func main() {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(2)
 		}
-		var cases []caseResult
-		if err := json.Unmarshal(raw, &cases); err != nil {
+		cases, _, _, err := evalrun.DecodeCases[caseResult](raw)
+		if err != nil {
 			fmt.Fprintln(os.Stderr, path, err)
 			os.Exit(2)
 		}

@@ -8,6 +8,13 @@
 // notional total_cost_usd the CLI reports, not a charge.
 // api: Anthropic Messages API, streaming, GA_ANTHROPIC_API_KEY (+ GA_ANTHROPIC_WORKSPACE_ID); cost is
 // computed from the returned usage and the published per-MTok prices.
+//
+// Each record carries its provenance: UTC time, the convo file and its SHA-256, judge's git
+// revision. A verdict is read case-insensitively and must be pass or fail; anything else, an API
+// error or an unreadable reply is a judge error.
+//
+// Exit codes: 0 every case got a valid verdict (judge-fail verdicts are data, not a tool
+// failure); 2 INCONCLUSIVE: bad input, no case to judge, or any judge error.
 package main
 
 import (
@@ -17,6 +24,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"regexp"
@@ -26,6 +34,8 @@ import (
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
+
+	"github.com/GuitarAlchemist/ga/Tools/chatbot-eval/internal/evalrun"
 )
 
 const rubric = `You are a strict QA judge for Guitar Alchemist, a guitar and music-theory chatbot.
@@ -89,6 +99,11 @@ type record struct {
 	CostUSD      float64  `json:"costUsd"`
 	CostIsCharge bool     `json:"costIsCharge"`
 	StopReason   string   `json:"stopReason,omitempty"`
+	// Provenance: when the case was judged, from which convo file, by which build of judge.
+	At           time.Time `json:"at"`
+	Input        string    `json:"input"`
+	InputSHA256  string    `json:"inputSha256"`
+	ToolRevision string    `json:"toolRevision"`
 }
 
 // compactTrace keeps the trace small: step name, status, elapsed and a few attributes.
@@ -152,6 +167,11 @@ func parseVerdict(text string) (*verdict, error) {
 	if err := json.Unmarshal([]byte(m), &v); err != nil {
 		return nil, err
 	}
+	norm := strings.ToLower(strings.TrimSpace(v.Verdict))
+	if norm != "pass" && norm != "fail" {
+		return nil, fmt.Errorf("verdict %q is neither pass nor fail", v.Verdict)
+	}
+	v.Verdict = norm
 	return &v, nil
 }
 
@@ -289,37 +309,56 @@ func runAPI(ctx context.Context, client anthropic.Client, model, prompt string, 
 }
 
 func main() {
-	backend := flag.String("backend", "cli", "cli | api")
-	model := flag.String("model", "", "cli: haiku|sonnet; api: claude-haiku-5-5|claude-sonnet-5-5")
-	outPath := flag.String("out", "verdicts.jsonl", "output JSONL")
-	limit := flag.Int("limit", 0, "max cases (0 = all)")
-	think := flag.Bool("think", true, "api: keep adaptive thinking (Haiku 5.5 default); false disables it")
-	flag.Parse()
+	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
+}
 
+func run(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("judge", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	backend := fs.String("backend", "cli", "cli | api")
+	model := fs.String("model", "", "cli: haiku|sonnet; api: claude-haiku-5-5|claude-sonnet-5-5")
+	outPath := fs.String("out", "verdicts.jsonl", "output JSONL")
+	limit := fs.Int("limit", 0, "max cases (0 = all)")
+	think := fs.Bool("think", true, "api: keep adaptive thinking (Haiku 5.5 default); false disables it")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+
+	inconclusive := func(a ...any) int {
+		fmt.Fprintln(stderr, append([]any{"INCONCLUSIVE:"}, a...)...)
+		return int(evalrun.Inconclusive)
+	}
+	type input struct{ path, sha string }
 	var cases []caseResult
-	for _, p := range flag.Args() {
+	var inputs []input // inputs[i] is the file cases[i] came from
+	for _, p := range fs.Args() {
 		raw, err := os.ReadFile(p)
 		if err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(2)
+			return inconclusive(err)
 		}
-		var cs []caseResult
-		if err := json.Unmarshal(raw, &cs); err != nil {
-			fmt.Fprintln(os.Stderr, p, err)
-			os.Exit(2)
+		cs, _, _, err := evalrun.DecodeCases[caseResult](raw)
+		if err != nil {
+			return inconclusive(p, err)
+		}
+		in := input{p, evalrun.SHA256(raw)}
+		for range cs {
+			inputs = append(inputs, in)
 		}
 		cases = append(cases, cs...)
 	}
 	if *limit > 0 && *limit < len(cases) {
 		cases = cases[:*limit]
 	}
+	if len(cases) == 0 {
+		return inconclusive("no case to judge")
+	}
+	revision := evalrun.ToolRevision()
 
 	var client anthropic.Client
 	if *backend == "api" {
 		key := os.Getenv("GA_ANTHROPIC_API_KEY")
 		if key == "" {
-			fmt.Fprintln(os.Stderr, "GA_ANTHROPIC_API_KEY not set")
-			os.Exit(2)
+			return inconclusive("GA_ANTHROPIC_API_KEY not set")
 		}
 		opts := []option.RequestOption{option.WithAPIKey(key)}
 		// A key that is not scoped to a workspace must name one.
@@ -331,17 +370,17 @@ func main() {
 
 	f, err := os.Create(*outPath)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(2)
+		return inconclusive(err)
 	}
 	defer f.Close()
 	enc := json.NewEncoder(f)
 
 	var cost float64
 	var wall, ftok []float64
-	fails, agreeDet, judged := 0, 0, 0
-	for _, c := range cases {
-		r := record{Case: c.ID, Backend: *backend, Model: *model, DetPass: c.OK}
+	fails, agreeDet, judged, errs := 0, 0, 0, 0
+	for i, c := range cases {
+		r := record{Case: c.ID, Backend: *backend, Model: *model, DetPass: c.OK,
+			At: time.Now().UTC(), Input: inputs[i].path, InputSHA256: inputs[i].sha, ToolRevision: revision}
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 		var reply string
 		if *backend == "cli" {
@@ -364,7 +403,12 @@ func main() {
 				agreeDet++
 			}
 		}
-		_ = enc.Encode(r)
+		if r.Verdict == nil {
+			errs++
+		}
+		if err := enc.Encode(r); err != nil {
+			return inconclusive("writing", *outPath, err)
+		}
 		cost += r.CostUSD
 		wall = append(wall, float64(r.WallMs))
 		ftok = append(ftok, float64(r.FirstTokMs))
@@ -372,17 +416,19 @@ func main() {
 		if r.Verdict != nil {
 			status = r.Verdict.Verdict
 		}
-		fmt.Printf("%-30s %-5s det=%-5v %6dms ttft=%5dms in=%d cr=%d cw=%d out=%d $%.5f %s\n",
+		fmt.Fprintf(stdout, "%-30s %-5s det=%-5v %6dms ttft=%5dms in=%d cr=%d cw=%d out=%d $%.5f %s\n",
 			c.ID, status, c.OK, r.WallMs, r.FirstTokMs, r.InTok, r.CacheRead, r.CacheWrite, r.OutTok, r.CostUSD, r.Err)
 	}
 	sort.Float64s(wall)
 	sort.Float64s(ftok)
 	n := len(cases)
-	if n == 0 {
-		return
-	}
-	fmt.Printf("\n%s/%s: %d cases, %d judged, %d judge-fail, agree with deterministic %d/%d\n",
-		*backend, *model, n, judged, fails, agreeDet, judged)
-	fmt.Printf("cost total $%.4f, per case $%.5f; wall p50 %.1fs p95 %.1fs; first token p50 %.1fs\n",
+	fmt.Fprintf(stdout, "\n%s/%s: %d cases, %d judged, %d judge-fail, %d judge error(s), agree with deterministic %d/%d\n",
+		*backend, *model, n, judged, fails, errs, agreeDet, judged)
+	fmt.Fprintf(stdout, "cost total $%.4f, per case $%.5f; wall p50 %.1fs p95 %.1fs; first token p50 %.1fs\n",
 		cost, cost/float64(n), wall[n/2]/1000, wall[int(0.95*float64(n-1))]/1000, ftok[n/2]/1000)
+	if errs > 0 {
+		return inconclusive(fmt.Sprintf("%d of %d case(s) got no valid verdict", errs, n))
+	}
+	fmt.Fprintln(stdout, "RESULT PASS")
+	return int(evalrun.Pass)
 }
