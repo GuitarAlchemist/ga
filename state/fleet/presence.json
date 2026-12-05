@@ -1,25 +1,25 @@
 {
   "schema": "presence-snapshot-v0.1.0",
-  "generated_at": "2026-12-04T15:07:34.221011Z",
+  "generated_at": "2026-12-05T22:24:19.238187Z",
   "repo": "GuitarAlchemist/ga",
-  "overall": "red",
+  "overall": "green",
   "limbs": [
     {
       "id": "lane:jules-router",
       "kind": "delegation-lane",
       "workflow": "jules-auto-delegate.yml",
       "status": "green",
-      "last_heartbeat": "2026-12-04T14:52:33Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/47358593731",
-      "detail": "latest completed run: success"
+      "last_heartbeat": "2026-12-05T15:59:39Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/47539365389",
+      "detail": "latest completed run: skipped"
     },
     {
       "id": "lane:claude-mention",
       "kind": "delegation-lane",
       "workflow": "claude.yml",
       "status": "green",
-      "last_heartbeat": "2026-12-04T06:42:30Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/47283417835",
+      "last_heartbeat": "2026-12-05T20:15:35Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/47564339478",
       "detail": "latest completed run: skipped"
     },
     {
@@ -27,17 +27,17 @@
       "kind": "review-lane",
       "workflow": "claude-code-review.yml",
       "status": "green",
-      "last_heartbeat": "2026-12-02T03:11:40Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/46800739210",
-      "detail": "latest completed run: skipped"
+      "last_heartbeat": "2026-12-05T17:52:28Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/47550355613",
+      "detail": "latest completed run: success"
     },
     {
       "id": "sensor:post-merge-smoke",
       "kind": "sensor",
       "workflow": "post-merge-smoke.yml",
       "status": "green",
-      "last_heartbeat": "2026-12-02T03:27:33Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/46802690134",
+      "last_heartbeat": "2026-12-05T17:45:27Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/47549681597",
       "detail": "latest completed run: success"
     },
     {
@@ -45,26 +45,26 @@
       "kind": "sensor",
       "workflow": "ecosystem-health.yml",
       "status": "green",
-      "last_heartbeat": "2026-12-04T10:14:55Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/47314104482",
+      "last_heartbeat": "2026-12-05T18:40:11Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/47555070846",
       "detail": "latest completed run: success"
     },
     {
       "id": "sensor:quality-snapshot",
       "kind": "sensor",
       "workflow": "quality-snapshot.yml",
-      "status": "red",
-      "last_heartbeat": "2026-12-02T03:27:33Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/46802690032",
-      "detail": "latest completed run: failure"
+      "status": "green",
+      "last_heartbeat": "2026-12-05T17:45:27Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/47549681599",
+      "detail": "latest completed run: success"
     },
     {
       "id": "sensor:fleet-status",
       "kind": "sensor",
       "workflow": "fleet-status.yml",
       "status": "green",
-      "last_heartbeat": "2026-12-04T06:32:39Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/47282138398",
+      "last_heartbeat": "2026-12-05T17:45:27Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/47549681610",
       "detail": "latest completed run: success"
     },
     {
