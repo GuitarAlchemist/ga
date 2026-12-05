@@ -76,10 +76,10 @@
     }
   ],
   "meta": {
-    "commitSha": "43ead1c7f853bc4b11516a86b7e8621f075eba67",
-    "generatedAt": "2026-12-05T14:52:38.985556+00:00",
+    "commitSha": "6b8fadbcc45e34d582de68a0023026b521a0c327",
+    "generatedAt": "2026-12-05T17:45:56.123154+00:00",
     "repoCount": 5,
-    "totalPRs": 36
+    "totalPRs": 35
   },
   "repos": [
     {
@@ -113,7 +113,7 @@
         "verdict": "warn"
       },
       "name": "ga",
-      "prCount": 18,
+      "prCount": 17,
       "prs": [
         {
           "ageDays": 3,
@@ -150,18 +150,6 @@
           "number": 975,
           "title": "fix(chatbot-eval): report PASS, FAIL or INCONCLUSIVE so infrastructure failures never pass",
           "url": "https://github.com/GuitarAlchemist/ga/pull/975"
-        },
-        {
-          "ageDays": 4,
-          "author": "spareilleux",
-          "createdAt": "2026-12-01T14:04:07Z",
-          "failingChecks": 0,
-          "headRef": "fix/capo-which-fret",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 973,
-          "title": "fix(chat): answer which fret for a capo instead of a transposition",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/973"
         },
         {
           "ageDays": 4,
@@ -212,7 +200,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/909"
         },
         {
-          "ageDays": 19,
+          "ageDays": 20,
           "author": "spareilleux",
           "createdAt": "2026-11-15T15:34:57Z",
           "failingChecks": 0,
@@ -272,7 +260,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/851"
         },
         {
-          "ageDays": 44,
+          "ageDays": 45,
           "author": "spareilleux",
           "createdAt": "2026-10-21T16:58:52Z",
           "failingChecks": 0,
@@ -354,7 +342,7 @@
           "failingChecks": 0,
           "headRef": "feat/ix-origami-cp-reader",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 567,
           "title": "feat(ix-origami): read the .cp crease-pattern format",
           "url": "https://github.com/GuitarAlchemist/ix/pull/567"
@@ -366,7 +354,7 @@
           "failingChecks": 0,
           "headRef": "feat/ixforge-ladybug",
           "isDraft": true,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 565,
           "title": "feat(ixforge): queries on the Desktop, automatic updates, LadybugDB graph (stacked on #544)",
           "url": "https://github.com/GuitarAlchemist/ix/pull/565"
@@ -378,19 +366,19 @@
           "failingChecks": 0,
           "headRef": "refactor/origami-verdict-check",
           "isDraft": true,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 563,
           "title": "refactor(ix-origami): assess() applies the verdict rules; Context private (5 slices)",
           "url": "https://github.com/GuitarAlchemist/ix/pull/563"
         },
         {
-          "ageDays": 19,
+          "ageDays": 20,
           "author": "spareilleux",
           "createdAt": "2026-11-15T15:29:51Z",
           "failingChecks": 3,
           "headRef": "feat/ixforge-mobile-catalog",
           "isDraft": true,
-          "mergeable": "UNKNOWN",
+          "mergeable": "CONFLICTING",
           "number": 546,
           "title": "feat(ixforge): mobile catalog, tool states, pinning, optional names and widget traits (stacked on #544)",
           "url": "https://github.com/GuitarAlchemist/ix/pull/546"
@@ -402,7 +390,7 @@
           "failingChecks": 0,
           "headRef": "codex/ixforge-counter-access-r1-create-shared-counter",
           "isDraft": true,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 543,
           "title": "Document authorized remote path for IX Forge shared counter creation (no code/data mutation)",
           "url": "https://github.com/GuitarAlchemist/ix/pull/543"
@@ -414,7 +402,7 @@
           "failingChecks": 0,
           "headRef": "claude/ixforge-counter-access-r1-create-shared-counter",
           "isDraft": true,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 542,
           "title": "IXFORGE-COUNTER-ACCESS-R1: investigation \u2014 no authorized non-Desktop path to create the shared \u00ab Lectures \u00bb counter",
           "url": "https://github.com/GuitarAlchemist/ix/pull/542"
@@ -426,7 +414,7 @@
           "failingChecks": 0,
           "headRef": "docs/learnings-wasi-validator",
           "isDraft": true,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 538,
           "title": "docs(solutions): two learnings from the IXQL WASI validator prototype",
           "url": "https://github.com/GuitarAlchemist/ix/pull/538"
