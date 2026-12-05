@@ -128,8 +128,10 @@ Mongo upgrade.
    evaluation runs, ingestion), needing at-least-once delivery with
    idempotent effects.
 3. The owner decides to retire MongoDB (for example to stop running
-   `ga-mongodb` beside the stack); port the live surface above, delete the
-   dead code, keep GridFS content in object storage or `bytea`.
+   `ga-mongodb` beside the stack), or auth goes live in production; port the
+   live surface above, delete the dead code, keep GridFS content in object
+   storage or `bytea`. PostgreSQL then replaces MongoDB outright, never runs
+   beside it as a third persistence mechanism.
 4. Vector search needs filtering or joins that the OPTK file scan cannot
    express, and a measured pgvector index (HNSW) keeps recall@10 ≥ 0.99
    within the latency budget.
@@ -142,7 +144,15 @@ Mongo upgrade.
   services, `MongoRoutingFeedback` and LmStudio).
 - Keep the `ITranscriptTurnWriter` seam (consequence 4) and fix the
   two-writer transcript loss with the cheapest option that passes the
-  two-writer test.
+  two-writer test. First candidates: separate state directories for the
+  production and development hosts, which today share the same home-directory
+  files, and a unique temporary file name per write.
+- Treat chord search input as text, not a regex: the anonymous
+  `/api/monadic/chords/search` route built a MongoDB regex from raw input
+  (fixed in #982).
+- ScenesService's Mongo job claim has no lease recovery: a job claimed by a
+  crashed worker stays claimed. Add a lease before it runs in production,
+  whatever the store.
 
 **Assumptions and falsifier.** Assumes traffic stays single-host and
 single-writer per store. The NO-GO is wrong if a cheap transcript fix still
