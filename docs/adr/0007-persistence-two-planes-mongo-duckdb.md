@@ -88,3 +88,70 @@ Rejected options for the record: Mongo-as-is (keeps both proven weaknesses),
 Gel-in-production-now (driver blocker), retiring Mongo (GridFS/RAG/auth have
 no better home), Databricks-by-default (re-platform without a driving
 workload).
+
+## Proposed amendment 2026-12-05: PostgreSQL evaluated (#595, #596) — NO-GO now, pre-qualified with triggers
+
+**Status:** Proposed, awaiting owner sign-off. The 2026-07-24 decision above
+stands until then.
+
+**Question.** Should one PostgreSQL (with pgvector) replace MongoDB, the JSON
+memory/transcript files, the Redis cache and the job-queue patterns as the
+operational plane, while keeping DuckDB/Parquet, the IX UDFs and OPTIC-K's
+`WeightedPartitionCosine` semantics?
+
+**Evidence** (local spikes, no production change; reproduction commands and
+raw results ship with the draft PRs):
+
+| Area | Measured | Reading |
+|---|---|---|
+| Production reality | Public GaApi (:5262) runs with no database: state is JSON files and JSONL telemetry. Over 15 days of logs, the only Mongo-backed routes reachable are `/api/auth/*` (OAuth not configured in prod) and `/api/monadic/chords/*` (9 GETs). | There is no live operational-plane pain from Mongo itself. |
+| Mongo surface | Live to port: auth, monadic chords, GraphQL chords/voicings, health, `GA.MusicTheory.Service`, ScenesService (GridFS + job claim) ≈ 4–7 days. About 10k LOC of other Mongo code is dead (RAG/asset/corpus services never registered, microservice copies, `MongoRoutingFeedback`, LmStudio). | Rider "retiring Mongo (GridFS/RAG/auth have no better home)" is weaker than in July: RAG is dead code, auth is unconfigured, GridFS serves one service. |
+| Relational model (real export + YAML) | Every record type fits with FKs, ordered progression steps and per-string tunings. Constraints rejected 14,616 duplicate chord documents (25,900 docs, 11,284 distinct templates), 5,312 docs whose `NoteCount` ≠ \|PitchClassSet\|, 25 of 1,044 voicings with a reversed diagram string order. Queries 0.01–0.7 ms. | The data-quality defects are real and independent of the engine. |
+| OPTIC-K vectors (414,564 voicings, 124-dim) | pgvector inner product on pre-weighted vectors equals `WeightedPartitionCosine` within 2.4e-7; exact scan recall@10 = 0.996, every difference a tie (score profiles identical). Latency: pgvector exact p50 36 ms / p95 53 ms vs the in-process C# brute-force scan p50 4.4 ms / p95 5.8 ms (1 client). Storage 297 MB vs the 243 MB OPTK file. | Semantics preserved, but ~8× slower than the scan production already runs, and it adds a network service to a path that has none. |
+| Full-text search | Chord symbols tokenize badly: `plainto_tsquery` micro recall 0.48, precision 0.73 over 204 symbols. Structured key pushdown (instrument/chord columns) reproduces the C# filtered top-10 exactly. | FTS is not a symbol search; filters must be structured columns. |
+| Transcripts (new `ITranscriptTurnWriter` seam) | Two writer processes on the JSON store: 50% of turns lost in 10/10 runs and 31–89% of appends threw; PostgreSQL lost 0. Append p50 at 8.1 MB: JSON 34 ms, PostgreSQL 3.6 ms. Single-writer kill: no acknowledged turn lost in either. | The one live risk, but cheaper fixes (one file per process, append-only JSONL, SQLite) were not measured. |
+| Durable jobs (SKIP LOCKED, leases, retries, idempotency keys, dead letter, NOTIFY as wake-up only) | 30/30 runs: 0 duplicate and 0 lost effects, including worker kills and SIGKILL of the database. 293 jobs/s with 4 workers, 541 with 8. At 100 jobs/s, p50/p95/p99 10/51/114 ms with NOTIFY vs 182/489/687 ms polling. | The pattern is sound; GA has no durable-job workload in production today. |
+| Cache | HybridCache L1 1.8 M ops/s. UNLOGGED table 20 k ops/s with 20× less WAL than logged, and emptied by crash recovery (10,000 → 0 rows). | PostgreSQL can only be a disposable L2; no current need. |
+
+**Verdict: NO-GO for a production migration now.** The measurements remove
+no live pain: production runs without a database, OPTIC-K retrieval would get
+slower, and the only measured failure (concurrent transcript writers) has
+cheaper candidate fixes. **GO as the pre-qualified operational engine**: if
+the operational plane has to change, PostgreSQL is the target, not a
+Mongo upgrade.
+
+**Revisit triggers** (any one reopens this amendment):
+
+1. A second process must write the same memory/transcript state, and the
+   cheaper fixes fail a two-writer test like the one above.
+2. A durable job workload appears (ScenesService in production, scheduled
+   evaluation runs, ingestion), needing at-least-once delivery with
+   idempotent effects.
+3. The owner decides to retire MongoDB (for example to stop running
+   `ga-mongodb` beside the stack); port the live surface above, delete the
+   dead code, keep GridFS content in object storage or `bytea`.
+4. Vector search needs filtering or joins that the OPTK file scan cannot
+   express, and a measured pgvector index (HNSW) keeps recall@10 ≥ 0.99
+   within the latency budget.
+
+**Actions that hold regardless of the engine:**
+
+- Deduplicate the `chords` collection and fix the `NoteCount` and
+  reversed-diagram defects at their generators.
+- Delete the dead Mongo code (consequence 5 extended to the RAG/asset
+  services, `MongoRoutingFeedback` and LmStudio).
+- Keep the `ITranscriptTurnWriter` seam (consequence 4) and fix the
+  two-writer transcript loss with the cheapest option that passes the
+  two-writer test.
+
+**Assumptions and falsifier.** Assumes traffic stays single-host and
+single-writer per store. The NO-GO is wrong if a cheap transcript fix still
+loses turns under two writers, or if a production feature needs durable jobs
+before the next review.
+**Strongest counterargument:** one PostgreSQL would retire three systems
+(Mongo, Redis, JSON files) and enforce the constraints that exposed the data
+defects. **Answer:** none of those systems is causing user-visible failure
+today, and adding a production database service is a one-way operational
+commitment; the constraints can be applied to the generators first.
+**Reversibility:** this amendment changes nothing in production; the spikes
+are research-only and the transcript seam is behaviour-neutral.
