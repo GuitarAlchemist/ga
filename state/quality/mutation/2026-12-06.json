@@ -1,0 +1,80 @@
+{
+  "date": "2026-12-06",
+  "commit": "55ab817675a319299cad7e37536db42e8b92607e",
+  "tool": "dotnet-stryker",
+  "score": 59.27,
+  "counts": {
+    "CompileError": 381,
+    "Ignored": 90,
+    "Killed": 1168,
+    "NoCoverage": 163,
+    "Survived": 641,
+    "Timeout": 2
+  },
+  "files": [
+    {
+      "file": "Common/GA.Business.ML/Agents/ChordVocabulary.cs",
+      "score": 90.11,
+      "counts": {
+        "CompileError": 34,
+        "Ignored": 4,
+        "Killed": 392,
+        "NoCoverage": 1,
+        "Survived": 42
+      }
+    },
+    {
+      "file": "Common/GA.Business.ML/Agents/FretDiagram.cs",
+      "score": 100,
+      "counts": {
+        "CompileError": 1,
+        "Ignored": 1,
+        "Killed": 14
+      }
+    },
+    {
+      "file": "Common/GA.Business.ML/Agents/Mcp/ChordSpelling.cs",
+      "score": 60,
+      "counts": {
+        "Ignored": 1,
+        "Killed": 12,
+        "NoCoverage": 7,
+        "Survived": 1
+      }
+    },
+    {
+      "file": "Common/GA.Business.ML/Agents/Skills/CapoSkill.cs",
+      "score": 47.61,
+      "counts": {
+        "CompileError": 136,
+        "Ignored": 10,
+        "Killed": 239,
+        "NoCoverage": 63,
+        "Survived": 200
+      }
+    },
+    {
+      "file": "Common/GA.Business.ML/Agents/Skills/ModesSkill.cs",
+      "score": 51.13,
+      "counts": {
+        "CompileError": 192,
+        "Ignored": 56,
+        "Killed": 406,
+        "NoCoverage": 91,
+        "Survived": 297
+      }
+    },
+    {
+      "file": "Common/GA.Business.ML/Search/TypedMusicalQueryExtractor.cs",
+      "score": 51.2,
+      "counts": {
+        "CompileError": 18,
+        "Ignored": 18,
+        "Killed": 105,
+        "NoCoverage": 1,
+        "Survived": 101,
+        "Timeout": 2
+      }
+    }
+  ]
+}
