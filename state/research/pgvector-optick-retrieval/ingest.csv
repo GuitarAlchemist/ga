@@ -1,0 +1,9 @@
+step,seconds,rows
+copy,1.7254450000000001,414564
+analyze,0.5993823,414564
+index_btree,0.1137414
+index_fts,0.1283029
+index_hnsw,12.9898785
+index_drop-hnsw,0.0165096
+index_ivfflat,3.7546627
+index_drop-ivfflat,0.0265198
