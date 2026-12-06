@@ -8,8 +8,9 @@
 // never read output left by an earlier A/B. The summary is Markdown, printed and written to
 // <out>/summary.md.
 //
-// Exit codes: 0 no consistent regression, 1 a case failed in every candidate run and passed in
-// every base run, 2 bad input or a tool that could not run.
+// Exit codes: 0 PASS (no consistent regression), 1 FAIL (a case failed in every candidate run and
+// passed in every base run), 2 INCONCLUSIVE (bad input, a tool that could not run, or an arm that
+// could not be measured: a failed status probe or any transport failure in either arm).
 package main
 
 import (
@@ -42,8 +43,10 @@ per arm per run, so a 3-run A/B of the 51 cases costs about $0.18. -no-judge ski
 
 convo and judge are run from -bin; build them with: go build -o bin/ ./cmd/...
 
-Exit codes: 0 no consistent regression; 1 a case fails in every candidate run and passes in every
-base run; 2 bad input or a tool that could not run.
+Exit codes: 0 PASS, no consistent regression; 1 FAIL, a case fails in every candidate run and
+passes in every base run; 2 INCONCLUSIVE, bad input, a tool that could not run, or an arm that
+could not be measured (convo found the host unavailable, or a turn got no answer: refused,
+timeout, non-200, cut stream). INCONCLUSIVE is never a pass.
 
 flags:
 `
@@ -87,7 +90,7 @@ func main() {
 	}
 	code, err := run(o)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "abrun:", err)
+		fmt.Fprintln(os.Stderr, "abrun: INCONCLUSIVE:", err)
 		os.Exit(2)
 	}
 	os.Exit(code)
@@ -189,10 +192,7 @@ func run(o options) (int, error) {
 	defer f.Close()
 	cmp := compare(results[0], results[1])
 	writeSummary(io.MultiWriter(os.Stdout, f), header{o.baseURL, o.candURL, o.caseFiles, o.out, o.judge}, sets, results[0], results[1], cmp)
-	if len(cmp.Regressions) > 0 {
-		return 1, nil
-	}
-	return 0, nil
+	return decide(results[0], results[1], cmp).ExitCode(), nil
 }
 
 // playRun plays every case file against url, then judges the outputs, in a new directory.
@@ -210,7 +210,8 @@ func playRun(o options, arm, url string, index int, sets []string) (armRun, erro
 			args = append([]string{"-stream"}, args...)
 		}
 		fmt.Fprintf(os.Stderr, "%s run %d: %s\n", arm, index, sets[i])
-		// convo exits 1 when a case fails, which is a result, not an error.
+		// convo exits 1 when a case fails, which is a result; 2 (INCONCLUSIVE: host unavailable or
+		// a transport failure) stops the arm, so the A/B is INCONCLUSIVE too.
 		if err := runTool(toolPath(o.bin, "convo"), args, filepath.Join(dir, sets[i]+".log"), 1); err != nil {
 			return armRun{}, err
 		}
