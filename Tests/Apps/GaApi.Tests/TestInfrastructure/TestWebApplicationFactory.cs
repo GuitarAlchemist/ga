@@ -6,7 +6,8 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 /// <param name="pinProviders">
-///     True (the default) sets <c>AI:ChatProvider</c> and <c>AI:EmbeddingProvider</c> to <c>ollama</c>.
+///     True (the default) sets <c>AI:ChatProvider</c> to <c>docker</c> (at an unreachable address) and
+///     <c>AI:EmbeddingProvider</c> to <c>ollama</c>.
 ///     False runs the host in the <see cref="UnpinnedEnvironment" /> environment with no provider
 ///     setting, so GaApi's own defaults (<c>claude</c> + <c>onnx</c>) apply; the caller supplies fakes.
 /// </param>
@@ -14,6 +15,9 @@ public sealed class TestWebApplicationFactory(bool pinProviders = true) : WebApp
 {
     /// <summary>The environment of an unpinned host: not Development, so no dev settings load.</summary>
     public const string UnpinnedEnvironment = "Testing";
+
+    /// <summary>The Docker Model Runner address of a pinned host: nothing listens on port 9.</summary>
+    public const string UnreachableDockerModelRunner = "http://127.0.0.1:9/v1";
 
     protected override IEnumerable<Assembly> GetTestAssemblies() =>
         [typeof(TestWebApplicationFactory).Assembly];
@@ -35,20 +39,24 @@ public sealed class TestWebApplicationFactory(bool pinProviders = true) : WebApp
             Directory.CreateDirectory(compressedDir);
         }
 
-        // Force the Ollama IChatClient path during tests. appsettings.Development.json
+        // Force a local IChatClient path during tests. appsettings.Development.json
         // pins AI:ChatProvider=claude, which makes AddLlmServices eagerly construct
         // an AnthropicProvider IChatClient at boot (intentional per PR #151 — fail
         // fast on misconfig). CI has no ANTHROPIC_API_KEY, so every WebApplicationFactory
         // test in this assembly blew up at host build with InvalidOperationException
         // out of AnthropicProvider.CreateChatClient. Chat transport fixtures supply
         // deterministic intake/provider dependencies where they need them.
+        // GaApi has no Ollama chat provider any more, so the pin is Docker Model Runner
+        // at an unreachable address: a call the fakes miss fails fast instead of
+        // reaching a local model.
         //
         // GaApi defaults to the in-process ONNX embedders, which need model directories
         // CI does not have. Building the Ollama generator makes no request; tests that
         // embed replace IEmbeddingGenerator with a fake.
         if (pinProviders)
         {
-            builder.UseSetting("AI:ChatProvider", "ollama");
+            builder.UseSetting("AI:ChatProvider", "docker");
+            builder.UseSetting("DockerModelRunner:BaseUrl", UnreachableDockerModelRunner);
             builder.UseSetting("AI:EmbeddingProvider", "ollama");
         }
         else

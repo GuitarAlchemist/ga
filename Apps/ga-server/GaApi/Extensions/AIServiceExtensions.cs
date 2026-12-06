@@ -72,17 +72,6 @@ public static class AiServiceExtensions
         /// </summary>
         private void AddLlmServices(IConfiguration configuration)
         {
-            // Configure the "Ollama" named HttpClient with BaseAddress and timeout here
-            // so that consumers (the Ollama IChatClient, ChatProviderAvailability) never mutate BaseAddress.
-            var ollamaBaseUrl = configuration["Ollama:BaseUrl"] ?? "http://localhost:11434";
-            services.AddHttpClient("Ollama", client =>
-            {
-                client.BaseAddress = new Uri(ollamaBaseUrl);
-                // Cloudflare Access service-token headers when the endpoint is gated
-                // (remote/CI); no-op for a header-less localhost Ollama.
-                OllamaProvider.TryAddAccessHeaders(client, configuration);
-            });
-
             var dockerBaseUrl = configuration["DockerModelRunner:BaseUrl"] ?? "http://localhost:12434/v1";
             services.AddHttpClient("DockerModelRunner", client =>
             {
@@ -118,11 +107,10 @@ public static class AiServiceExtensions
             // direct-chat fallback). Provider-aware so AI:ChatProvider=claude
             // routes the chatbot's main loop through
             // Anthropic (model from Anthropic:Model — defaults to Haiku 4.5 in
-            // appsettings.Development.json). Anthropic costs ~$0.10–0.20 per
-            // soak run vs Ollama's hosting requirements; for the public demo
-            // and Phase 3 measurement Haiku 4.5 wins on tool-use reliability.
-            // claude is the default; AI:ChatProvider=ollama keeps Ollama for offline /
-            // cost-sensitive setups while it is phased out.
+            // appsettings.Development.json). For the public demo and Phase 3
+            // measurement Haiku 4.5 wins on tool-use reliability. claude is the
+            // default; AI:ChatProvider=docker runs on Docker Model Runner. The
+            // Ollama chat provider was removed: AI:ChatProvider=ollama fails at startup.
             //
             // EAGER (claude): build the client now, not via a Singleton lambda. The
             // lambda variant deferred CreateChatClient until first request,
@@ -149,7 +137,7 @@ public static class AiServiceExtensions
                     // Configuration boundary: say why Anthropic was chosen when nobody chose it.
                     throw new InvalidOperationException(
                         $"AI:ChatProvider is unset and defaults to {ChatProviderSelection.DefaultProvider}. {ex.Message} " +
-                        "Or set AI:ChatProvider=ollama to run on Ollama.",
+                        "Or set AI:ChatProvider=docker to run on Docker Model Runner.",
                         ex);
                 }
                 services.AddSingleton<IChatClient>(sp =>
@@ -157,14 +145,14 @@ public static class AiServiceExtensions
             }
             else
             {
-                // Local providers (Docker Model Runner, Ollama): the same function-invocation
-                // pipeline as the Anthropic client, so tool-calling skills behave the same on
-                // every provider. Requests stream under the hood so the transport timeout
-                // bounds only the wait for the first bytes, as with the former services.
+                // Docker Model Runner: the same function-invocation pipeline as the Anthropic
+                // client, so tool-calling skills behave the same on every provider. Requests
+                // stream under the hood so the transport timeout bounds only the wait for the
+                // first bytes, as with the former services.
                 services.AddSingleton<IChatClient>(sp =>
                     RecordingGenerationOutcomes(
                         WithCascadeFallback(
-                                new StreamingAggregationChatClient(CreateLocalChatClient(selection, ollamaBaseUrl, sp)),
+                                new StreamingAggregationChatClient(CreateDockerChatClient(selection, sp)),
                                 selection,
                                 configuration,
                                 sp)
@@ -193,20 +181,12 @@ public static class AiServiceExtensions
                 configuration,
                 sp.GetService<ILogger<CascadingChatClient>>());
 
-        private static IChatClient CreateLocalChatClient(ChatProviderSelection selection, string ollamaBaseUrl, IServiceProvider sp)
+        private static IChatClient CreateDockerChatClient(ChatProviderSelection selection, IServiceProvider sp)
         {
             var logger = sp.GetService<ILoggerFactory>()?.CreateLogger("GaApi.ChatClient");
-            if (selection.IsDocker)
-            {
-                // 60 s: the timeout of the former DockerModelRunnerChatService client.
-                return DockerModelRunnerProvider.CreateChatClient(
-                    selection.DockerBaseUrl, selection.DockerModel, logger, TimeSpan.FromSeconds(60));
-            }
-
-            // The named "Ollama" client carries the base address and the Cloudflare Access headers.
-            var httpClient = sp.GetRequiredService<IHttpClientFactory>().CreateClient("Ollama");
-            httpClient.Timeout = selection.OllamaTimeout;
-            return OllamaProvider.CreateChatClient(ollamaBaseUrl, selection.OllamaModel, logger, httpClient);
+            // 60 s: the timeout of the former DockerModelRunnerChatService client.
+            return DockerModelRunnerProvider.CreateChatClient(
+                selection.DockerBaseUrl, selection.DockerModel, logger, TimeSpan.FromSeconds(60));
         }
         /// <summary>
         ///     Add vector search application services
@@ -258,9 +238,8 @@ public static class AiServiceExtensions
             // Register shared agentic orchestration stack (ProductionOrchestrator → SemanticRouter → agents)
             services.AddChatbotOrchestration();
 
-            // GaApi narrator: despite its name, OllamaGroundedNarrator generates through
-            // ITextGenerator (the chat client unless AI:Generate:Provider=ollama).
-            services.AddScoped<IGroundedNarrator, OllamaGroundedNarrator>();
+            // GaApi narrator: generates through ITextGenerator (the chat client).
+            services.AddScoped<IGroundedNarrator, GroundedNarrator>();
 
             // Algedonic signal service (evaluates belief transitions → pain/pleasure signals)
             services.AddSingleton<AlgedonicSignalService>();
