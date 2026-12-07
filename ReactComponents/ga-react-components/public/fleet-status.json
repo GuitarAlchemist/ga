@@ -76,10 +76,10 @@
     }
   ],
   "meta": {
-    "commitSha": "b9888168ef79be7fcc12802bffa0d61496ae6e84",
-    "generatedAt": "2026-12-07T04:56:11.966289+00:00",
+    "commitSha": "a200fdb65555563d81bd176983a9e3588793a4a7",
+    "generatedAt": "2026-12-07T05:25:33.237475+00:00",
     "repoCount": 5,
-    "totalPRs": 37
+    "totalPRs": 35
   },
   "repos": [
     {
@@ -113,7 +113,7 @@
         "verdict": "warn"
       },
       "name": "ga",
-      "prCount": 19,
+      "prCount": 17,
       "prs": [
         {
           "ageDays": 1,
@@ -126,18 +126,6 @@
           "number": 983,
           "title": "docs(research): pgvector vs OPTK file index for retrieval (spike, #595)",
           "url": "https://github.com/GuitarAlchemist/ga/pull/983"
-        },
-        {
-          "ageDays": 1,
-          "author": "spareilleux",
-          "createdAt": "2026-12-05T17:48:22Z",
-          "failingChecks": 0,
-          "headRef": "docs/adr-0007-postgres-verdict",
-          "isDraft": true,
-          "mergeable": "UNKNOWN",
-          "number": 981,
-          "title": "docs(adr): propose the PostgreSQL verdict for ADR 0007",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/981"
         },
         {
           "ageDays": 5,
@@ -162,18 +150,6 @@
           "number": 976,
           "title": "ci(routing-eval): run the eval when the scope job fails",
           "url": "https://github.com/GuitarAlchemist/ga/pull/976"
-        },
-        {
-          "ageDays": 5,
-          "author": "spareilleux",
-          "createdAt": "2026-12-02T02:33:12Z",
-          "failingChecks": 0,
-          "headRef": "fix/eval-tristate",
-          "isDraft": true,
-          "mergeable": "UNKNOWN",
-          "number": 975,
-          "title": "fix(chatbot-eval): report PASS, FAIL or INCONCLUSIVE so infrastructure failures never pass",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/975"
         },
         {
           "ageDays": 6,
@@ -496,7 +472,7 @@
           "url": "https://github.com/GuitarAlchemist/tars/pull/346"
         },
         {
-          "ageDays": 69,
+          "ageDays": 70,
           "author": "spareilleux",
           "createdAt": "2026-09-28T05:06:46Z",
           "failingChecks": 0,
