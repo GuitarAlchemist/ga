@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "domain": "readme-drift",
+  "snapshot_date": "2026-12-07",
+  "snapshot_at": "2026-12-07T21:26:10.4296410Z",
+  "thresholds_days": {
+    "borderline": 14,
+    "stale": 30,
+    "very_stale": 60
+  },
+  "repos": [
+    {
+      "repo": "ga",
+      "status": "ok",
+      "readme_mtime": "2026-12-07",
+      "readme_touch": "2026-11-30",
+      "head_date": "2026-12-07",
+      "drift_days": 7
+    },
+    {
+      "repo": "ix",
+      "status": "borderline",
+      "readme_mtime": "2026-12-07",
+      "readme_touch": "2026-11-12",
+      "head_date": "2026-12-07",
+      "drift_days": 25
+    },
+    {
+      "repo": "Demerzel",
+      "status": "borderline",
+      "readme_mtime": "2026-12-07",
+      "readme_touch": "2026-11-13",
+      "head_date": "2026-12-06",
+      "drift_days": 23
+    },
+    {
+      "repo": "tars",
+      "status": "borderline",
+      "readme_mtime": "2026-12-07",
+      "readme_touch": "2026-11-14",
+      "head_date": "2026-12-07",
+      "drift_days": 23
+    },
+    {
+      "repo": "guitaralchemist.github.io",
+      "status": "very-stale",
+      "readme_mtime": "2026-12-07",
+      "readme_touch": "2026-05-16",
+      "head_date": "2026-07-21",
+      "drift_days": 66
+    },
+    {
+      "repo": "agent-blackbox",
+      "status": "very-stale",
+      "readme_mtime": "2026-12-07",
+      "readme_touch": "2026-05-17",
+      "head_date": "2026-11-10",
+      "drift_days": 177
+    },
+    {
+      "repo": "demerzel-bot",
+      "status": "very-stale",
+      "readme_mtime": "2026-12-07",
+      "readme_touch": "2026-04-05",
+      "head_date": "2026-07-18",
+      "drift_days": 104
+    },
+    {
+      "repo": "ga-godot",
+      "status": "very-stale",
+      "readme_mtime": "2026-12-07",
+      "readme_touch": "2026-04-05",
+      "head_date": "2026-06-20",
+      "drift_days": 76
+    },
+    {
+      "repo": "hari",
+      "status": "very-stale",
+      "readme_mtime": "2026-12-07",
+      "readme_touch": "2026-07-20",
+      "head_date": "2026-09-25",
+      "drift_days": 67
+    }
+  ],
+  "summary": {
+    "total": 9,
+    "ok": 1,
+    "borderline": 3,
+    "stale": 0,
+    "very_stale": 5,
+    "absent": 0
+  },
+  "emitted_at": "2026-12-07T21:26:10.4296410Z",
+  "metric_name": "readme_freshness_ratio",
+  "metric_value": 0.1111,
+  "oracle_status": "error",
+  "problems": [
+    {
+      "path": "ix",
+      "status": "borderline"
+    },
+    {
+      "path": "Demerzel",
+      "status": "borderline"
+    },
+    {
+      "path": "tars",
+      "status": "borderline"
+    },
+    {
+      "path": "guitaralchemist.github.io",
+      "status": "very-stale"
+    },
+    {
+      "path": "agent-blackbox",
+      "status": "very-stale"
+    },
+    {
+      "path": "demerzel-bot",
+      "status": "very-stale"
+    },
+    {
+      "path": "ga-godot",
+      "status": "very-stale"
+    },
+    {
+      "path": "hari",
+      "status": "very-stale"
+    }
+  ]
+}
