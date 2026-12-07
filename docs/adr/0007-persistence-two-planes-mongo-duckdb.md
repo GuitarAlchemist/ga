@@ -89,10 +89,10 @@ Gel-in-production-now (driver blocker), retiring Mongo (GridFS/RAG/auth have
 no better home), Databricks-by-default (re-platform without a driving
 workload).
 
-## Proposed amendment 2026-12-05: PostgreSQL evaluated (#595, #596) — NO-GO now, pre-qualified with triggers
+## Amendment 2026-12-05: PostgreSQL evaluated (#595, #596) — NO-GO now, pre-qualified with triggers
 
-**Status:** Proposed, awaiting owner sign-off. The 2026-07-24 decision above
-stands until then.
+**Status:** Accepted 2026-12-06 (owner sign-off on #981). The 2026-07-24
+decision above stands, extended by this amendment.
 
 **Question.** Should one PostgreSQL (with pgvector) replace MongoDB, the JSON
 memory/transcript files, the Redis cache and the job-queue patterns as the
