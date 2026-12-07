@@ -7,6 +7,15 @@
 // chat page, SignalR and AG-UI clients take; without it convo uses the JSON
 // endpoint (/api/chatbot/chat) that MCP callers use. The two paths can answer
 // differently, so CI measures the one users see.
+//
+// Before the first question convo probes GET /api/chatbot/status and refuses to run against a
+// host that does not answer it or reports isAvailable=false. The report (<out.json>) holds the
+// provenance of the run (host URL, the host's status and version answers, case file and its
+// SHA-256, convo's git revision, UTC start and end), its outcome and every case.
+//
+// Exit codes: 0 PASS (every case passed), 1 FAIL (a case failed its checks), 2 INCONCLUSIVE
+// (nothing measured or not everything measured: bad case file, unreachable or unavailable host,
+// or a transport failure on any turn: refused connection, timeout, non-200, cut SSE stream).
 package main
 
 import (
@@ -25,6 +34,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/GuitarAlchemist/ga/Tools/chatbot-eval/internal/evalrun"
 	"github.com/GuitarAlchemist/ga/Tools/chatbot-eval/internal/theory"
 )
 
@@ -96,6 +106,8 @@ type turnResult struct {
 	Confidence float64         `json:"confidence"`
 	ServerMs   float64         `json:"serverMs"`
 	Trace      json.RawMessage `json:"trace,omitempty"`
+	// Why no answer could be read for this turn; empty when it was answered.
+	TransportError string `json:"transportError,omitempty"`
 }
 
 type caseResult struct {
@@ -104,6 +116,8 @@ type caseResult struct {
 	OK    bool         `json:"ok"`
 	Fails []string     `json:"fails,omitempty"`
 	Turns []turnResult `json:"turns"`
+	// The first transport failure of the case; a case with one was not measured.
+	TransportError string `json:"transportError,omitempty"`
 	// Chord diagrams the theory oracle checked, and those it could not read (unknown quality).
 	VoicingsChecked    int      `json:"voicingsChecked"`
 	VoicingsUnverified []string `json:"voicingsUnverified,omitempty"`
@@ -160,14 +174,99 @@ func ask(base, msg string, history []chatMessage, stream bool) (chatResponse, in
 	}
 	defer resp.Body.Close()
 	var r chatResponse
-	if resp.StatusCode == http.StatusOK {
-		if stream {
-			r, err = readStream(resp.Body)
-		} else {
-			err = json.NewDecoder(resp.Body).Decode(&r)
-		}
+	if resp.StatusCode != http.StatusOK {
+		b, _ := io.ReadAll(io.LimitReader(resp.Body, 300))
+		return r, resp.StatusCode, time.Since(start).Seconds(), fmt.Errorf("HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(b)))
+	}
+	if stream {
+		r, err = readStream(resp.Body)
+	} else {
+		err = json.NewDecoder(resp.Body).Decode(&r)
 	}
 	return r, resp.StatusCode, time.Since(start).Seconds(), err
+}
+
+var probeClient = &http.Client{Timeout: 15 * time.Second}
+
+// probe asks the host whether the chatbot can answer: GET /api/chatbot/status must answer 200
+// with isAvailable=true. It returns the status answer, and the /api/health/version answer when
+// the host serves one, verbatim for the report's provenance.
+func probe(base string) (status, version json.RawMessage, err error) {
+	resp, err := probeClient.Get(base + "/api/chatbot/status")
+	if err != nil {
+		return nil, nil, fmt.Errorf("status probe: %w", err)
+	}
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+	resp.Body.Close()
+	if json.Valid(body) {
+		status = body
+	}
+	if resp.StatusCode != http.StatusOK {
+		return status, nil, fmt.Errorf("status probe: HTTP %d", resp.StatusCode)
+	}
+	var s struct {
+		IsAvailable *bool  `json:"isAvailable"`
+		Message     string `json:"message"`
+	}
+	if json.Unmarshal(body, &s) != nil || s.IsAvailable == nil {
+		return status, nil, fmt.Errorf("status probe: no isAvailable in %.200q", body)
+	}
+	if !*s.IsAvailable {
+		return status, nil, fmt.Errorf("the host reports isAvailable=false: %s", s.Message)
+	}
+	if resp, err := probeClient.Get(base + "/api/health/version"); err == nil {
+		b, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+		resp.Body.Close()
+		if resp.StatusCode == http.StatusOK && json.Valid(b) {
+			version = b
+		}
+	}
+	return status, version, nil
+}
+
+// loadCases parses a case file strictly: an unknown key (a misspelled check asserts nothing), no
+// case, a case without an id or a turn, or a duplicate id is an error.
+func loadCases(raw []byte) ([]testCase, error) {
+	dec := yaml.NewDecoder(bytes.NewReader(raw))
+	dec.KnownFields(true)
+	var cases []testCase
+	if err := dec.Decode(&cases); err != nil && !errors.Is(err, io.EOF) {
+		return nil, err
+	}
+	if len(cases) == 0 {
+		return nil, errors.New("the case file holds no case")
+	}
+	seen := map[string]bool{}
+	for i, c := range cases {
+		if c.ID == "" {
+			return nil, fmt.Errorf("case %d has no id", i+1)
+		}
+		if seen[c.ID] {
+			return nil, fmt.Errorf("case id %q appears twice", c.ID)
+		}
+		seen[c.ID] = true
+		if prompts, _ := c.plan(); len(prompts) == 0 {
+			return nil, fmt.Errorf("case %q has no turn", c.ID)
+		}
+	}
+	return cases, nil
+}
+
+// convoReport is convo's output file.
+type convoReport struct {
+	Provenance evalrun.Provenance `json:"provenance"`
+	Outcome    string             `json:"outcome"`
+	Reasons    []string           `json:"reasons,omitempty"`
+	Cases      []caseResult       `json:"cases"`
+}
+
+func writeReport(path string, r convoReport) error {
+	r.Provenance.FinishedAt = time.Now().UTC()
+	out, err := json.MarshalIndent(r, "", " ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path, out, 0o644)
 }
 
 // readStream reassembles an SSE answer: a routing frame (JSON with "type":"routing"),
@@ -291,39 +390,80 @@ func grade(c checks, last turnResult) []string {
 }
 
 func main() {
-	stream := flag.Bool("stream", false, "ask through the SSE endpoint instead of the JSON one")
-	flag.Parse()
-	if flag.NArg() < 3 {
-		fmt.Fprintln(os.Stderr, "usage: convo [-stream] <base_url> <cases.yaml> <out.json>")
-		os.Exit(2)
+	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
+}
+
+func run(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("convo", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	stream := fs.Bool("stream", false, "ask through the SSE endpoint instead of the JSON one")
+	if err := fs.Parse(args); err != nil {
+		return int(evalrun.Inconclusive)
 	}
-	base, casesPath, outPath := flag.Arg(0), flag.Arg(1), flag.Arg(2)
+	inconclusive := func(err error) int {
+		fmt.Fprintln(stderr, "INCONCLUSIVE:", err)
+		return int(evalrun.Inconclusive)
+	}
+	if fs.NArg() < 3 {
+		fmt.Fprintln(stderr, "usage: convo [-stream] <base_url> <cases.yaml> <out.json>")
+		return int(evalrun.Inconclusive)
+	}
+	base, casesPath, outPath := strings.TrimRight(fs.Arg(0), "/"), fs.Arg(1), fs.Arg(2)
 	raw, err := os.ReadFile(casesPath)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(2)
+		return inconclusive(err)
 	}
-	var cases []testCase
-	if err := yaml.Unmarshal(raw, &cases); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(2)
+	cases, err := loadCases(raw)
+	if err != nil {
+		return inconclusive(fmt.Errorf("%s: %w", casesPath, err))
 	}
 
-	var results []caseResult
+	endpoint := "/api/chatbot/chat"
+	if *stream {
+		endpoint = "/api/chatbot/chat/stream"
+	}
+	rep := convoReport{
+		Provenance: evalrun.Provenance{
+			Tool: "convo", ToolRevision: evalrun.ToolRevision(), HostURL: base, Endpoint: endpoint,
+			CaseFile: casesPath, CaseFileSHA256: evalrun.SHA256(raw), CasesDeclared: len(cases),
+			StartedAt: time.Now().UTC(),
+		},
+		Cases: []caseResult{},
+	}
+	var res evalrun.Result
+	finish := func() int {
+		rep.Outcome, rep.Reasons = res.Status.String(), res.Reasons
+		if err := writeReport(outPath, rep); err != nil {
+			return inconclusive(fmt.Errorf("writing %s: %w", outPath, err))
+		}
+		fmt.Fprintln(stdout, "RESULT", res.String())
+		return res.ExitCode()
+	}
+
+	rep.Provenance.HostStatus, rep.Provenance.HostVersion, err = probe(base)
+	if err != nil {
+		res.Add(evalrun.Inconclusive, err.Error())
+		return finish()
+	}
+
 	passed := map[string][2]int{}
+	transport, failed := 0, 0
 	for _, c := range cases {
 		cr := caseResult{ID: c.ID, Kind: c.Kind}
 		var history []chatMessage
 		prompts, perTurn := c.plan()
 		for i, t := range prompts {
-			r, code, el, err := ask(base, t, history, *stream)
+			r, _, el, err := ask(base, t, history, *stream)
 			tr := turnResult{Prompt: t, Agent: r.AgentID, Method: r.RoutingMethod, Elapsed: el, Answer: r.Answer,
 				Confidence: r.Confidence, ServerMs: r.ServerMs, Trace: r.Trace}
-			cr.Turns = append(cr.Turns, tr)
-			if err != nil || code != http.StatusOK {
-				cr.Fails = append(cr.Fails, fmt.Sprintf("turn %d %q: HTTP %d %v", i+1, t, code, err))
+			if err != nil {
+				// No answer to grade: the turn was not measured, which is not a failed check.
+				tr.TransportError, cr.TransportError = err.Error(), err.Error()
+				cr.Turns = append(cr.Turns, tr)
+				cr.Fails = append(cr.Fails, fmt.Sprintf("turn %d %q: transport error: %v", i+1, t, err))
 				break
 			}
+			cr.Turns = append(cr.Turns, tr)
 			wrong, checked, unverified := oracle(r.Answer)
 			cr.VoicingsChecked += checked
 			cr.VoicingsUnverified = append(cr.VoicingsUnverified, unverified...)
@@ -349,23 +489,30 @@ func main() {
 		passed[c.Kind] = p
 		last := cr.Turns[len(cr.Turns)-1]
 		status := "PASS"
-		if !cr.OK {
+		switch {
+		case cr.TransportError != "":
+			status = "NOANSWER"
+			transport++
+		case !cr.OK:
 			status = "FAIL"
+			failed++
 		}
-		fmt.Printf("%s %-32s %-26s %5.1fs %s\n", status, c.ID, last.Agent, last.Elapsed, strings.Join(cr.Fails, "; "))
-		results = append(results, cr)
+		fmt.Fprintf(stdout, "%s %-32s %-26s %5.1fs %s\n", status, c.ID, last.Agent, last.Elapsed, strings.Join(cr.Fails, "; "))
+		rep.Cases = append(rep.Cases, cr)
 	}
 
-	out, _ := json.MarshalIndent(results, "", " ")
-	_ = os.WriteFile(outPath, out, 0o644)
 	total, ok := 0, 0
 	for kind, p := range passed {
-		fmt.Printf("%-13s %d/%d\n", kind, p[0], p[1])
+		fmt.Fprintf(stdout, "%-13s %d/%d\n", kind, p[0], p[1])
 		total += p[1]
 		ok += p[0]
 	}
-	fmt.Printf("TOTAL %d/%d passed\n", ok, total)
-	if ok < total {
-		os.Exit(1)
+	fmt.Fprintf(stdout, "TOTAL %d/%d passed, %d transport failure(s)\n", ok, total, transport)
+	if transport > 0 {
+		res.Add(evalrun.Inconclusive, fmt.Sprintf("%d case(s) got no answer (transport failure)", transport))
 	}
+	if failed > 0 {
+		res.Add(evalrun.Fail, fmt.Sprintf("%d case(s) failed their checks", failed))
+	}
+	return finish()
 }

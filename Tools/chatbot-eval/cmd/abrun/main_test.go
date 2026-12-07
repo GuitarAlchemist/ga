@@ -104,6 +104,39 @@ func TestCompare_CaseMissingFromTheCandidateIsARegression(t *testing.T) {
 	}
 }
 
+// A dead base host used to make every base case bad, so nothing could regress: "no consistent
+// regression", exit 0. The run is the one convo wrote before transport errors had their own field.
+func TestDecide_DeadBaseArmIsInconclusive(t *testing.T) {
+	refused := `[{"id":"c","kind":"free","ok":false,"fails":["turn 1 \"q\": HTTP 0 Post \"http://localhost:5232/api/chatbot/chat/stream\": dial tcp [::1]:5232: connect: connection refused"],"turns":[{"prompt":"q"}]}]`
+	good := `[{"id":"c","kind":"free","ok":true,"turns":[{"prompt":"q","agent":"agent.theory","answer":"C E G"}]}]`
+	out := t.TempDir()
+	load := func(arm, content string) []armRun {
+		dir := filepath.Join(out, arm+"-1")
+		if err := os.Mkdir(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "conversations.json"), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		ar, err := loadArmRun(dir, arm, 1, []string{"conversations"}, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return []armRun{ar}
+	}
+	base, cand := load("base", refused), load("candidate", good)
+
+	res := decide(base, cand, compare(base, cand))
+	if res.ExitCode() != 2 {
+		t.Fatalf("exit %d (%v), want 2 (INCONCLUSIVE): the base arm could not be measured", res.ExitCode(), res.Reasons)
+	}
+	var s bytes.Buffer
+	writeSummary(&s, header{BaseURL: "http://a", CandURL: "http://b", CaseFiles: []string{"conversations.yaml"}, Out: out}, []string{"conversations"}, base, cand, compare(base, cand))
+	if !strings.Contains(s.String(), "INCONCLUSIVE") {
+		t.Errorf("summary must say INCONCLUSIVE:\n%s", s.String())
+	}
+}
+
 func TestWriteSummary(t *testing.T) {
 	base, cand := loadArms(t, true)
 	var out bytes.Buffer
@@ -113,6 +146,7 @@ func TestWriteSummary(t *testing.T) {
 	for _, want := range []string{
 		"## Chatbot A/B: **2 consistent regression(s)**",
 		"2 run(s) per arm, judged",
+		" by abrun ",
 		"| arm | run | conversations | sessions | judge pass/fail/error | diagrams checked/unverified | judge cost |",
 		"| base | 1 | 5/6 | 1/1 | 7/0/0 | 2/0 | $0.0035 |",
 		"| candidate | 2 | 4/6 | 1/1 | 5/1/1 | 2/1 | $0.0030 |",
