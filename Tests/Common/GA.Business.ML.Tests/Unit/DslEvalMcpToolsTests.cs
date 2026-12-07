@@ -236,6 +236,46 @@ public class DslEvalMcpToolsTests
         Assert.That(result.Error.Message, Does.Contain("semitones"));
     }
 
+    // An InputSchema type ending in '?' (`string? — ...`) declares an optional argument.
+    [Test]
+    public void EvalClosure_OptionalArgsMayBeOmitted_QueryChordsListsTheWholeKey()
+    {
+        var result = DslEvalMcpTools.EvalClosure("domain.queryChords", new Dictionary<string, string>
+        {
+            ["key"] = "G",
+            ["scale"] = "major",
+        });
+
+        Assert.That(result.Error, Is.Null, result.Error?.Message);
+        using var json = System.Text.Json.JsonDocument.Parse(result.ResultJson!);
+        Assert.That(json.RootElement.GetArrayLength(), Is.EqualTo(7), result.ResultJson);
+    }
+
+    [Test]
+    public void EvalClosure_RequiredArgBesideOptionalOnes_IsStillRequired()
+    {
+        var result = DslEvalMcpTools.EvalClosure("domain.queryChords", new Dictionary<string, string>
+        {
+            ["scale"] = "major",
+        });
+
+        Assert.That(result.Error, Is.Not.Null);
+        Assert.That(result.Error!.Code, Is.EqualTo("missing-required-arg"));
+        Assert.That(result.Error.Message, Does.Contain("'key'"));
+    }
+
+    [Test]
+    public void EvalClosure_SubstitutionsWithoutAKey_UseTheChordRootWithItsAccidental()
+    {
+        var result = DslEvalMcpTools.EvalClosure("domain.chordSubstitutions", new Dictionary<string, string>
+        {
+            ["symbol"] = "F#m",
+        });
+
+        Assert.That(result.Error, Is.Null, result.Error?.Message);
+        Assert.That(result.Result, Does.Contain("in key of F# major"));
+    }
+
     [Test]
     public void EvalClosure_UnknownClosure_ReturnsClosureNotFound()
     {

@@ -648,7 +648,7 @@ let chordSubstitutions : GaClosure =
                       let targetRootPc = (noteToSemitone targetAst.Root + accToSemitone targetAst.RootAccidental + 120) % 12
                       let targetPcs    = chordPitchClasses targetAst
                       // Determine key (default: chord root, major scale)
-                      let keyStr   = inputs.TryFind "key"   |> Option.map (fun v -> v :?> string) |> Option.defaultValue targetAst.Root
+                      let keyStr   = inputs.TryFind "key"   |> Option.map (fun v -> v :?> string) |> Option.defaultValue (targetAst.Root + accStr targetAst.RootAccidental)
                       let scaleStr = inputs.TryFind "scale" |> Option.map (fun v -> v :?> string) |> Option.defaultValue "major"
                       let keyNote, keyAcc = splitNoteAcc (normalizeRoot keyStr)
                       let keyPc    = (noteToSemitone keyNote + accToSemitone keyAcc + 120) % 12

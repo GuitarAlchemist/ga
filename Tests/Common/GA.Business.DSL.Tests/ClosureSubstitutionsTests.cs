@@ -38,6 +38,17 @@ public class ClosureSubstitutionsTests
         Assert.That(result, Contains.Substring("F"));
     }
 
+    // Without a key the closure uses the chord's root, accidental included: F#m is not in F.
+    [TestCase("F#m", "in key of F# major")]
+    [TestCase("Bbmaj7", "in key of Bb major")]
+    [TestCase("Ebm", "in key of Eb major")]
+    public async Task WithoutAKey_TheDefaultKeyKeepsTheRootAccidental(string symbol, string expected)
+    {
+        var result = await Invoke("domain.chordSubstitutions", ("symbol", symbol));
+
+        Assert.That(result, Contains.Substring(expected));
+    }
+
     [Test]
     public async Task Am_InCMajor_DoesNotReturnAmItself()
     {
