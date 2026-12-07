@@ -36,6 +36,15 @@ let private preferFlat (note: string) (acc: AccidentalType) =
 
 let private spellingOf useFlat = if useFlat then flatNames else sharpNames
 
+/// Spell pitch class `pc` on the letter `steps` letters above `rootNote`, so every scale
+/// degree keeps its own letter: Gb major's IV is Cb, F# major's vii° is E#dim, C minor's
+/// III is Eb. Unknown root letters fall back to C, as `noteToSemitone` does.
+let private spellOnLetter (rootNote: string) (steps: int) (pc: int) =
+    let letters = "CDEFGAB"
+    let letter  = string letters.[(max 0 (letters.IndexOf rootNote) + steps) % 7]
+    let alter   = ((pc - noteToSemitone letter + 18) % 12) - 6
+    letter + (if alter >= 0 then String.replicate alter "#" else String.replicate -alter "b")
+
 /// Split e.g. "C#" → ("C", Sharp) or "Bb" → ("B", Flat). Assumes first char is uppercase.
 let private splitNoteAcc (s: string) : string * AccidentalType =
     if   s.EndsWith "##" then s.[..s.Length-3], DoubleSharp
@@ -202,6 +211,13 @@ let private qualSuffix = function
     | Some Augmented  -> "aug" | Some Suspended  -> "sus"
     | Some Dominant   -> "7"
 
+/// The diatonic triad symbols of a key, in degree order, each root spelled on its own letter.
+let private diatonicTriadSymbols (rootNote: string) (rootPc: int) (pattern: (int * QualityType option) list) =
+    pattern
+    |> List.mapi (fun degree (offset, quality) ->
+        let pc = (rootPc + offset) % 12
+        spellOnLetter rootNote degree pc + qualSuffix quality)
+
 // ── Closures ──────────────────────────────────────────────────────────────────
 
 /// Parse a chord symbol string and return its structure as JSON.
@@ -271,14 +287,7 @@ let diatonicChords : GaClosure =
                       match (s :?> string).ToLowerInvariant() with
                       | "minor" | "aeolian" | "natural minor" -> minorPattern
                       | _                                      -> majorPattern
-                  let naming = spellingOf (preferFlat rootNote rootAcc)
-                  let chords =
-                      pattern
-                      |> List.map (fun (offset, quality) ->
-                          let pc         = (rootPc + offset) % 12
-                          let note, acc  = splitNoteAcc naming.[pc]
-                          sprintf "%s%s%s" note (accStr acc) (qualSuffix quality))
-                      |> List.toArray
+                  let chords = diatonicTriadSymbols rootNote rootPc pattern |> List.toArray
                   return Ok (box chords)
           } }
 
@@ -321,13 +330,12 @@ let relativeKey : GaClosure =
               | Some r, Some s ->
                   let rootNote, rootAcc = splitNoteAcc (normalizeRoot (r :?> string))
                   let rootPc   = (noteToSemitone rootNote + accToSemitone rootAcc + 120) % 12
-                  let offset, relScale =
+                  let offset, letterSteps, relScale =
                       match (s :?> string).ToLowerInvariant() with
-                      | "minor" | "aeolian" | "natural minor" -> 3, "major"
-                      | _                                      -> 9, "minor"
+                      | "minor" | "aeolian" | "natural minor" -> 3, 2, "major"
+                      | _                                      -> 9, 5, "minor"
                   let relPc   = (rootPc + offset) % 12
-                  let naming  = spellingOf (preferFlat rootNote rootAcc)
-                  let relRoot = naming.[relPc]
+                  let relRoot = spellOnLetter rootNote letterSteps relPc
                   return Ok (box (sprintf "%s %s" relRoot relScale))
           } }
 
@@ -477,15 +485,11 @@ let queryChords : GaClosure =
                   let romans  = match scale with
                                 | "minor" | "aeolian" | "natural minor" -> minorRomans
                                 | _                                      -> majorRomans
-                  let naming  = spellingOf (preferFlat rootNote rootAcc)
                   // Build annotated diatonic set
                   let degrees =
-                      pattern |> List.mapi (fun i (offset, quality) ->
-                          let pc          = (rootPc + offset) % 12
-                          let note, acc   = splitNoteAcc naming.[pc]
-                          let sym         = sprintf "%s%s%s" note (accStr acc) (qualSuffix quality)
-                          let intervals   = qualityBaseIntervals quality
-                          romans.[i], sym, quality, intervals)
+                      List.zip pattern (diatonicTriadSymbols rootNote rootPc pattern)
+                      |> List.mapi (fun i ((_, quality), sym) ->
+                          romans.[i], sym, quality, qualityBaseIntervals quality)
                   // Filters
                   let qualOk =
                       match inputs.TryFind "quality" |> Option.map (fun q -> (q :?> string).ToLowerInvariant()) with
@@ -652,14 +656,8 @@ let chordSubstitutions : GaClosure =
                           match scaleStr.ToLowerInvariant() with
                           | "minor" | "aeolian" -> minorPattern
                           | _                   -> majorPattern
-                      let naming   = spellingOf (preferFlat keyNote keyAcc)
                       // Build diatonic chord symbols for this key
-                      let diatonicSymbols =
-                          pattern
-                          |> List.map (fun (offset, quality) ->
-                              let pc        = (keyPc + offset) % 12
-                              let note, acc = splitNoteAcc naming.[pc]
-                              sprintf "%s%s%s" note (accStr acc) (qualSuffix quality))
+                      let diatonicSymbols = diatonicTriadSymbols keyNote keyPc pattern
                       let tIvals = chordTones targetAst
                       // Score each diatonic chord by common tones with the target
                       let subs =
@@ -679,8 +677,13 @@ let chordSubstitutions : GaClosure =
                                       else
                                           let sharedDesc =
                                               shared |> List.map (fun pc ->
-                                                  let name = conventionalKeyName pc
-                                                  let r1 = tIvals |> List.tryFind (fun (_, s) -> (targetRootPc + s) % 12 = pc) |> Option.map intervalNameOf |> Option.defaultValue "?"
+                                                  let tone = tIvals |> List.tryFind (fun (_, s) -> (targetRootPc + s) % 12 = pc)
+                                                  // Shared tones are tones of the target chord: spell each on the letter its degree gives.
+                                                  let name =
+                                                      match tone with
+                                                      | Some (degree, _) -> spellOnLetter targetAst.Root (degree - 1) pc
+                                                      | None             -> conventionalKeyName pc
+                                                  let r1 = tone |> Option.map intervalNameOf |> Option.defaultValue "?"
                                                   let r2 = cIvals |> List.tryFind (fun (_, s) -> (cRootPc + s)     % 12 = pc) |> Option.map intervalNameOf |> Option.defaultValue "?"
                                                   sprintf "%s(%s/%s)" name r1 r2)
                                               |> String.concat " "
