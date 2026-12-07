@@ -455,14 +455,16 @@ app.UseAuthorization();
 // while full bearer auth is designed. Replace with [Authorize] + AddAuthentication once a
 // token/key issuance strategy is in place (see todo 036).
 // The chatbot calls the retired GaChatbot.Api served anonymously (the public page and the
-// JSON chat, AnonymousChatbotApi) pass without a key; every other /api/chatbot route keeps the gate.
+// JSON chat, AnonymousChatbotApi) pass without a key; every other /api/chatbot route needs
+// X-Api-Key equal to Chatbot:ApiKey, and refuses every caller when no key is configured.
 if (!app.Environment.IsDevelopment())
 {
+    var chatbotApiKey = app.Configuration["Chatbot:ApiKey"];
     app.Use(async (ctx, next) =>
     {
         if (ctx.Request.Path.StartsWithSegments("/api/chatbot")
             && !AnonymousChatbotApi.AllowsAnonymous(ctx.Request)
-            && !ctx.Request.Headers.ContainsKey("X-Api-Key"))
+            && !ChatbotApiKey.Matches(chatbotApiKey, ctx.Request.Headers["X-Api-Key"]))
         {
             ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return;
