@@ -139,7 +139,8 @@ public class MongoDbService
 
         if (!string.IsNullOrWhiteSpace(root))
         {
-            filters.Add(builder.Regex(c => c.Name, new BsonRegularExpression($"^{root}\\b", "i")));
+            filters.Add(builder.Regex(c => c.Name,
+                new BsonRegularExpression($"^{System.Text.RegularExpressions.Regex.Escape(root)}\\b", "i")));
         }
 
         if (!string.IsNullOrWhiteSpace(quality))
@@ -326,11 +327,12 @@ public class MongoDbService
 
     public async Task<List<Chord>> SearchChordsAsync(string query, int limit = 100)
     {
-        // Create text search filter
+        // The query is text to find, not a pattern: escape its regex metacharacters.
+        var contains = new BsonRegularExpression(System.Text.RegularExpressions.Regex.Escape(query), "i");
         var filter = Builders<Chord>.Filter.Or(
-            Builders<Chord>.Filter.Regex(c => c.Name, new(query, "i")),
-            Builders<Chord>.Filter.Regex(c => c.Quality, new(query, "i")),
-            Builders<Chord>.Filter.Regex(c => c.Extension, new(query, "i"))
+            Builders<Chord>.Filter.Regex(c => c.Name, contains),
+            Builders<Chord>.Filter.Regex(c => c.Quality, contains),
+            Builders<Chord>.Filter.Regex(c => c.Extension, contains)
         );
 
         return await Chords.Find(filter).Limit(limit).ToListAsync();

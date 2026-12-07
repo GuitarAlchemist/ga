@@ -212,15 +212,24 @@ public class MongoDbService
 
     public async Task<List<Chord>> SearchChordsAsync(string query, int limit = 100)
     {
-        // Create text search filter
+        // The query is text to find, not a pattern: an anonymous route passes it through.
+        var contains = ContainsIgnoringCase(query);
         var filter = Builders<Chord>.Filter.Or(
-            Builders<Chord>.Filter.Regex(c => c.Name, new(query, "i")),
-            Builders<Chord>.Filter.Regex(c => c.Quality, new(query, "i")),
-            Builders<Chord>.Filter.Regex(c => c.Extension, new(query, "i"))
+            Builders<Chord>.Filter.Regex(c => c.Name, contains),
+            Builders<Chord>.Filter.Regex(c => c.Quality, contains),
+            Builders<Chord>.Filter.Regex(c => c.Extension, contains)
         );
 
         return await Chords.Find(filter).Limit(limit).ToListAsync();
     }
+
+    /// <summary>
+    /// A case-insensitive regex that matches <paramref name="text"/> literally: its regex
+    /// metacharacters are escaped, so user input such as "C(#11)" or "(a+)+$" is searched
+    /// for as written instead of running as a pattern.
+    /// </summary>
+    public static BsonRegularExpression ContainsIgnoringCase(string text) =>
+        new(System.Text.RegularExpressions.Regex.Escape(text), "i");
 
     public string GetConnectionString() => _settings.ConnectionString;
 
