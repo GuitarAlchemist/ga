@@ -76,10 +76,10 @@
     }
   ],
   "meta": {
-    "commitSha": "a200fdb65555563d81bd176983a9e3588793a4a7",
-    "generatedAt": "2026-12-07T05:25:33.237475+00:00",
+    "commitSha": "2759f69ea8b4aeeed2ff262cac1288989364373f",
+    "generatedAt": "2026-12-07T17:50:22.957978+00:00",
     "repoCount": 5,
-    "totalPRs": 35
+    "totalPRs": 39
   },
   "repos": [
     {
@@ -113,8 +113,56 @@
         "verdict": "warn"
       },
       "name": "ga",
-      "prCount": 17,
+      "prCount": 21,
       "prs": [
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-12-07T05:45:24Z",
+          "failingChecks": 0,
+          "headRef": "fix/dsl-eval-optional-args",
+          "isDraft": false,
+          "mergeable": "UNKNOWN",
+          "number": 988,
+          "title": "fix(dsl): honour optional closure args in ga_dsl_eval",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/988"
+        },
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-12-07T05:39:12Z",
+          "failingChecks": 0,
+          "headRef": "fix/gaapi-api-key-value",
+          "isDraft": false,
+          "mergeable": "UNKNOWN",
+          "number": 987,
+          "title": "fix(api): check the X-Api-Key value on keyed chatbot routes",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/987"
+        },
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-12-07T05:34:49Z",
+          "failingChecks": 0,
+          "headRef": "fix/gaapi-chatbot-mount-scope",
+          "isDraft": false,
+          "mergeable": "UNKNOWN",
+          "number": 986,
+          "title": "fix(api): limit the /chatbot mount to the public page",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/986"
+        },
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-12-07T05:30:23Z",
+          "failingChecks": 0,
+          "headRef": "fix/gaapi-pipeline-admin",
+          "isDraft": false,
+          "mergeable": "UNKNOWN",
+          "number": 985,
+          "title": "fix(api): do not treat tunnelled requests as pipeline admins",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/985"
+        },
         {
           "ageDays": 1,
           "author": "spareilleux",
@@ -200,7 +248,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/909"
         },
         {
-          "ageDays": 21,
+          "ageDays": 22,
           "author": "spareilleux",
           "createdAt": "2026-11-15T15:34:57Z",
           "failingChecks": 0,
@@ -260,7 +308,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/851"
         },
         {
-          "ageDays": 46,
+          "ageDays": 47,
           "author": "spareilleux",
           "createdAt": "2026-10-21T16:58:52Z",
           "failingChecks": 0,
@@ -308,7 +356,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/779"
         },
         {
-          "ageDays": 72,
+          "ageDays": 73,
           "author": "spareilleux",
           "createdAt": "2026-09-25T13:36:46Z",
           "failingChecks": 2,
@@ -348,7 +396,7 @@
           "url": "https://github.com/GuitarAlchemist/ix/pull/567"
         },
         {
-          "ageDays": 19,
+          "ageDays": 20,
           "author": "spareilleux",
           "createdAt": "2026-11-17T13:48:41Z",
           "failingChecks": 0,
@@ -372,7 +420,7 @@
           "url": "https://github.com/GuitarAlchemist/ix/pull/563"
         },
         {
-          "ageDays": 21,
+          "ageDays": 22,
           "author": "spareilleux",
           "createdAt": "2026-11-15T15:29:51Z",
           "failingChecks": 3,
@@ -448,7 +496,7 @@
           "url": "https://github.com/GuitarAlchemist/tars/pull/392"
         },
         {
-          "ageDays": 63,
+          "ageDays": 64,
           "author": "spareilleux",
           "createdAt": "2026-10-04T07:19:24Z",
           "failingChecks": 0,
@@ -484,7 +532,7 @@
           "url": "https://github.com/GuitarAlchemist/tars/pull/337"
         },
         {
-          "ageDays": 72,
+          "ageDays": 73,
           "author": "spareilleux",
           "createdAt": "2026-09-25T13:36:49Z",
           "failingChecks": 0,
@@ -514,7 +562,7 @@
       "prCount": 6,
       "prs": [
         {
-          "ageDays": 72,
+          "ageDays": 73,
           "author": "spareilleux",
           "createdAt": "2026-09-25T12:30:30Z",
           "failingChecks": 1,
@@ -550,7 +598,7 @@
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/1088"
         },
         {
-          "ageDays": 83,
+          "ageDays": 84,
           "author": "spareilleux",
           "createdAt": "2026-09-14T13:05:50Z",
           "failingChecks": 1,
