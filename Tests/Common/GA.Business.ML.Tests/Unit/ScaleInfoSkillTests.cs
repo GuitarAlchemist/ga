@@ -80,6 +80,34 @@ public class ScaleInfoSkillTests
         Assert.That(response.Declined, Is.True, response.Result);
     }
 
+    // The semantic router picks this skill for "what are the notes of an A minor chord?" (seen
+    // live 2026-12-07) and calls ExecuteAsync without CanHandle; the 7-note scale was then the
+    // answer to a chord question. A question about a chord or triad goes back to the cascade.
+    [TestCase("What are the notes of an A minor chord?")]
+    [TestCase("What notes are in a D minor chord?")]
+    [TestCase("Now give me a fingering for that D minor chord.")]
+    [TestCase("What notes are in a C major triad?")]
+    [TestCase("Which notes make up the G major chord?")]
+    public async Task AChordQuestion_Declines(string question)
+    {
+        var response = await MakeSkill().ExecuteAsync(question);
+
+        Assert.That(response.Declined, Is.True, response.Result);
+    }
+
+    [TestCase("What notes are in the C major scale?", "**C – D – E – F – G – A – B**")]
+    [TestCase("notes in a minor", "**A – B – C – D – E – F – G**")]
+    public async Task AScaleQuestion_StillAnswers(string question, string notes)
+    {
+        var response = await MakeSkill().ExecuteAsync(question);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.Declined, Is.False, response.Result);
+            Assert.That(response.Result, Does.Contain(notes));
+        });
+    }
+
     [TestCase("What notes are in the A minor pentatonic scale?", true)]
     [TestCase("What is the G# harmonic minor scale?", true)]
     [TestCase("notes in the C major bebop scale", false)]

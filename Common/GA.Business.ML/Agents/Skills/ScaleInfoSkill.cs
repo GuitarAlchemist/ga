@@ -136,7 +136,7 @@ public sealed class ScaleInfoSkill(ILogger<ScaleInfoSkill> logger) : IOrchestrat
         // Yield to ChordInfoSkill when the prompt is clearly about a chord rather
         // than a scale — "what notes are in a C major chord?" otherwise matches
         // both because "C major" + "note" satisfies our pattern.
-        if (q.Contains("chord")) return false;
+        if (IsAboutAChord(message)) return false;
 
         // Yield to RelativeKeySkill: "what is the relative minor of C major?"
         // names a key but asks for a related key, not for its notes.
@@ -152,6 +152,11 @@ public sealed class ScaleInfoSkill(ILogger<ScaleInfoSkill> logger) : IOrchestrat
 
     public Task<AgentResponse> ExecuteAsync(string message, CancellationToken cancellationToken = default)
     {
+        // The semantic router calls this without CanHandle: "what are the notes of an A minor
+        // chord?" reached it, and the 7-note scale answered a chord question.
+        if (IsAboutAChord(message))
+            return Task.FromResult(Decline("the question is about a chord, not a scale"));
+
         if (UnsupportedScalePattern.IsMatch(message))
             return Task.FromResult(Decline("the question names a scale other than major, minor, pentatonic, blues, harmonic or melodic minor"));
 
@@ -301,6 +306,12 @@ public sealed class ScaleInfoSkill(ILogger<ScaleInfoSkill> logger) : IOrchestrat
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
+
+    private static readonly Regex ChordNounPattern =
+        new(@"\b(chords?|triads?)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>Whether the question names a chord or triad, which this skill does not answer.</summary>
+    private static bool IsAboutAChord(string message) => ChordNounPattern.IsMatch(message);
 
     /// <summary>A key note raised or lowered by <paramref name="alter"/> semitones, keeping its letter.</summary>
     private static string Spell(Note.KeyNote note, int alter)
