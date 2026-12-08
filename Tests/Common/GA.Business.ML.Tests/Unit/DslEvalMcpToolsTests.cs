@@ -273,7 +273,7 @@ public class DslEvalMcpToolsTests
         });
 
         Assert.That(result.Error, Is.Null, result.Error?.Message);
-        Assert.That(result.Result, Does.Contain("in key of F# major"));
+        Assert.That(result.Result, Does.Contain("in key of F# minor"));
     }
 
     [Test]
