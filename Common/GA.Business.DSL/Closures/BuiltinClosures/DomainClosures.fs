@@ -26,14 +26,6 @@ let private sharpNames = [| "C";"C#";"D";"D#";"E";"F";"F#";"G";"G#";"A";"A#";"B"
 /// Chromatic note names using flat spelling.
 let private flatNames  = [| "C";"Db";"D";"Eb";"E";"F";"Gb";"G";"Ab";"A";"Bb";"B" |]
 
-/// True when the key conventionally uses flat accidentals.
-/// F natural is the one exception among white-key roots (it contains Bb).
-let private preferFlat (note: string) (acc: AccidentalType) =
-    match acc with
-    | Flat | DoubleFlat  -> true
-    | Sharp | DoubleSharp -> false
-    | Natural             -> note = "F"
-
 let private spellingOf useFlat = if useFlat then flatNames else sharpNames
 
 /// Spell pitch class `pc` on the letter `steps` letters above `rootNote`, so every scale
@@ -44,6 +36,13 @@ let private spellOnLetter (rootNote: string) (steps: int) (pc: int) =
     let letter  = string letters.[(max 0 (letters.IndexOf rootNote) + steps) % 7]
     let alter   = ((pc - noteToSemitone letter + 18) % 12) - 6
     letter + (if alter >= 0 then String.replicate alter "#" else String.replicate -alter "b")
+
+/// How the key on pitch class `pc` is conventionally written: the spelling with fewer
+/// accidentals. Major keys: Db Eb F# Ab Bb; minor keys: C# Eb F# G# Bb.
+let private conventionalRootName (minor: bool) pc =
+    match minor, pc with
+    | false, (1 | 3 | 8 | 10) | true, (3 | 10) -> flatNames.[pc]
+    | _                                        -> sharpNames.[pc]
 
 /// Split e.g. "C#" → ("C", Sharp) or "Bb" → ("B", Flat). Assumes first char is uppercase.
 let private splitNoteAcc (s: string) : string * AccidentalType =
@@ -258,12 +257,23 @@ let transposeChord : GaClosure =
                   let svc       = ChordDslService()
                   match svc.Parse symbol with
                   | Result.Error err -> return Error (GaError.ParseError ("chord", err))
+                  | Result.Ok ast when semitones % 12 = 0 ->
+                      // Same pitch classes: keep the spelling the caller wrote (Gb stays Gb).
+                      return Ok (box (svc.Render ast))
                   | Result.Ok ast ->
+                      // No key to spell in: name the new root as its own key is written, and
+                      // keep a slash bass the same number of letters above the root.
                       let rootPc  = (noteToSemitone ast.Root + accToSemitone ast.RootAccidental + 120) % 12
                       let newPc   = (rootPc + semitones % 12 + 12) % 12
-                      let naming  = spellingOf (preferFlat ast.Root ast.RootAccidental)
-                      let newRoot, newAcc = splitNoteAcc naming.[newPc]
-                      let newAst  = { ast with Root = newRoot; RootAccidental = newAcc }
+                      let minor   = ast.Quality = Some Minor || ast.Quality = Some Diminished
+                      let newRoot, newAcc = splitNoteAcc (conventionalRootName minor newPc)
+                      let letters = "CDEFGAB"
+                      let newBass =
+                          ast.Bass |> Option.map (fun (bassNote, bassAcc) ->
+                              let steps  = (letters.IndexOf bassNote - letters.IndexOf ast.Root + 7) % 7
+                              let bassPc = (noteToSemitone bassNote + accToSemitone bassAcc + semitones % 12 + 120) % 12
+                              splitNoteAcc (spellOnLetter newRoot steps bassPc))
+                      let newAst  = { ast with Root = newRoot; RootAccidental = newAcc; Bass = newBass }
                       return Ok (box (svc.Render newAst))
           } }
 
