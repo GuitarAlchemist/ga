@@ -38,6 +38,40 @@ public class CapoSkillTests
         Assert.That(response.Result, Does.Contain(expected));
     }
 
+    // French session (2026-12-07): the router picked this skill for both questions, the skill
+    // declined them, and the follow-up got Em voicings instead of the sounding chord.
+    [TestCase("J'ai un capodastre en case 3 et je joue une forme d'accord de sol ouvert. Quel accord on entend ?", "sounds as **Bb**")]
+    [TestCase("Et avec une forme de mi mineur, toujours capo 3 ?", "sounds as **Gm**")]
+    [TestCase("Forme de ré avec le capo sur la 2e case ?", "sounds as **E**")]
+    [TestCase("Une forme de la mineur avec un capo en frette 1, ça sonne comment ?", "sounds as **Bbm**")]
+    [TestCase("Capodastre à la case 4, forme de do : quel accord ?", "sounds as **E**")]
+    [TestCase("forme de si bémol, capo 2", "sounds as **C**")]
+    [TestCase("forme de fa dièse mineur, capo 1", "sounds as **Gm**")]
+    public async Task FrenchShapeWithCapo_NamesTheSoundingChord(string prompt, string expected)
+    {
+        var response = await Capo.ExecuteAsync(prompt);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.Declined, Is.False, response.Result);
+            Assert.That(response.Result, Does.Contain(expected));
+        });
+    }
+
+    [Test]
+    public async Task FrenchFollowUp_TakesTheFretFromTheHistory()
+    {
+        IReadOnlyList<ChatHistoryTurn> history =
+        [
+            new("user", "J'ai un capodastre en case 3 et je joue une forme d'accord de sol ouvert. Quel accord on entend ?"),
+            new("assistant", "Bb."),
+        ];
+
+        var response = await Capo.ExecuteAsync("Et une forme de mi mineur ?", history);
+
+        Assert.That(response.Result, Does.Contain("sounds as **Gm**"));
+    }
+
     [Test]
     public async Task SongKeyWithCapoOnFret_NamesTheShape()
     {
