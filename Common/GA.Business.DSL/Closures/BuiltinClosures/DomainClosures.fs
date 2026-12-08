@@ -269,8 +269,10 @@ let transposeChord : GaClosure =
                       let newRoot, newAcc = splitNoteAcc (conventionalRootName minor newPc)
                       let letters = "CDEFGAB"
                       let newBass =
-                          ast.Bass |> Option.map (fun (bassNote, bassAcc) ->
-                              let steps  = (letters.IndexOf bassNote - letters.IndexOf ast.Root + 7) % 7
+                          ast.Bass |> Option.map (fun (bassRaw, bassAcc) ->
+                              // The parser uppercases the root but not the bass ("C/e").
+                              let bassNote = bassRaw.ToUpperInvariant()
+                              let steps  =(letters.IndexOf bassNote - letters.IndexOf ast.Root + 7) % 7
                               let bassPc = (noteToSemitone bassNote + accToSemitone bassAcc + semitones % 12 + 120) % 12
                               splitNoteAcc (spellOnLetter newRoot steps bassPc))
                       let newAst  = { ast with Root = newRoot; RootAccidental = newAcc; Bass = newBass }

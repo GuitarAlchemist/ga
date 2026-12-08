@@ -49,6 +49,8 @@ public class ClosureTransposeTests
     [TestCase("Am/G", 2, "Bm/A")]
     [TestCase("C/G", 1, "Db/Ab")]
     [TestCase("G/B", 5, "C/E")]
+    [TestCase("C/e", 2, "D/F#")]
+    [TestCase("G/b", 5, "C/E")]
     public async Task ASlashBass_MovesWithTheChord(string symbol, int semitones, string expected) =>
         Assert.That(await Transpose(symbol, semitones), Is.EqualTo(expected));
 
