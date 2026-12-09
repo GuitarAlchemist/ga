@@ -1,6 +1,6 @@
 {
   "schema": "presence-snapshot-v0.1.0",
-  "generated_at": "2026-12-08T05:14:11.579151Z",
+  "generated_at": "2026-12-09T17:04:01.613815Z",
   "repo": "GuitarAlchemist/ga",
   "overall": "red",
   "limbs": [
@@ -9,17 +9,17 @@
       "kind": "delegation-lane",
       "workflow": "jules-auto-delegate.yml",
       "status": "green",
-      "last_heartbeat": "2026-12-07T20:12:57Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/47908746996",
-      "detail": "latest completed run: skipped"
+      "last_heartbeat": "2026-12-08T18:29:26Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/48130799729",
+      "detail": "latest completed run: success"
     },
     {
       "id": "lane:claude-mention",
       "kind": "delegation-lane",
       "workflow": "claude.yml",
       "status": "green",
-      "last_heartbeat": "2026-12-08T02:16:29Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/47969456879",
+      "last_heartbeat": "2026-12-09T05:49:52Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/48238992957",
       "detail": "latest completed run: skipped"
     },
     {
@@ -45,8 +45,8 @@
       "kind": "sensor",
       "workflow": "ecosystem-health.yml",
       "status": "green",
-      "last_heartbeat": "2026-12-08T04:43:48Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/47988772462",
+      "last_heartbeat": "2026-12-09T13:37:11Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/48314304236",
       "detail": "latest completed run: success"
     },
     {
@@ -63,8 +63,8 @@
       "kind": "sensor",
       "workflow": "fleet-status.yml",
       "status": "green",
-      "last_heartbeat": "2026-12-07T17:49:47Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/47883426351",
+      "last_heartbeat": "2026-12-08T17:24:14Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/48117852757",
       "detail": "latest completed run: success"
     },
     {
