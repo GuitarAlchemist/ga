@@ -282,7 +282,7 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
 
     // French shapes: "forme de mi mineur", "forme d'accord de sol ouvert", "forme de si bémol".
     private static readonly Regex FrenchShape =
-        new(@"\bforme\s+(?:d['’]accord\s+)?de\s+(?<note>do|ré|re|mi|fa|sol|la|si)(?:\s+(?<acc>dièse|diese|bémol|bemol)|(?<acc>[#♯b♭]))?(?:\s+(?<min>mineur|majeur))?(?:\s+ouverte?)?\b",
+        new(@"\bforme\s+(?:d['’]accord\s+)?de\s+(?<note>do|ré|re|mi|fa|sol|la|si)(?:\s+(?<acc>dièse|diese|bémol|bemol)|(?<acc>[#♯b♭]))?(?:\s+(?<min>mineur|majeur))?(?:\s+ouverte?)?(?![\p{L}\p{N}_])",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     // French frets: "capodastre en case 3", "capo sur la 2e case", "un capo en frette 1".

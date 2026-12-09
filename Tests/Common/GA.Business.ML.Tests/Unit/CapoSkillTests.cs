@@ -47,6 +47,10 @@ public class CapoSkillTests
     [TestCase("Capodastre à la case 4, forme de do : quel accord ?", "sounds as **E**")]
     [TestCase("forme de si bémol, capo 2", "sounds as **C**")]
     [TestCase("forme de fa dièse mineur, capo 1", "sounds as **Gm**")]
+    [TestCase("forme de fa#, capo 1", "sounds as **G**")]
+    [TestCase("forme de fa♯ capo 1", "sounds as **G**")]
+    [TestCase("forme de si♭, capo 2", "sounds as **C**")]
+    [TestCase("capo 2, forme de sib ?", "sounds as **C**")]
     public async Task FrenchShapeWithCapo_NamesTheSoundingChord(string prompt, string expected)
     {
         var response = await Capo.ExecuteAsync(prompt);
