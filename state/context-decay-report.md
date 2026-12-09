@@ -1,6 +1,6 @@
 # Context decay report
 
-_Generated: 2026-12-08T20:07:25Z_
+_Generated: 2026-12-09T23:13:38Z_
 
 - `Common/GA.Business.ML/Agents/CONTEXT.md` → missing: `../../../../CLAUDE.md`
 - `Common/GA.Business.ML/Agents/CONTEXT.md` → missing: `../../../../docs/architecture/layers.md`
