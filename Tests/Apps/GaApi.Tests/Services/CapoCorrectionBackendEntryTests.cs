@@ -16,7 +16,7 @@ using ChatResponse = GA.Business.Core.Orchestration.Models.ChatResponse;
 /// DRAFT EVIDENCE for #993 / PR #995 — not merge-ready while it fails.
 /// Two-turn capo correction through the real backend entry point
 /// (<see cref="ProductionOrchestrator.AnswerAsync"/>, same session id, no History supplied by the
-/// caller). Deterministic: unreachable Ollama, fixed chat client, constant embeddings, recording
+/// caller). Deterministic: unreachable Ollama, fixed chat client, capo-keyword embeddings (not constant: constant ones tie every intent at 1.0 and the +0.06 routing hint is clamped away), recording
 /// hook only. Reuses the harness shape of <see cref="OrchestratorCascadeParityTests"/>.
 /// </summary>
 /// <remarks>
@@ -29,45 +29,88 @@ using ChatResponse = GA.Business.Core.Orchestration.Models.ChatResponse;
 [TestFixture]
 public class CapoCorrectionBackendEntryTests
 {
+    private const string Turn1 = "I play the shapes G Em C D with a capo on fret 2. What chords actually sound?";
+    private const string Turn2 = "Correction: the capo is on fret 3, not 2. Same shapes. What sounds now?";
+
     [Test]
     public async Task CapoCorrection_OnTurnTwo_RetainsChordsFromTurnOne_SameSession()
     {
         using var factory = CreateFactory();
         const string session = "capo-correction-a";
 
-        var turn1 = await AnswerAsync(factory, new ChatRequest(
-            "I play the shapes G Em C D with a capo on fret 2. What chords actually sound?", SessionId: session));
-        var turn2 = await AnswerAsync(factory, new ChatRequest(
-            "Correction: the capo is on fret 3, not 2. Same shapes. What sounds now?", SessionId: session));
+        var turn1 = await AnswerAsync(factory, new ChatRequest(Turn1, SessionId: session));
+        var turn2 = await AnswerAsync(factory, new ChatRequest(Turn2, SessionId: session));
 
         TestContext.Out.WriteLine($"turn1 [{turn1.Routing?.RoutingMethod}]: {turn1.NaturalLanguageAnswer}");
         TestContext.Out.WriteLine($"turn2 [{turn2.Routing?.RoutingMethod}]: {turn2.NaturalLanguageAnswer}");
 
-        // Sounding = shape + 3: G->Bb (A#), Em->Gm, C->Eb (D#), D->F. Accept either spelling.
-        var answer = turn2.NaturalLanguageAnswer;
+        // Capo 2 on the shapes G Em C D sounds A F#m D E; corrected to 3 it sounds Bb Gm Eb F, in that order.
         Assert.Multiple(() =>
         {
-            Assert.That(answer, Does.Contain("Gm"), "Em + 3 semitones = Gm; turn 1 chords must be retained");
-            Assert.That(answer, Does.Contain("Bb").Or.Contain("A#"), "G + 3 semitones = Bb/A#");
-            Assert.That(answer, Does.Contain("Eb").Or.Contain("D#"), "C + 3 semitones = Eb/D#");
-            Assert.That(answer, Does.Contain("F"), "D + 3 semitones = F");
+            Assert.That(SoundingChords(turn1.NaturalLanguageAnswer), Is.EqualTo(new[] { "A", "F#m", "D", "E" }));
+            Assert.That(SoundingChords(turn2.NaturalLanguageAnswer), Is.EqualTo(new[] { "Bb", "Gm", "Eb", "F" }).Or.EqualTo(new[] { "A#", "Gm", "D#", "F" }));
+            Assert.That(ShapeChords(turn2.NaturalLanguageAnswer), Is.EqualTo(new[] { "G", "Em", "C", "D" }), "same shapes, only the capo moved");
         });
     }
 
     [Test]
-    public async Task CapoCorrection_DoesNotLeakAcrossSessions()
+    public async Task CapoCorrection_UsesCallerSuppliedHistory_WhenTheSessionHasNone()
+    {
+        using var factory = CreateFactory();
+        var history = new[]
+        {
+            new ConversationTurn("user", Turn1, DateTimeOffset.UtcNow),
+            new ConversationTurn("assistant", "They sound as A - F#m - D - E.", DateTimeOffset.UtcNow),
+        };
+
+        var turn2 = await AnswerAsync(factory, new ChatRequest(Turn2, SessionId: "capo-correction-history", History: history));
+
+        Assert.That(SoundingChords(turn2.NaturalLanguageAnswer), Is.EqualTo(new[] { "Bb", "Gm", "Eb", "F" }).Or.EqualTo(new[] { "A#", "Gm", "D#", "F" }));
+    }
+
+    [Test]
+    public async Task CapoCorrection_InFreshSession_AsksForTheChords_AndDoesNotLeakAcrossSessions()
     {
         using var factory = CreateFactory();
 
-        await AnswerAsync(factory, new ChatRequest(
-            "I play the shapes G Em C D with a capo on fret 2. What chords actually sound?", SessionId: "capo-correction-b1"));
-        var other = await AnswerAsync(factory, new ChatRequest(
-            "Correction: the capo is on fret 3, not 2. Same shapes. What sounds now?", SessionId: "capo-correction-b2"));
+        await AnswerAsync(factory, new ChatRequest(Turn1, SessionId: "capo-correction-b1"));
+        var other = await AnswerAsync(factory, new ChatRequest(Turn2, SessionId: "capo-correction-b2"));
 
-        // A fresh conversation has no chords to transpose: it must not invent them from another session.
-        Assert.That(other.NaturalLanguageAnswer, Does.Not.Contain("Gm").And.Not.Contain("Eb"),
-            "session b2 never stated any chords");
+        Assert.Multiple(() =>
+        {
+            Assert.That(other.NaturalLanguageAnswer, Does.Contain("Which chords are you playing"), "a fresh session must be asked, not guessed for");
+            Assert.That(other.NaturalLanguageAnswer, Does.Not.Contain("Gm").And.Not.Contain("Eb"), "session b2 never stated any chords");
+        });
     }
+
+    [Test]
+    public async Task CapoCorrection_WhenFirstTurnDoesNotSayShapesOrSounding_AsksAndDoesNotGuess()
+    {
+        using var factory = CreateFactory();
+        const string session = "capo-correction-unclear";
+
+        var turn1 = await AnswerAsync(factory, new ChatRequest("G Em C D with a capo on fret 2.", SessionId: session));
+        var turn2 = await AnswerAsync(factory, new ChatRequest(Turn2, SessionId: session));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(turn1.NaturalLanguageAnswer, Does.Contain("the shapes you finger").And.Contain("the chords you want to hear"));
+            Assert.That(turn2.NaturalLanguageAnswer, Does.Contain("Which chords are you playing"));
+            Assert.That(turn2.NaturalLanguageAnswer, Does.Not.Contain("Gm"));
+        });
+    }
+
+    // The shapes the answer says to finger.
+    private static string[] ShapeChords(string answer) =>
+        System.Text.RegularExpressions.Regex.Match(answer, @"the shapes \*\*(?<list>[^*]+)\*\*") is { Success: true } m
+            ? m.Groups["list"].Value.Split(" – ")
+            : [];
+
+    // The first bold list after "sound as": the chords in the order the answer gives them.
+    private static string[] SoundingChords(string answer) =>
+        System.Text.RegularExpressions.Regex.Match(answer, @"sound as \*\*(?<list>[^*]+)\*\*") is { Success: true } m
+            ? m.Groups["list"].Value.Split(" – ")
+            : [];
 
     private static async Task<ChatResponse> AnswerAsync(WebApplicationFactory<Program> factory, ChatRequest request)
     {
@@ -108,7 +151,8 @@ public class CapoCorrectionBackendEntryTests
             EmbeddingGenerationOptions? options = null,
             CancellationToken cancellationToken = default) =>
             Task.FromResult(new GeneratedEmbeddings<Embedding<float>>(
-                values.Select(_ => new Embedding<float>(new float[] { 1f, 0f, 0f }))));
+                values.Select(v => new Embedding<float>(
+                    v.Contains("capo", StringComparison.OrdinalIgnoreCase) ? new float[] { 1f, 0.5f } : new float[] { 0f, 1f }))));
 
         public object? GetService(Type serviceType, object? serviceKey = null) => null;
 

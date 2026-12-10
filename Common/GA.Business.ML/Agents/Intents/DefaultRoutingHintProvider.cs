@@ -222,7 +222,8 @@ public sealed class DefaultRoutingHintProvider : IRoutingHintProvider
         // transpose ("transpose down 4 semitones") and the score gap was
         // tight enough that intent flicked between routes across runs. The
         // capo token is a stable discriminator.
-        (new Regex(@"\bcapo\b\s*(?:on\s+|at\s+|fret\s+)?\d{1,2}\b|\bcapo\s+(?:on\s+|fret\s+|at\s+)?\d{1,2}\b",
+        // "capo on fret 3" and "the capo is on fret 3" (a correction) name the fret as people write it.
+        (new Regex(@"\bcapo\b\s*(?:(?:is\s+)?(?:(?:on|at)\s+)?(?:the\s+)?(?:fret\s+)?)\d{1,2}\b",
             RegexOptions.IgnoreCase | RegexOptions.Compiled),
             "skill.capo"),
 

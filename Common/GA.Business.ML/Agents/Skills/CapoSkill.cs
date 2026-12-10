@@ -112,11 +112,119 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
         if (LastCapoQuestion(history) is { } previous && Complete(message ?? string.Empty, previous) is { } completed)
             return Task.FromResult(Answer(completed));
 
+        var text = message ?? string.Empty;
         return Task.FromResult(
-            AnswerWhichFret(message ?? string.Empty, history)
-            ?? AnswerProgressionFollowUp(message ?? string.Empty, history)
+            AnswerCapoCorrection(text, history)
+            ?? AnswerWhichFret(text, history)
+            ?? AnswerProgressionFollowUp(text, history)
+            ?? AskCapoIntent(text)
             ?? direct);
     }
+
+    // ── Typed capo continuation (#993) ──────────────────────────────────────────────────────────
+    // A capo statement ("I play the shapes G Em C D with a capo on fret 2") is replayed from the
+    // conversation's own history into a MusicalSessionState, so a later correction ("the capo is on
+    // fret 3, not 2") applies to the chords stated earlier. No store of its own: the history is the state.
+
+    private static readonly Regex CapoCorrectionMarker =
+        new(@"\bcorrection\b|\bI\s+meant\b|\bnot\s+(?:on\s+)?(?:fret\s+)?\d{1,2}\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex StatedCapoFret =
+        new(@"\bcapo\s+(?:(?:is|should\s+be|goes)\s+)?(?:(?:on|at)\s+)?(?:the\s+)?(?:fret\s+)?(?<n>\d{1,2})(?:st|nd|rd|th)?\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex NamesShapes =
+        new(@"\bshapes?\b|\bI\s+play\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static int? StatedFret(string text) =>
+        StatedCapoFret.Match(text) is { Success: true } m ? ParseFret(m.Groups["n"].Value) : null;
+
+    // What the stated chords are: the shapes in hand, or the chords to hear. Null when the text says neither.
+    private static CapoIntent? IntentOf(string text) =>
+        KeepsTheKey.IsMatch(text) ? CapoIntent.KeepSounding
+        : NamesShapes.IsMatch(text) ? CapoIntent.KeepShapes
+        : null;
+
+    private static IReadOnlyList<string> StatedProgression(string text) =>
+        KeyIdentificationSkill.LongestChordRun(text) is { Count: >= 2 } run ? run : [];
+
+    /// <summary>
+    /// "Correction: the capo is on fret 3, not 2" applies to the progression and capo stated earlier in the
+    /// conversation. Without them, or when the earlier statement never said whether its chords were shapes
+    /// or sounding chords, it asks instead of guessing. Null when the message is not a capo correction.
+    /// </summary>
+    private AgentResponse? AnswerCapoCorrection(string message, IReadOnlyList<ChatHistoryTurn> history)
+    {
+        if (!CapoCorrectionMarker.IsMatch(message) || StatedFret(message) is not { } fret) return null;
+
+        MusicalSessionState? state = null;
+        var intent = (CapoIntent?)null;
+        foreach (var turn in history.Where(t => t.Role.Equals("user", StringComparison.OrdinalIgnoreCase)))
+        {
+            if (StatedFret(turn.Content) is not { } stated) continue;
+            if (StatedProgression(turn.Content) is { Count: > 0 } chords)
+            {
+                intent = IntentOf(turn.Content);
+                state = intent is { } i
+                    ? MusicalSessionState.Start(chords).ApplyCapo(stated, i).Match<MusicalSessionState?>(s => s, _ => null)
+                    : null;
+            }
+            else if (state is not null && CapoCorrectionMarker.IsMatch(turn.Content))
+            {
+                state = state.CorrectCapo(stated, IntentOf(turn.Content) ?? intent!.Value).Match<MusicalSessionState?>(s => s, _ => state);
+            }
+        }
+
+        if (state is null)
+            return Clarify($"I don't have the chords the capo applies to. Which chords are you playing, and are they the shapes you finger or the chords you want to hear? Then I can put the capo on fret {fret}.");
+
+        var corrected = state.CorrectCapo(fret, IntentOf(message) ?? intent!.Value);
+        return corrected.Match(
+            s => AnswerFromState(s, $"Capo corrected from fret {state.Capo} to fret {fret}."),
+            e => Clarify($"I can't apply that correction: {e.Message}"));
+    }
+
+    /// <summary>
+    /// A progression and a capo fret with no word on whether the chords are shapes or sounding chords:
+    /// the two intents give opposite answers, so ask. Null when the message is not such a statement.
+    /// </summary>
+    private AgentResponse? AskCapoIntent(string message)
+    {
+        if (StatedFret(message) is not { } fret || StatedProgression(message) is not { Count: > 0 } chords || IntentOf(message) is not null)
+            return null;
+
+        return Clarify($"Are {string.Join(" ", chords)} the shapes you finger with the capo on fret {fret}, or the chords you want to hear? I get opposite answers from the two, so I won't guess.");
+    }
+
+    private AgentResponse AnswerFromState(MusicalSessionState state, string note)
+    {
+        var sounding = Respell([.. state.Progression.Select(f => f.Value?.Symbol ?? "?")]);
+        var shapes = Respell([.. state.Progression.Select(f => f.Value?.Transpose(-state.Capo)?.Symbol ?? "?")]);
+        var soundingList = string.Join(" – ", sounding);
+        var shapeList = string.Join(" – ", shapes);
+        var fret = state.Capo;
+        var text = $"With a capo on fret **{fret}**, the shapes **{shapeList}** sound as **{soundingList}**. {note}";
+        var response = Result(text, $"capo(fret {fret}: shapes {shapeList} → {soundingList})");
+        return response with { Assumptions = [$"Progression and capo taken from the conversation; {note}"] };
+    }
+
+    // Flats when the key of the chords calls for them (the same rule the other capo answers use).
+    private static IReadOnlyList<string> Respell(IReadOnlyList<string> chords)
+    {
+        var key = GA.Domain.Services.Tonal.KeyIdentificationService.Identify(chords).FirstOrDefault();
+        var minorKey = key?.Key.EndsWith("minor", StringComparison.OrdinalIgnoreCase) == true;
+        var useFlats = key is not null && TryParseRoot(key.Key.Split(' ')[0], out var pc, out _)
+                       && (minorKey ? pc is 2 or 7 or 0 or 5 or 10 or 3 : pc is 5 or 10 or 3 or 8 or 1);
+        return [.. chords.Select(c => TransposeChord(c, 0, useFlats) ?? c)];
+    }
+
+    private AgentResponse Clarify(string text) => new()
+    {
+        AgentId    = AgentIds.Theory,
+        Result     = text,
+        Confidence = 1.0f,
+        Evidence   = ["Source: CapoSkill (asked instead of guessing)"],
+    };
 
     // "Which fret?", "what fret should the capo go on", "where do I put the capo".
     private static readonly Regex AsksWhichFret =
