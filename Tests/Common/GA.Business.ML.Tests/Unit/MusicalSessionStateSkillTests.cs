@@ -1,136 +1,262 @@
 namespace GA.Business.ML.Tests.Unit;
 
 using GA.Business.ML.Agents.Skills;
+using GA.Core.Functional;
+using Microsoft.Extensions.Logging.Abstractions;
 
 /// <summary>
 ///     R2 typed musical state (#993, parent #610): bilingual progression → transpose → capo →
-///     correction → improvisation. The pitch oracle below is independent of production code
-///     (plain MIDI arithmetic, no MsChord.PitchClasses).
+///     correction → improvisation. Chords are read by the canonical ChordSymbolParser; the oracles
+///     below are hand-written pitch-class and MIDI arithmetic that never calls production theory code.
+///     NOT covered: the real chatbot entry point (ProductionOrchestrator) — the state is not wired into it.
 /// </summary>
 [TestFixture]
 public class MusicalSessionStateSkillTests
 {
     private static readonly int[] Standard = [40, 45, 50, 55, 59, 64];
 
-    // Independent oracle: pitch classes of a chord from root name + minor flag, via semitone offsets.
-    private static int[] OraclePcs(int root, bool minor) =>
-        [.. new[] { 0, minor ? 3 : 4, 7 }.Select(i => (root + i) % 12).Order()];
-
-    [TestCase("sol", 7, false)]
-    [TestCase("G", 7, false)]
-    [TestCase("la mineur", 9, true)]
-    [TestCase("Am", 9, true)]
-    [TestCase("si bémol", 10, false)]
-    [TestCase("Bb", 10, false)]
-    [TestCase("ré dièse mineur", 3, true)]
-    [TestCase("Ré", 2, false)]
-    [TestCase("mi m", 4, true)]
-    public void BilingualParser_AgreesWithOracle(string text, int root, bool minor)
+    private static MusicalSessionState Ok(Result<MusicalSessionState, SessionError> r)
     {
-        var chord = MsChordParser.Parse(text);
-        Assert.That(chord, Is.Not.Null);
-        Assert.That(chord!.PitchClasses.ToArray(), Is.EqualTo(OraclePcs(root, minor)));
+        Assert.That(r.IsSuccess, Is.True, r.IsFailure ? r.Match(_ => "", e => e.Message) : "");
+        return r.GetValueOrDefault()!;
     }
 
-    [Test]
-    public void UnparseableChord_IsUnknown_NotGuessed()
+    private static SessionError Refused(Result<MusicalSessionState, SessionError> r)
     {
-        var s = MusicalSessionState.Start(["do", "zorglub"]);
+        Assert.That(r.IsFailure, Is.True, "action must be refused, not silently succeed");
+        return r.Match(_ => null!, e => e);
+    }
+
+    private static int[] Pcs(params int[] p) => [.. p.Select(x => x % 12).Distinct().Order()];
+
+    private static int[] Roots(MusicalSessionState s) => [.. s.Progression.Select(f => f.Value!.RootPc)];
+
+    private static IEnumerable<TestCaseData> JazzNames()
+    {
+        yield return new TestCaseData((object)new[] { "Dm9", "G13", "Cmaj9" }).SetName("Jazz_EN");
+        yield return new TestCaseData((object)new[] { "ré mineur 9", "sol 13", "do maj9" }).SetName("Jazz_FR");
+    }
+
+    private static IEnumerable<TestCaseData> ImprovCases()
+    {
+        yield return new TestCaseData("Dm9", new[] { 0, 2, 5, 7, 9 }, "minor");
+        yield return new TestCaseData("G13", new[] { 2, 4, 7, 9, 11 }, "major");
+        yield return new TestCaseData("Cmaj9", new[] { 0, 2, 4, 7, 9 }, "major");
+    }
+
+    // Hand-computed pitch-class sets: D F A C E / G B D F A C E / C E G B D (+ uppercase-M cases).
+    private static IEnumerable<TestCaseData> ReaderCases()
+    {
+        yield return new TestCaseData("Dm9", 2, new[] { 0, 2, 4, 5, 9 }).SetName("Reader_Dm9");
+        yield return new TestCaseData("G13", 7, new[] { 0, 2, 4, 5, 7, 9, 11 }).SetName("Reader_G13");
+        yield return new TestCaseData("Cmaj9", 0, new[] { 0, 2, 4, 7, 11 }).SetName("Reader_Cmaj9");
+        yield return new TestCaseData("CM7", 0, new[] { 0, 4, 7, 11 }).SetName("Reader_CM7_uppercase_M_is_major");
+        yield return new TestCaseData("Cm7", 0, new[] { 0, 3, 7, 10 }).SetName("Reader_Cm7_lowercase_m_is_minor");
+        yield return new TestCaseData("CM", 0, new[] { 0, 4, 7 }).SetName("Reader_CM");
+        yield return new TestCaseData("Cm", 0, new[] { 0, 3, 7 }).SetName("Reader_Cm");
+        yield return new TestCaseData("ré mineur 9", 2, new[] { 0, 2, 4, 5, 9 }).SetName("Reader_ré_mineur_9");
+        yield return new TestCaseData("sol 13", 7, new[] { 0, 2, 4, 5, 7, 9, 11 }).SetName("Reader_sol_13");
+        yield return new TestCaseData("do maj9", 0, new[] { 0, 2, 4, 7, 11 }).SetName("Reader_do_maj9");
+        yield return new TestCaseData("Do M7", 0, new[] { 0, 4, 7, 11 }).SetName("Reader_Do_M7");
+        yield return new TestCaseData("si bémol", 10, new[] { 2, 5, 10 }).SetName("Reader_si_bémol");
+        yield return new TestCaseData("ré dièse mineur", 3, new[] { 3, 6, 10 }).SetName("Reader_ré_dièse_mineur");
+        yield return new TestCaseData("mi m", 4, new[] { 4, 7, 11 }).SetName("Reader_mi_m");
+        yield return new TestCaseData("la mineur", 9, new[] { 0, 4, 9 }).SetName("Reader_la_mineur");
+        yield return new TestCaseData("Bb", 10, new[] { 2, 5, 10 }).SetName("Reader_Bb");
+    }
+
+    [TestCaseSource(nameof(ReaderCases))]
+    public void Reader_UsesCanonicalParser_AndAgreesWithOracle(string text, int root, int[] pcs)
+    {
+        var chord = SessionChordReader.Read(text);
+        Assert.That(chord, Is.Not.Null, text);
+        Assert.That(chord!.RootPc, Is.EqualTo(root));
+        Assert.That(chord.PitchClasses.ToArray(), Is.EqualTo(pcs));
+    }
+
+    [TestCase("zorglub")]
+    [TestCase("")]
+    [TestCase("Cxyz")]
+    [TestCase("h")]
+    public void UnreadableChord_IsUnknown_NotGuessed(string text)
+    {
+        var s = MusicalSessionState.Start(["do", text]);
         Assert.That(s.Progression[1].Status, Is.EqualTo(FactStatus.Unknown));
         Assert.That(s.CheckSounded(1), Is.EqualTo(Verdict.Unknown));
+        Assert.That(s.Improvisation(1).Status, Is.EqualTo(FactStatus.Unknown));
     }
 
-    [TestCaseSource(nameof(Sessions))]
-    public void FullSession_ProgressionTransposeCapoCorrectionImprov(string[] chords, string correctionName, bool correctedMinor)
+    [TestCaseSource(nameof(JazzNames))]
+    public void JazzProgression_AllTwelveTranspositions(string[] names)
     {
-        // progression: G Em C D (sounding), play in capo 0
-        var s = MusicalSessionState.Start(chords);
-        Assert.That(s.Progression.All(f => f.Status == FactStatus.Observed));
-
-        // transpose +2 → A F#m D E ; F#m has no open shape at capo 0 → Unknown, not Fail
-        var up = s.Transpose(2);
-        Assert.That(up.Progression[0].Status, Is.EqualTo(FactStatus.Derived));
-        Assert.That(up.Progression[0].Value!.Root, Is.EqualTo(9));
-        Assert.That(up.CheckSounded(1), Is.EqualTo(Verdict.Unknown));
-
-        // capo 2: shapes are the original ones; sounded notes equal the sounding chords (Pass)
-        var capo = up.WithCapo(2);
-        for (var i = 0; i < 4; i++) Assert.That(capo.CheckSounded(i), Is.EqualTo(Verdict.Pass), $"chord {i}");
-        Assert.That(capo.ShapeFor(0).Value!.Name, Is.EqualTo("G")); // shape-relative, not sounded
-        var sounded = capo.ShapeFor(0).Value!.SoundedMidi(capo.Instrument, 2);
-        Assert.That(sounded.ToArray(), Is.EqualTo(new[] { 40 + 2 + 3, 45 + 2 + 2, 50 + 2, 55 + 2, 59 + 2, 64 + 2 + 3 }));
-        Assert.That(sounded.Select(m => m % 12).Distinct().Order().ToArray(), Is.EqualTo(OraclePcs(9, false)));
-
-        // correction: user fixes chord 3
-        var fixedS = capo.Correct(3, correctionName);
-        Assert.That(fixedS.Progression[3].Status, Is.EqualTo(FactStatus.UserCorrected));
-        Assert.That(fixedS.Corrections, Has.Length.EqualTo(1));
-        Assert.That(fixedS.Corrections[0].Before.Root, Is.EqualTo(4));
-
-        // improvisation: pentatonic follows quality, independent oracle
-        var imp = fixedS.Improvisation(3);
-        Assert.That(imp.Status, Is.EqualTo(FactStatus.Derived));
-        var root = fixedS.Progression[3].Value!.Root;
-        int[] steps = correctedMinor ? [0, 3, 5, 7, 10] : [0, 2, 4, 7, 9];
-        Assert.That(imp.Value.ToArray(), Is.EqualTo(steps.Select(x => (root + x) % 12).Order().ToArray()));
-    }
-
-    private static IEnumerable<TestCaseData> Sessions()
-    {
-        yield return new(new[] { "G", "Em", "C", "D" }, "Bm", true) { TestName = "EN" };
-        yield return new(new[] { "sol", "mi mineur", "do", "ré" }, "si majeur", false) { TestName = "FR" };
-        yield return new(new[] { "G", "mi mineur", "Do", "D" }, "si mineur", true) { TestName = "Mixed" };
-    }
-
-    [Test]
-    public void Transpose_AllTwelveKeys_Invariants()
-    {
-        var start = MusicalSessionState.Start(["G", "Em", "C", "D"]);
+        var start = MusicalSessionState.Start(names);
+        int[][] baseline = [Pcs(2, 5, 9, 0, 4), Pcs(7, 11, 2, 5, 9, 0, 4), Pcs(0, 4, 7, 11, 2)];
         for (var n = 0; n < 12; n++)
         {
-            var t = start.Transpose(n);
-            for (var i = 0; i < 4; i++)
+            var t = Ok(start.Transpose(n));
+            Assert.That(Roots(t), Is.EqualTo(new[] { (2 + n) % 12, (7 + n) % 12, n % 12 }));
+            for (var i = 0; i < 3; i++)
             {
-                var a = start.Progression[i].Value!;
-                var b = t.Progression[i].Value!;
-                Assert.That(b.Root, Is.EqualTo((a.Root + n) % 12));
-                Assert.That(b.Quality, Is.EqualTo(a.Quality));
-                // pitch classes shift by exactly n (independent of production Transpose)
-                Assert.That(b.PitchClasses.ToArray(),
-                    Is.EqualTo(a.PitchClasses.Select(p => (p + n) % 12).Order().ToArray()));
+                Assert.That(t.Progression[i].Status, Is.EqualTo(FactStatus.Derived));
+                Assert.That(t.Progression[i].Value!.PitchClasses.ToArray(),
+                    Is.EqualTo(Pcs([.. baseline[i].Select(p => p + n)])), $"n={n} chord {i}");
             }
-            // round trip
-            Assert.That(t.Transpose(12 - n).Progression.Select(f => f.Value),
-                Is.EqualTo(start.Progression.Select(f => f.Value)));
+            Assert.That(Roots(Ok(t.Transpose(12 - n))), Is.EqualTo(Roots(start)));
         }
     }
 
     [Test]
-    public void Capo_EveryFret_SoundedMidiMatchesOracle_OrIsUnknown()
+    public void Transpose_KeepsQualityText_SoUppercaseMStaysMajor()
     {
-        var shapes = MsShape.OpenShapes;
-        for (var capo = 0; capo <= 12; capo++)
-            foreach (var shape in shapes)
+        var t = Ok(MusicalSessionState.Start(["CM7", "Cm7"]).Transpose(5));
+        Assert.That(t.Progression[0].Value!.PitchClasses.ToArray(), Is.EqualTo(Pcs(5, 9, 0, 4)));   // FM7
+        Assert.That(t.Progression[1].Value!.PitchClasses.ToArray(), Is.EqualTo(Pcs(5, 8, 0, 3)));   // Fm7
+    }
+
+    [Test]
+    public void KeepShapes_SoundingHarmonyTransposes()
+    {
+        var s = Ok(MusicalSessionState.Start(["G", "Em", "C", "D"]).ApplyCapo(2, CapoIntent.KeepShapes));
+        Assert.That(Roots(s), Is.EqualTo(new[] { 9, 6, 2, 4 }));           // A F#m D E
+        Assert.That(s.Progression.All(f => f.Status == FactStatus.Derived));
+        Assert.That(s.Progression[0].Source, Does.Contain("KeepShapes"));
+        Assert.That(s.Capo, Is.EqualTo(2));
+        // the shapes in hand are the original G Em C D, and they sound as the chords above
+        Assert.That(s.ShapeFor(0).Value!.Symbol, Is.EqualTo("G"));
+        for (var i = 0; i < 4; i++) Assert.That(s.CheckSounded(i), Is.EqualTo(Verdict.Pass), $"chord {i}");
+        // independent MIDI oracle: G shape 3-2-0-0-0-3 under capo 2
+        int[] g = [3, 2, 0, 0, 0, 3];
+        var midi = g.Select((f, i) => Standard[i] + 2 + f).ToArray();
+        Assert.That(s.ShapeFor(0).Value!.SoundedMidi(s.Instrument, 2).ToArray(), Is.EqualTo(midi));
+        Assert.That(Pcs(midi), Is.EqualTo(Pcs(9, 1, 4)));                  // A major
+    }
+
+    [Test]
+    public void KeepSounding_ChordsStay_ShapesRecomputed()
+    {
+        var s = Ok(MusicalSessionState.Start(["A", "F#m", "D", "E"]).ApplyCapo(2, CapoIntent.KeepSounding));
+        Assert.That(Roots(s), Is.EqualTo(new[] { 9, 6, 2, 4 }));
+        Assert.That(s.Progression.All(f => f.Status == FactStatus.Observed), "sounding facts are untouched");
+        Assert.That(new[] { 0, 1, 2, 3 }.Select(i => s.ShapeFor(i).Value?.Symbol), Is.EqualTo(new[] { "G", "Em", "C", "D" }));
+        Assert.That(new[] { 0, 1, 2, 3 }.Select(i => s.CheckSounded(i)), Is.All.EqualTo(Verdict.Pass));
+    }
+
+    [Test]
+    public void JazzChords_HaveNoCataloguedShape_UnknownNotFail()
+    {
+        var s = Ok(MusicalSessionState.Start(["Dm9", "G13", "Cmaj9"]).ApplyCapo(2, CapoIntent.KeepSounding));
+        Assert.That(new[] { 0, 1, 2 }.Select(i => s.CheckSounded(i)), Is.All.EqualTo(Verdict.Unknown));
+    }
+
+    [Test]
+    public void CorrectedCapo_KeepShapes_UndoesFirstAction_ThenApplies()
+    {
+        var s = Ok(MusicalSessionState.Start(["G", "Em", "C", "D"]).ApplyCapo(2, CapoIntent.KeepShapes));
+        var fixedS = Ok(s.CorrectCapo(3, CapoIntent.KeepShapes));
+        Assert.That(Roots(fixedS), Is.EqualTo(new[] { 10, 7, 3, 5 }));      // shape + 3, not shape + 2 + 3
+        Assert.That(fixedS.Capo, Is.EqualTo(3));
+        Assert.That(fixedS.CapoFact.Status, Is.EqualTo(FactStatus.UserCorrected));
+        Assert.That(fixedS.CapoFact.Source, Does.Contain("correction"));
+        Assert.That(fixedS.Progression[0].Source, Does.Contain("capo correction 0→3"));
+        Assert.That(fixedS.CapoHistory.Select(c => c.IsCorrection), Is.EqualTo(new[] { false, true }));
+        Assert.That(fixedS.ShapeFor(0).Value!.Symbol, Is.EqualTo("G"));
+        Assert.That(fixedS.CheckSounded(3), Is.EqualTo(Verdict.Pass));
+    }
+
+    [Test]
+    public void CorrectedCapo_IntentChange_KeepShapesToKeepSounding()
+    {
+        var s = Ok(MusicalSessionState.Start(["B", "G#m", "E", "F#"]).ApplyCapo(2, CapoIntent.KeepShapes));
+        Assert.That(Roots(s), Is.EqualTo(new[] { 1, 10, 6, 8 }));
+        // "no — I meant keep these chords, capo 4": the chords are what the user stated
+        var fixedS = Ok(s.CorrectCapo(4, CapoIntent.KeepSounding));
+        Assert.That(Roots(fixedS), Is.EqualTo(new[] { 11, 8, 4, 6 }));
+        Assert.That(fixedS.Progression.All(f => f.Status == FactStatus.Observed));
+        Assert.That(new[] { 0, 1, 2, 3 }.Select(i => fixedS.ShapeFor(i).Value?.Symbol), Is.EqualTo(new[] { "G", "Em", "C", "D" }));
+        Assert.That(new[] { 0, 1, 2, 3 }.Select(i => fixedS.CheckSounded(i)), Is.All.EqualTo(Verdict.Pass));
+        Assert.That(fixedS.CapoFact.Status, Is.EqualTo(FactStatus.UserCorrected));
+    }
+
+    [Test]
+    public void CorrectedCapo_CanBeCorrectedAgain_FromTheSameStart()
+    {
+        var s = Ok(MusicalSessionState.Start(["G", "D"]).ApplyCapo(2, CapoIntent.KeepShapes));
+        var twice = Ok(Ok(s.CorrectCapo(3, CapoIntent.KeepShapes)).CorrectCapo(5, CapoIntent.KeepShapes));
+        Assert.That(Roots(twice), Is.EqualTo(new[] { 0, 7 }));              // G+5=C, D+5=G
+    }
+
+    [Test]
+    public void InvalidOrUnknownActions_AreRefused()
+    {
+        var s = MusicalSessionState.Start(["G", "D"]);
+        Assert.That(Refused(s.ApplyCapo(13, CapoIntent.KeepShapes)).Code, Is.EqualTo("invalid-capo-fret"));
+        Assert.That(Refused(s.ApplyCapo(-1, CapoIntent.KeepSounding)).Code, Is.EqualTo("invalid-capo-fret"));
+        Assert.That(Refused(s.ApplyCapo(2, (CapoIntent)99)).Code, Is.EqualTo("unknown-capo-intent"));
+        Assert.That(Refused(s.CorrectCapo(2, CapoIntent.KeepShapes)).Code, Is.EqualTo("no-capo-action"));
+        Assert.That(Refused(s.CorrectChord(5, "A")).Code, Is.EqualTo("invalid-index"));
+        Assert.That(Refused(s.CorrectChord(0, "zorglub")).Code, Is.EqualTo("unparseable-chord"));
+        var empty = MusicalSessionState.Start([]);
+        Assert.That(Refused(empty.Transpose(2)).Code, Is.EqualTo("empty-progression"));
+        Assert.That(Refused(empty.ApplyCapo(2, CapoIntent.KeepShapes)).Code, Is.EqualTo("empty-progression"));
+    }
+
+    [Test]
+    public void ChordCorrection_IsLoggedAndSupersedes()
+    {
+        var s = Ok(MusicalSessionState.Start(["sol", "mi mineur", "do", "ré"]).CorrectChord(3, "Bm"));
+        Assert.That(s.Progression[3].Status, Is.EqualTo(FactStatus.UserCorrected));
+        Assert.That(s.Corrections, Has.Length.EqualTo(1));
+        Assert.That(s.Corrections[0].Before.RootPc, Is.EqualTo(2));
+        Assert.That(s.Improvisation(3).Value.ToArray(), Is.EqualTo(Pcs(11, 2, 4, 6, 9)));
+    }
+
+    [TestCaseSource(nameof(ImprovCases))]
+    public void Improvisation_FollowsTheChordsThird(string chord, int[] pcs, string kind)
+    {
+        var imp = MusicalSessionState.Start([chord]).Improvisation(0);
+        Assert.That(imp.Value.ToArray(), Is.EqualTo(pcs));
+        Assert.That(imp.Source, Does.StartWith(kind));
+    }
+
+    // Held-out cross-check against the existing CapoSkill (its own arithmetic and spelling), English only.
+    [Test]
+    public async Task AgreesWithCapoSkill_OnBothIntents()
+    {
+        var capo = new CapoSkill(NullLogger<CapoSkill>.Instance);
+
+        // keep shapes: a G shape with capo 2 sounds as A
+        var sounds = await capo.ExecuteAsync("I play a G shape with capo 2, what does it sound like");
+        Assert.That(sounds.Result, Does.Contain("sounds as **A**"));
+        var keepShapes = Ok(MusicalSessionState.Start(["G"]).ApplyCapo(2, CapoIntent.KeepShapes));
+        Assert.That(keepShapes.Progression[0].Value!.RootPc, Is.EqualTo(9));
+
+        // keep sounding: song in A, capo 2 → G shape
+        var shape = await capo.ExecuteAsync("The song is in A, capo on fret 2, what shape do I play?");
+        Assert.That(shape.Result, Does.Contain("play a **G shape**"));
+        var keepSounding = Ok(MusicalSessionState.Start(["A"]).ApplyCapo(2, CapoIntent.KeepSounding));
+        Assert.That(keepSounding.ShapeFor(0).Value!.Symbol, Is.EqualTo("G"));
+    }
+
+    [Test]
+    public void EveryCatalogShape_UnderEveryCapo_SoundsItsChord()
+    {
+        foreach (var shape in OpenShape.Catalog)
+            for (var capo = 0; capo <= 12; capo++)
             {
-                var sounding = shape.ShapeChord.Transpose(capo);
-                var s = MusicalSessionState.Start([]) with { Progression = [TypedFact<MsChord>.Of(sounding, FactStatus.Observed, "t")] };
-                s = s.WithCapo(capo);
-                Assert.That(s.CheckSounded(0), Is.EqualTo(Verdict.Pass), $"{shape.Name} capo {capo}");
-                var midi = shape.Frets.Select((f, i) => f is null ? (int?)null : Standard[i] + capo + f.Value)
+                var sounding = SessionChordReader.Read(shape.Symbol)!.Transpose(capo)!;
+                var s = Ok(MusicalSessionState.Start([sounding.Symbol]).ApplyCapo(capo, CapoIntent.KeepSounding));
+                Assert.That(s.CheckSounded(0), Is.EqualTo(Verdict.Pass), $"{shape.Symbol} capo {capo}");
+                var oracle = shape.Frets.Select((f, i) => f is null ? (int?)null : Standard[i] + capo + f.Value)
                     .Where(m => m is not null).Select(m => m!.Value % 12).Distinct().Order().ToArray();
-                Assert.That(midi, Is.EqualTo(sounding.PitchClasses.ToArray()));
+                Assert.That(oracle, Is.EqualTo(sounding.PitchClasses.ToArray()));
             }
     }
 
     [Test]
-    public void Fail_And_Unknown_AreDistinct()
+    public void WrongShape_Fails_NotUnknown()
     {
-        // Fail: a wrong capo claim (shape for capo 0 asked under capo 0 but sounded notes forced by a bad shape)
-        var bad = new MsShape("G", new(7, MsQuality.Major), [3, 2, 0, 0, 0, 4]); // wrong top fret
-        var pcs = bad.SoundedMidi(MsInstrument.StandardGuitar, 0).Select(m => m % 12).Distinct().Order();
-        Assert.That(pcs.SequenceEqual(new MsChord(7, MsQuality.Major).PitchClasses), Is.False);
-        // Unknown: chord with no catalogued shape
-        var s = MusicalSessionState.Start(["F#m"]);
-        Assert.That(s.CheckSounded(0), Is.EqualTo(Verdict.Unknown));
+        var bad = new OpenShape("G", [3, 2, 0, 0, 0, 4]);   // wrong top fret
+        var pcs = bad.SoundedMidi(MsInstrument.StandardGuitar, 0).Select(m => m % 12).Distinct().Order().ToArray();
+        Assert.That(pcs, Is.Not.EqualTo(Pcs(7, 11, 2)));
     }
 }

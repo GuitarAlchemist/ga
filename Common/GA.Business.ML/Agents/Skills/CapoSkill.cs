@@ -388,7 +388,7 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
         AnyCapoFret.Match(text ?? string.Empty) is { Success: true } m ? ParseFret(m.Groups["n"].Value) : null;
 
     /// <summary>Moves a chord symbol's root (and slash bass) up <paramref name="semitones"/>; the suffix is kept.</summary>
-    private static string? TransposeChord(string chord, int semitones, bool flats)
+    internal static string? TransposeChord(string chord, int semitones, bool flats)
     {
         var slash = chord.IndexOf('/');
         var main = slash < 0 ? chord : chord[..slash];
