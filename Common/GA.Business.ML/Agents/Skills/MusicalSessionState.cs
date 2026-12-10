@@ -145,6 +145,9 @@ public sealed record MusicalSessionState
 
     private CapoSnapshot? BeforeLastCapo { get; init; }
 
+    /// <summary>Transposes and chord corrections since the last capo action. Non-zero makes a capo correction ambiguous.</summary>
+    private int EditsSinceCapo { get; init; }
+
     public MsInstrument Instrument { get; init; } = MsInstrument.StandardGuitar;
     public ImmutableArray<TypedFact<SessionChord>> Progression { get; init; } = [];
     public TypedFact<int> CapoFact { get; init; } = TypedFact<int>.Of(0, FactStatus.Observed, "session start: no capo");
@@ -166,6 +169,7 @@ public sealed record MusicalSessionState
             : Result<MusicalSessionState, SessionError>.Success(this with
             {
                 Progression = Shift(Progression, semitones, $"transpose {semitones:+#;-#;0}"),
+                EditsSinceCapo = EditsSinceCapo + 1,
             });
 
     /// <summary>
@@ -178,12 +182,16 @@ public sealed record MusicalSessionState
 
     /// <summary>
     /// The user corrects the previous capo action: it is undone, then the corrected one (fret and intent) is applied
-    /// to the state it started from. Refused when there is no capo action to correct.
+    /// to the state it started from. Refused when there is no capo action to correct, or when a transpose or chord
+    /// correction came after it (undoing would discard that change; the state is left untouched).
     /// </summary>
     public Result<MusicalSessionState, SessionError> CorrectCapo(int fret, CapoIntent intent)
     {
         if (BeforeLastCapo is not { } before)
             return Refuse("no-capo-action", "There is no capo action to correct.");
+        if (EditsSinceCapo > 0)
+            return Refuse("ambiguous-capo-correction",
+                "The progression was transposed or corrected after the capo, so undoing the capo would discard that change. State a new capo instead.");
         var undone = this with { Progression = before.Progression, CapoFact = before.Capo };
         return undone.ApplyCapo(fret, intent, isCorrection: true);
     }
@@ -203,6 +211,7 @@ public sealed record MusicalSessionState
         return Result<MusicalSessionState, SessionError>.Success(this with
         {
             BeforeLastCapo = new(Progression, CapoFact),
+            EditsSinceCapo = 0,
             // Keep shapes: the fingered shapes stay, so sounding = shape + capo moves by the change.
             Progression = intent == CapoIntent.KeepShapes ? Shift(Progression, delta, $"{source}: sounding = shape + {fret}") : Progression,
             CapoFact = TypedFact<int>.Of(fret, isCorrection ? FactStatus.UserCorrected : FactStatus.Observed,
@@ -224,6 +233,7 @@ public sealed record MusicalSessionState
         {
             Progression = Progression.SetItem(index, TypedFact<SessionChord>.Of(after, FactStatus.UserCorrected, "user correction")),
             Corrections = before is null ? Corrections : Corrections.Add(new(index, before, after, "user")),
+            EditsSinceCapo = EditsSinceCapo + 1,
         });
     }
 

@@ -185,6 +185,36 @@ public class MusicalSessionStateSkillTests
         Assert.That(Roots(twice), Is.EqualTo(new[] { 0, 7 }));              // G+5=C, D+5=G
     }
 
+    // Held-out: a capo correction must never discard an unrelated user change made after the capo.
+    // Undoing "the previous capo" by restoring a snapshot would silently drop an intervening transpose
+    // or chord correction, so the ambiguous correction is refused and the state is left untouched.
+    private static IEnumerable<TestCaseData> InterveningEdits()
+    {
+        yield return new TestCaseData(new Func<MusicalSessionState, MusicalSessionState>(
+            s => Ok(s.Transpose(2)))).SetName("CapoCorrection_AfterTranspose_Refused");
+        yield return new TestCaseData(new Func<MusicalSessionState, MusicalSessionState>(
+            s => Ok(s.CorrectChord(1, "Am")))).SetName("CapoCorrection_AfterChordCorrection_Refused");
+    }
+
+    [TestCaseSource(nameof(InterveningEdits))]
+    public void CapoCorrection_AfterInterveningEdit_IsRefused_AndKeepsTheEdit(Func<MusicalSessionState, MusicalSessionState> edit)
+    {
+        var edited = edit(Ok(MusicalSessionState.Start(["G", "Em", "C", "D"]).ApplyCapo(2, CapoIntent.KeepShapes)));
+        var rootsBefore = Roots(edited);
+
+        var refusal = Refused(edited.CorrectCapo(3, CapoIntent.KeepShapes));
+
+        Assert.That(refusal.Code, Is.EqualTo("ambiguous-capo-correction"));
+        Assert.That(Roots(edited), Is.EqualTo(rootsBefore));               // immutable: the edit survives
+        Assert.That(edited.Capo, Is.EqualTo(2));
+        Assert.That(edited.CapoHistory, Has.Length.EqualTo(1));
+        // an explicit new capo action is still allowed and applies on top of the edit
+        var explicitCapo = Ok(edited.ApplyCapo(3, CapoIntent.KeepShapes));
+        Assert.That(Roots(explicitCapo), Is.EqualTo(rootsBefore.Select(r => (r + 1) % 12)));
+        // and once a capo action follows the edit, it is correctable again
+        Assert.That(explicitCapo.CorrectCapo(4, CapoIntent.KeepShapes).IsSuccess, Is.True);
+    }
+
     [Test]
     public void InvalidOrUnknownActions_AreRefused()
     {
