@@ -161,17 +161,22 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
         var intent = (CapoIntent?)null;
         foreach (var turn in history.Where(t => t.Role.Equals("user", StringComparison.OrdinalIgnoreCase)))
         {
-            if (StatedFret(turn.Content) is not { } stated) continue;
+            var statedFret = StatedFret(turn.Content);
             if (StatedProgression(turn.Content) is { Count: > 0 } chords)
             {
+                // A progression without a fret replaces the chords under the capo already in force; without a
+                // capo to anchor it, it says nothing about one. If its intent is unclear the state is dropped, so
+                // the correction asks instead of resurrecting the earlier chords.
+                if (statedFret is null && state is null) continue;
+                var stated = statedFret ?? state!.Capo;
                 intent = IntentOf(turn.Content);
                 state = intent is { } i
                     ? MusicalSessionState.Start(chords).ApplyCapo(stated, i).Match<MusicalSessionState?>(s => s, _ => null)
                     : null;
             }
-            else if (state is not null && CapoCorrectionMarker.IsMatch(turn.Content))
+            else if (statedFret is { } correctedFret && state is not null && CapoCorrectionMarker.IsMatch(turn.Content))
             {
-                state = state.CorrectCapo(stated, IntentOf(turn.Content) ?? intent!.Value).Match<MusicalSessionState?>(s => s, _ => state);
+                state = state.CorrectCapo(correctedFret, IntentOf(turn.Content) ?? intent!.Value).Match<MusicalSessionState?>(s => s, _ => state);
             }
         }
 

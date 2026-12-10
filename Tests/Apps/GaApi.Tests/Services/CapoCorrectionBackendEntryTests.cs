@@ -100,6 +100,65 @@ public class CapoCorrectionBackendEntryTests
         });
     }
 
+    // A shape replacement without a capo fret (turn 2) must not be skipped by the replay: turn 3 would
+    // otherwise resurrect the stale G Em C D from turn 1.
+    [Test]
+    public async Task CapoCorrection_AfterShapesAreReplaced_UsesTheReplacementNotTheStaleShapes()
+    {
+        using var factory = CreateFactory();
+        const string session = "capo-correction-replaced";
+
+        var turn1 = await AnswerAsync(factory, new ChatRequest(Turn1, SessionId: session));
+        var turn2 = await AnswerAsync(factory, new ChatRequest("Replace the shapes with G Am C D.", SessionId: session));
+        var turn3 = await AnswerAsync(factory, new ChatRequest(Turn2, SessionId: session));
+
+        TestContext.Out.WriteLine($"turn2: {turn2.NaturalLanguageAnswer}");
+        TestContext.Out.WriteLine($"turn3: {turn3.NaturalLanguageAnswer}");
+
+        Assert.That(SoundingChords(turn1.NaturalLanguageAnswer), Is.EqualTo(new[] { "A", "F#m", "D", "E" }));
+        Assert.That(turn3.NaturalLanguageAnswer, Does.Not.Contain("Gm"), "stale G Em C D resurrected");
+        if (SoundingChords(turn3.NaturalLanguageAnswer) is { Length: > 0 } sounding)
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(sounding, Is.EqualTo(new[] { "Bb", "Cm", "Eb", "F" }).Or.EqualTo(new[] { "A#", "Cm", "D#", "F" }));
+                Assert.That(ShapeChords(turn3.NaturalLanguageAnswer), Is.EqualTo(new[] { "G", "Am", "C", "D" }));
+            });
+        }
+        else
+        {
+            Assert.That(turn3.NaturalLanguageAnswer, Does.Contain("Which chords are you playing").Or.Contain("shapes you finger"));
+        }
+    }
+
+    [Test]
+    public async Task CapoCorrection_AfterShapesAreReplaced_DoesNotLeakIntoAnotherSession()
+    {
+        using var factory = CreateFactory();
+
+        await AnswerAsync(factory, new ChatRequest(Turn1, SessionId: "capo-replaced-a"));
+        await AnswerAsync(factory, new ChatRequest("Replace the shapes with G Am C D.", SessionId: "capo-replaced-a"));
+        var other = await AnswerAsync(factory, new ChatRequest(Turn2, SessionId: "capo-replaced-b"));
+
+        Assert.That(other.NaturalLanguageAnswer, Does.Contain("Which chords are you playing").And.Not.Contain("Cm").And.Not.Contain("Gm"));
+    }
+
+    // French equivalent. The capo path is English-only, so the acceptable outcomes are a correct answer or
+    // an explicit clarification; never the stale G Em C D. Keyword-stub embeddings do not prove real routing.
+    [Test]
+    public async Task CapoCorrection_French_AfterShapesAreReplaced_NeverResurrectsStaleShapes()
+    {
+        using var factory = CreateFactory();
+        const string session = "capo-replaced-fr";
+
+        await AnswerAsync(factory, new ChatRequest("Je joue les formes G Em C D avec un capo à la case 2. Quels accords sonnent ?", SessionId: session));
+        await AnswerAsync(factory, new ChatRequest("Remplace les formes par G Am C D.", SessionId: session));
+        var turn3 = await AnswerAsync(factory, new ChatRequest("Correction : le capo est à la case 3, pas 2. Mêmes formes.", SessionId: session));
+
+        TestContext.Out.WriteLine($"fr turn3 [{turn3.Routing?.RoutingMethod}]: {turn3.NaturalLanguageAnswer}");
+        Assert.That(turn3.NaturalLanguageAnswer, Does.Not.Contain("Gm"));
+    }
+
     // The shapes the answer says to finger.
     private static string[] ShapeChords(string answer) =>
         System.Text.RegularExpressions.Regex.Match(answer, @"the shapes \*\*(?<list>[^*]+)\*\*") is { Success: true } m
