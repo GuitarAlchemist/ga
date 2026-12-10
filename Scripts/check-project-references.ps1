@@ -1,36 +1,45 @@
 #!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-  Deterministic architecture lint: unresolved ProjectReference targets and cycles.
+  Static ProjectReference lint: malformed project XML, unresolved targets, cycles.
 .DESCRIPTION
-  Static (no MSBuild evaluation). Parses *.csproj/*.fsproj via XML, so commented-out
-  references are ignored. References whose element or parent ItemGroup has a Condition,
-  or whose path contains '$(', are reported as "conditional" and not treated as failures.
-  Exit 1 on unresolved unconditional references or cycles. Optional -Json writes a graph.
+  STATIC graph only - no MSBuild evaluation. Parses *.csproj/*.fsproj as XML, so
+  commented-out references are ignored by construction. Not seen by this lint:
+  Directory.Build.props/targets imports, Update/Remove items, property-driven paths.
+  Classification of each <ProjectReference Include=...>:
+    resolved     unconditional, target file exists        -> graph edge
+    unresolved   unconditional, target file missing       -> FAIL
+    unevaluated  Condition on element/ancestor, '$(' or wildcard in Include
+                 -> reported, never a failure (needs MSBuild to decide)
+  Malformed project XML is a FAIL. Cycles among resolved edges (incl. self) FAIL.
+  Exit 0 = clean, 1 = findings. -Json writes {graph, unevaluated, unresolved, malformed, cycles}.
 #>
 param(
     [string]$Root = (Resolve-Path "$PSScriptRoot/..").Path,
     [string]$Json
 )
 $ErrorActionPreference = 'Stop'
+$Root = (Resolve-Path $Root).Path
 $files = Get-ChildItem -Path $Root -Recurse -Include *.csproj, *.fsproj -File |
     Where-Object { $_.FullName -notmatch '[\\/](node_modules|bin|obj|\.git|ReactComponents)[\\/]' }
-$graph = [ordered]@{}; $unresolved = @(); $conditional = @(); $count = 0
+$graph = [ordered]@{}; $unresolved = @(); $unevaluated = @(); $malformed = @(); $count = 0
 foreach ($f in ($files | Sort-Object FullName)) {
     $key = [IO.Path]::GetRelativePath($Root, $f.FullName).Replace('\', '/')
     $graph[$key] = @()
-    try { [xml]$xml = Get-Content -Raw $f.FullName } catch { Write-Warning "Unparseable: $key"; continue }
-    foreach ($pr in $xml.SelectNodes('//ProjectReference')) {
+    try { $xml = [xml](Get-Content -Raw $f.FullName) } catch { $malformed += $key; continue }
+    foreach ($pr in $xml.SelectNodes('//ProjectReference[@Include]')) {
         $count++
         $inc = $pr.GetAttribute('Include')
-        $cond = $pr.GetAttribute('Condition') + $pr.ParentNode.GetAttribute('Condition')
-        if ($cond -or $inc -match '\$\(') { $conditional += "$key -> $inc"; continue }
+        $cond = $false
+        for ($n = $pr; $n -is [Xml.XmlElement]; $n = $n.ParentNode) {
+            if ($n.GetAttribute('Condition')) { $cond = $true; break }
+        }
+        if ($cond -or $inc -match '\$\(|[*?]') { $unevaluated += "$key -> $inc"; continue }
         $target = [IO.Path]::GetFullPath((Join-Path $f.DirectoryName $inc.Replace('\', '/')))
-        if (-not (Test-Path -LiteralPath $target)) { $unresolved += "$key -> $inc"; continue }
+        if (-not (Test-Path -LiteralPath $target -PathType Leaf)) { $unresolved += "$key -> $inc"; continue }
         $graph[$key] += [IO.Path]::GetRelativePath($Root, $target).Replace('\', '/')
     }
 }
-# Cycle detection (iterative DFS colouring)
 $state = @{}; $cycles = @()
 function Visit($n, $stack) {
     $state[$n] = 1
@@ -42,9 +51,14 @@ function Visit($n, $stack) {
     $state[$n] = 2
 }
 foreach ($n in $graph.Keys) { if (-not $state.ContainsKey($n)) { Visit $n @() } }
-"Projects: $($graph.Count)  ProjectReference elements: $count  conditional/skipped: $($conditional.Count)"
-if ($Json) { $graph | ConvertTo-Json -Depth 4 | Set-Content $Json }
+"Projects: $($graph.Count)  ProjectReference elements: $count  unevaluated: $($unevaluated.Count)  (static graph, not MSBuild)"
+if ($Json) {
+    [ordered]@{ graph = $graph; unevaluated = $unevaluated; unresolved = $unresolved; malformed = $malformed; cycles = $cycles } |
+        ConvertTo-Json -Depth 5 | Set-Content $Json
+}
+if ($unevaluated) { "UNEVALUATED (conditional/property/wildcard - not checked):"; $unevaluated | ForEach-Object { "  $_" } }
+if ($malformed) { "MALFORMED XML:"; $malformed | ForEach-Object { "  $_" } }
 if ($unresolved) { "UNRESOLVED:"; $unresolved | ForEach-Object { "  $_" } }
 if ($cycles) { "CYCLES:"; $cycles | ForEach-Object { "  $_" } }
-if ($unresolved -or $cycles) { exit 1 }
-"OK: no unresolved unconditional references, no cycles."
+if ($unresolved -or $cycles -or $malformed) { exit 1 }
+"OK: no malformed projects, no unresolved unconditional references, no cycles."
