@@ -117,3 +117,13 @@ at layer 4, orchestration at 5; never in lower layers.
 ## Conventions
 
 See `CLAUDE.md` for authoritative build/convention rules and the layer model.
+
+## Cloud development and quality vocabulary
+
+- **Deep module** — concentrates behavior behind a small interface; depth is leverage for callers and locality for maintainers, not a line-count ratio. A **seam** is where the interface lives and substitution is meaningful. An **adapter** satisfies that interface. See Matt Pocock's [codebase-design](https://github.com/mattpocock/skills/tree/main/skills/engineering/codebase-design); use `improve-codebase-architecture` for existing modules and `tdd` for behavior through the seam.
+- **Work lane** — a bounded source and test scope inside the monorepo, not a deployment or repository. GA's proposed six lanes cover theory, instrument/fretboard, OPTIC-K/search, chatbot, audio/performance, and UI/3D; shared seams require integration review. See #994.
+- **Musical state vs observation** — a versioned explicit fact or unknown (with provenance) is distinct from an inferred or predicted observation. A **shape** is relative to the capo; **sounded events** are absolute MIDI notes in played order, not necessarily all fretted strings. **Keep shapes** and **keep sounding** are separate capo intentions. #610 defines the proposed state contract; #993 is a draft consumer, not a shipped authority.
+- **Cloud mandate** — an explicitly scoped GitHub issue. A **run** is an execution attempt in GitHub Actions, not proof of delivery. A **handoff** links the issue, branch/PR, exact SHA, tests, unresolved findings and next step. **Wayfinder** reconciles these durable records across sessions; it does not grant execution authority. **Retro** captures reusable lessons after a meaningful outcome.
+- **Adversarial review** — independent challenge of a change's claims using counterexamples, deterministic oracles and evidence; a green workflow alone cannot establish correctness.
+- **Mutation testing** — deliberately alter a program and measure which tests detect a behavioral difference. **Killed**, **survived**, **uncovered**, and **timeout** are distinct outcomes; a high score is not proof of correctness. Prioritize high-fan-in domain invariants and user-visible failures; avoid equivalent mutants and score gaming.
+- **Quality lens** — read-only DuckDB analytics over versioned quality records; source JSON/Parquet and exact Git identities remain authoritative. **Fan-in** counts incoming dependency edges, not file coverage. **Provenance join** matches explicit source identifiers and commits; unmatched/different-ref records remain unknown or dated evidence, not a current causal correlation. GA #997 investigates this, not a production migration.
