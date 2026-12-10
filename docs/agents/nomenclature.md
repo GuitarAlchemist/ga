@@ -106,3 +106,21 @@ schema wins.
   probabilistic nodes require explicit state, budgets, vetoes, external
   verification, and hard stops. GA further binds verification to exact state and
   keeps authority outside the model graph.
+
+## Cloud delivery and quality vocabulary
+
+| Term | GA meaning | Do not confuse with |
+|---|---|---|
+| **Deep module** | Behavior concentrated behind a small interface, measured by leverage and locality. A seam is where the interface lives; an adapter satisfies it. | A line-count ratio or a new microservice. |
+| **Work lane** | A bounded source/test scope in the monorepo with an owned integration seam; see #994. | A deployment, repository, or ownership grant. |
+| **Cloud mandate** | An explicitly scoped GitHub issue that describes a task. | The typed work packet or a grant by itself. |
+| **Cloud run** | One execution attempt with provider/run identity; a workflow conclusion is not a delivery verdict. | Completion or a successful test oracle. |
+| **Cloud handoff** | Durable issue/PR/run/SHA record of results, tests, blockers and proposed next step; complements the typed state handoff. | Temporary desktop file, authority receipt, or an entire chat. |
+| **Wayfinder** | Reconciliation of the parent/child issue map against evidence and unresolved assumptions. | A scheduler or permission to execute. |
+| **Retro** | A durable, evidence-backed lesson after a meaningful outcome, used to improve future mandates. | Mandatory ceremony for trivial edits. |
+| **Adversarial review** | Independent review that deliberately seeks counterexamples and falsifies claims against exact state. | Model agreement or CI alone. |
+| **Mutation testing** | Deliberate behavioral changes challenged by tests. Report killed, survived, uncovered and timeout separately. | A correctness proof or a score to optimize blindly. |
+| **Quality lens** | Read-only DuckDB analytics over versioned source records; exact source identity and commits stay authoritative. | Operational state or decision authority. |
+| **Provenance join** | Evidence association using explicit keys and source SHAs; unmatched or different-ref data remains labeled. | A current causal correlation. |
+
+Use Matt Pocock's [codebase-design](https://github.com/mattpocock/skills/tree/main/skills/engineering/codebase-design) for new seams, `improve-codebase-architecture` for existing modules, `tdd` for behavior through the seam and `retro` when useful. GA #997 investigates mutation/dependency analytics, not production migration. Prioritize high-fan-in domain invariants and user-visible behavior over mutation score maximization.
