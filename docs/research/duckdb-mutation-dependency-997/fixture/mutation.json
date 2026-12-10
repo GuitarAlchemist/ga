@@ -1,0 +1,4 @@
+{"commit":"fix1","files":[
+ {"file":"C/x.cs","score":62.5,"counts":{"Killed":5,"Survived":3,"NoCoverage":2,"Timeout":1}},
+ {"file":"A/y.cs","score":100,"counts":{"Killed":9}},
+ {"file":"Z/orphan.cs","score":0,"counts":{"Survived":4}}]}
