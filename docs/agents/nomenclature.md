@@ -124,3 +124,9 @@ schema wins.
 | **Provenance join** | Evidence association using explicit keys and source SHAs; unmatched or different-ref data remains labeled. | A current causal correlation. |
 
 Use Matt Pocock's [codebase-design](https://github.com/mattpocock/skills/tree/main/skills/engineering/codebase-design) for new seams, `improve-codebase-architecture` for existing modules, `tdd` for behavior through the seam and `retro` when useful. GA #997 investigates mutation/dependency analytics, not production migration. Prioritize high-fan-in domain invariants and user-visible behavior over mutation score maximization.
+
+## Business value and anti-regression ratchet
+
+**Business value** is a demonstrable improvement for the guitarist (correctness, useful musical guidance, reliable session behavior), or an evidenced reduction in the risk/cost of losing those capabilities. Internal metrics are signals, not the objective. Every non-trivial mandate should name the user-visible behavior or critical invariant, its baseline, its acceptance evidence and what must not regress.
+
+**Quality ratchet** means a previously verified behavior becomes a retained regression fixture, with independent evidence on the candidate and a clear unknown/failure state; do not silently lower the baseline, loosen an oracle, or count an unrun check as passing. The ratchet is risk-weighted: exhaustively verify finite domain invariants where practical, use independent/metamorphic oracles and targeted mutation testing at high-fan-in seams, and exercise backend session behavior end-to-end. Reject meaningless score optimization and do not mandate a universal mutation threshold. Keep implementation changes small and reversible; review and branch protection remain authoritative.
