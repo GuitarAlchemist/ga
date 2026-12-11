@@ -1,0 +1,8 @@
+header: dim=124 count=414564 schema_hash=37CD8ECF layout="optk-v4-pp-r:STRUCTURE:0-23,MORPHOLOGY:24-47,CONTEXT:48-59,SYMBOLIC:60-71,MODAL:72-111,ROOT:112-123"
+  guitar: first=0 count=397933
+  bass: first=397933 count=8468
+  ukulele: first=406401 count=8163
+vector checksum mismatches vs C#: 0 / 414564
+instrument mismatches (meta vs C# vs range): 0
+distinct instrument|diagram keys: 414564 (duplicate rows: 0)
+rows in PostgreSQL: 414564; sampled 2000 vectors, 0 differ bitwise from the file
