@@ -145,15 +145,22 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
     // A sentence that asks, supposes or negates is read-only: it never updates the session state (#995).
     private static readonly Regex SentenceBreak = new(@"(?<=[.!?;])\s+", RegexOptions.Compiled);
 
+    private const string InterrogativeWords = @"what|how|which|why|can|could|would|should|does|do|is|are|will|quel\w*|comment|pourquoi|est-ce|peux|pourrais|que|qu['’]est-ce";
+
     private static readonly Regex InterrogativeStart =
-        new(@"^\W*(?:what|how|which|why|can|could|would|should|does|do|is|are|will|quel\w*|comment|pourquoi|est-ce|peux|pourrais)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        new(@"^\W*(?:" + InterrogativeWords + @")\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    // "I play G Em C D with a capo on fret 2, what chords sound?": the comma that opens a question ends the statement.
+    private static readonly Regex QuestionClauseBreak =
+        new(@",\s+(?=(?:" + InterrogativeWords + @")\b)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex Hypothetical =
         new(@"\b(?:if|suppose|supposing|imagine|assuming|hypothetically)\b|\bet\s+si\b|\bsi\s+(?:je|on|tu|nous|vous|il|elle|j['’])|\b(?:supposons|imaginons)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex NegatedUpdate =
         new(@"\b(?:don['’]?t|do\s+not|doesn['’]?t|didn['’]?t|never|not|won['’]?t|shouldn['’]?t|no\s+need\s+to)(?:\s+\w+){0,3}?\s+(?:replac|swap|chang|switch)\w*" +
-            @"|\b(?:ne|n['’])\s*(?:\w+\s+){0,2}?(?:remplace|chang|[ée]chang)\w*\s+pas\b|\bne\s+pas\s+(?:remplacer|changer|[ée]changer)\b",
+            @"|\b(?:ne|n['’])\s*(?:\w+\s+){0,2}?(?:remplace|chang|[ée]chang)\w*\s+pas\b|\bne\s+pas\s+(?:remplacer|changer|[ée]changer)\b" +
+            @"|\b(?:remplace|remplacer|change|changer|[ée]change|[ée]changer)\s+pas\b", // spoken French drops "ne"
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     /// <summary>
@@ -162,7 +169,7 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
     /// "I play the shapes G Em C D with a capo on fret 2. What chords actually sound?" affirms its first sentence.
     /// </summary>
     private static string Affirmed(string text) =>
-        string.Join(' ', SentenceBreak.Split(text ?? string.Empty).Where(sentence =>
+        string.Join(' ', SentenceBreak.Split(text ?? string.Empty).SelectMany(s => QuestionClauseBreak.Split(s)).Where(sentence =>
             !sentence.TrimEnd().EndsWith('?') && !InterrogativeStart.IsMatch(sentence)
             && !Hypothetical.IsMatch(sentence) && !NegatedUpdate.IsMatch(sentence)));
 
@@ -555,6 +562,9 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
     /// </summary>
     private AgentResponse? AnswerProgressionFollowUp(string message, IReadOnlyList<ChatHistoryTurn> history)
     {
+        // The accepted state is read from the ORIGINAL turns: "Si je joue…" must be classified as a supposition
+        // before FrenchForms rewrites "je joue" to "I play". Only the raw-history fallback below reads rewritten text.
+        var accepted = ReplayCapoState(history).State;
         message = FrenchForms(message);
         history = [.. history.Select(t => t with { Content = FrenchForms(t.Content) })];
         var fret = FretIn(message);
@@ -563,7 +573,6 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
 
         // The accepted capo state (never a question, supposition or negation, #995) answers what this question
         // leaves out. Without one, the earlier turns are scanned as before.
-        var accepted = ReplayCapoState(history).State;
         if (accepted is not null && accepted.Progression.Any(f => f.Value is null)) accepted = null;
         if (accepted is not null)
         {

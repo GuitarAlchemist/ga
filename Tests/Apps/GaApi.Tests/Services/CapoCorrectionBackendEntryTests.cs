@@ -255,6 +255,11 @@ public class CapoCorrectionBackendEntryTests
         "Correction : le capo est à la case 3, pas 2. Mêmes formes. Que sonne-t-on maintenant ?")]
     [TestCase("fr-negated", "Ne remplace pas les formes par G Am C D.", "Quels accords sonnent avec le capo maintenant ?",
         "Correction : le capo est à la case 3, pas 2. Mêmes formes. Que sonne-t-on maintenant ?")]
+    // #995: the French conditional is classified on the original text ("Si je joue"), not after "je joue" -> "I play".
+    [TestCase("fr-si-whatif", "Si je joue les formes G Am C D avec un capo en case 5, dis-moi ce qui sonne.", "Quels accords sonnent avec le capo maintenant ?",
+        "Correction : le capo est à la case 3, pas 2. Mêmes formes. Que sonne-t-on maintenant ?")]
+    [TestCase("fr-spoken-negated", "Remplace pas les formes par G Am C D.", "Quels accords sonnent avec le capo maintenant ?",
+        "Correction : le capo est à la case 3, pas 2. Mêmes formes. Que sonne-t-on maintenant ?")]
     public async Task NonUpdateBetweenCapoAndCorrection_IsNotCommitted_ActualStateAndCorrectionUseTheAcceptedShapes(string lang, string nonUpdate, string actualState, string correction)
     {
         using var factory = CreateFactory();
@@ -275,13 +280,61 @@ public class CapoCorrectionBackendEntryTests
         Assert.Multiple(() =>
         {
             Assert.That(SoundingChords(r1.NaturalLanguageAnswer), Is.EqualTo(new[] { "A", "F#m", "D", "E" }));
-            if (lang.EndsWith("whatif") && lang.StartsWith("en"))
+            if (lang is "en-whatif" or "fr-si-whatif")
                 Assert.That(r2, Does.Contain("C – Dm – F – G"), "the what-if is answered locally from its own chords and fret");
             Assert.That(SoundingChords(r3.NaturalLanguageAnswer), Is.EqualTo(new[] { "A", "F#m", "D", "E" }), "actual state after the non-update");
             Assert.That(ShapeChords(r3.NaturalLanguageAnswer), Is.EqualTo(new[] { "G", "Em", "C", "D" }));
             Assert.That(SoundingChords(r4.NaturalLanguageAnswer), Is.EqualTo(new[] { "Bb", "Gm", "Eb", "F" }).Or.EqualTo(new[] { "A#", "Gm", "D#", "F" }), "capo 3 correction");
             Assert.That(ShapeChords(r4.NaturalLanguageAnswer), Is.EqualTo(new[] { "G", "Em", "C", "D" }));
             Assert.That(r4.NaturalLanguageAnswer, Does.Not.Contain("Cm"));
+        });
+    }
+
+    // #995: a factual statement followed by a comma and a question is still a statement. Turn 1 is answered by the capo
+    // skill (stub routing), the later correction must use its chords instead of asking for them.
+    [TestCase("en", "I play the shapes G Em C D with a capo on fret 2, what chords actually sound?",
+        "Correction: the capo is on fret 3, not 2. Same shapes.")]
+    [TestCase("fr", "Je joue les formes G Em C D avec un capo à la case 2, quels accords sonnent ?",
+        "Correction : le capo est à la case 3, pas 2. Mêmes formes.")]
+    public async Task CommaQuestion_KeepsTheFactualClause_ForALaterCorrection(string lang, string t1, string correction)
+    {
+        using var factory = CreateFactory();
+        var session = $"capo-comma-{lang}";
+
+        var r1 = await AnswerAsync(factory, new ChatRequest(t1, SessionId: session));
+        var r2 = await AnswerAsync(factory, new ChatRequest(correction, SessionId: session));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(SoundingChords(r1.NaturalLanguageAnswer), Is.EqualTo(new[] { "A", "F#m", "D", "E" }));
+            Assert.That(SoundingChords(r2.NaturalLanguageAnswer), Is.EqualTo(new[] { "Bb", "Gm", "Eb", "F" }).Or.EqualTo(new[] { "A#", "Gm", "D#", "F" }));
+            Assert.That(ShapeChords(r2.NaturalLanguageAnswer), Is.EqualTo(new[] { "G", "Em", "C", "D" }));
+            Assert.That(r2.NaturalLanguageAnswer, Does.Not.Contain("Which chords are you playing"));
+        });
+    }
+
+    // Spoken-French minimal pair: "Remplace pas" refuses, "Remplace" instructs. Keyword-stub routing.
+    [Test]
+    public async Task SpokenFrenchMinimalPair_NegatedKeepsState_PositiveUpdatesIt()
+    {
+        using var factory = CreateFactory();
+        const string t1 = "Je joue les formes G Em C D avec un capo à la case 2. Quels accords sonnent ?";
+        const string actual = "Quels accords sonnent avec le capo maintenant ?";
+
+        await AnswerAsync(factory, new ChatRequest(t1, SessionId: "capo-spoken-neg"));
+        await AnswerReadOnlyAsync(factory, new ChatRequest("Remplace pas les formes par G Am C D.", SessionId: "capo-spoken-neg"));
+        var kept = await AnswerAsync(factory, new ChatRequest(actual, SessionId: "capo-spoken-neg"));
+
+        await AnswerAsync(factory, new ChatRequest(t1, SessionId: "capo-spoken-pos"));
+        await AnswerAsync(factory, new ChatRequest("Remplace les formes par G Am C D.", SessionId: "capo-spoken-pos"));
+        var updated = await AnswerAsync(factory, new ChatRequest(actual, SessionId: "capo-spoken-pos"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(SoundingChords(kept.NaturalLanguageAnswer), Is.EqualTo(new[] { "A", "F#m", "D", "E" }));
+            Assert.That(ShapeChords(kept.NaturalLanguageAnswer), Is.EqualTo(new[] { "G", "Em", "C", "D" }));
+            Assert.That(SoundingChords(updated.NaturalLanguageAnswer), Is.EqualTo(new[] { "A", "Bm", "D", "E" }));
+            Assert.That(ShapeChords(updated.NaturalLanguageAnswer), Is.EqualTo(new[] { "G", "Am", "C", "D" }));
         });
     }
 

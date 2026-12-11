@@ -541,6 +541,60 @@ public class CapoSkillTests
         Assert.That(r.Declined, Is.True, r.Result);
     }
 
+    // ── #995 follow-up: classify the ORIGINAL text, keep a factual clause before a comma-question ─────────
+    private const string FrWhatIfCapoFive = "Si je joue les formes G Am C D avec un capo en case 5, dis-moi ce qui sonne.";
+
+    [Test]
+    public async Task FrenchConditional_IsAnsweredLocally_ButNotCommitted()
+    {
+        var local = await Capo.ExecuteAsync(FrWhatIfCapoFive, FrCapoTwo);
+        Assert.That(local.Result, Does.Contain("**G – Am – C – D** sound as **C – Dm – F – G**"), local.Result);
+
+        ChatHistoryTurn[] history = [.. FrCapoTwo, new("user", FrWhatIfCapoFive)];
+        var actual = await Capo.ExecuteAsync(FrActualState, history);
+        Assert.That(actual.Result, Does.Contain("the shapes **G – Em – C – D** sound as **A – F#m – D – E**").And.Contain("fret **2**"), actual.Result);
+
+        var corrected = await Capo.ExecuteAsync("Correction : le capo est à la case 3, pas 2. Mêmes formes.", history);
+        Assert.That(corrected.Result, Does.Contain("the shapes **G – Em – C – D** sound as **Bb – Gm – Eb – F**").And.Not.Contain("Cm"), corrected.Result);
+    }
+
+    [TestCase("I play the shapes G Em C D with a capo on fret 2, what chords actually sound?", "Correction: the capo is on fret 3, not 2. Same shapes.")]
+    [TestCase("Je joue les formes G Em C D avec un capo à la case 2, quels accords sonnent ?", "Correction : le capo est à la case 3, pas 2. Mêmes formes.")]
+    public async Task FactualClause_BeforeACommaQuestion_IsAccepted(string statement, string correction)
+    {
+        var r = await Capo.ExecuteAsync(correction, [new("user", statement)]);
+
+        Assert.That(r.Result, Does.Contain("the shapes **G – Em – C – D** sound as **Bb – Gm – Eb – F**"), r.Result);
+    }
+
+    // A conditional is not split at its comma, and chords named in a question's own clause are never accepted.
+    [TestCase("If I play the shapes G Am C D with a capo on fret 5, what would they sound like?")]
+    [TestCase("I play the shapes G Em C D with a capo on fret 2, can I use G Am C D?")]
+    public async Task ConditionalOrQuestionClause_IsNotAccepted(string nonUpdate)
+    {
+        ChatHistoryTurn[] history = [.. EnCapoTwo, new("user", nonUpdate)];
+
+        var r = await Capo.ExecuteAsync("Correction: the capo is on fret 3, not 2. Same shapes.", history);
+
+        Assert.That(r.Result, Does.Contain("the shapes **G – Em – C – D** sound as **Bb – Gm – Eb – F**").And.Not.Contain("Cm"), r.Result);
+    }
+
+    // Spoken French drops "ne": "Remplace pas" is a refusal, "Remplace" an instruction.
+    [Test]
+    public async Task SpokenFrenchNegation_KeepsTheState_AndPositiveRemplaceUpdatesIt()
+    {
+        ChatHistoryTurn[] negated = [.. FrCapoTwo, new("user", "Remplace pas les formes par G Am C D.")];
+        var kept = await Capo.ExecuteAsync(FrActualState, negated);
+        Assert.That(kept.Result, Does.Contain("the shapes **G – Em – C – D** sound as **A – F#m – D – E**"), kept.Result);
+
+        var live = await Capo.ExecuteAsync("Remplace pas les formes par G Am C D.", FrCapoTwo);
+        Assert.That(live.Declined, Is.True, live.Result);
+
+        ChatHistoryTurn[] positive = [.. FrCapoTwo, new("user", "Remplace les formes par G Am C D.")];
+        var updated = await Capo.ExecuteAsync(FrActualState, positive);
+        Assert.That(updated.Result, Does.Contain("the shapes **G – Am – C – D** sound as **A – Bm – D – E**"), updated.Result);
+    }
+
     [Test]
     public async Task CombinedCorrectionWithAmbiguousRoles_Asks()
     {
