@@ -143,20 +143,66 @@ public class CapoCorrectionBackendEntryTests
         Assert.That(other.NaturalLanguageAnswer, Does.Contain("Which chords are you playing").And.Not.Contain("Cm").And.Not.Contain("Gm"));
     }
 
-    // French equivalent. The capo path is English-only, so the acceptable outcomes are a correct answer or
-    // an explicit clarification; never the stale G Em C D. Keyword-stub embeddings do not prove real routing.
-    [Test]
-    public async Task CapoCorrection_French_AfterShapesAreReplaced_NeverResurrectsStaleShapes()
+    // DRAFT EVIDENCE: the "fr" cases are RED until French capo fret/intent parsing (#992) is reconciled; the "en" cases are GREEN.
+    // Three-turn acceptance, English and French. Each turn is asserted on its own: initial sounding chords,
+    // the intentional replacement, and the corrected sounding chords, in order. Routing is decided by
+    // keyword-stub embeddings here, so a pass proves the backend state path, NOT production routing.
+    private static readonly string[] BbCmEbF = ["Bb", "Cm", "Eb", "F"];
+    private static readonly string[] ASharpCmDSharpF = ["A#", "Cm", "D#", "F"];
+
+    [TestCase("en", "I play the shapes G Em C D with a capo on fret 2. What chords actually sound?",
+        "Replace the shapes with G Am C D.",
+        "Correction: the capo is on fret 3, not 2. Same shapes. What sounds now?")]
+    [TestCase("fr", "Je joue les formes G Em C D avec un capo à la case 2. Quels accords sonnent ?",
+        "Remplace les formes par G Am C D.",
+        "Correction : le capo est à la case 3, pas 2. Mêmes formes. Que sonne-t-on maintenant ?")]
+    public async Task ThreeTurnCapoCorrection_AssertsEachTurn(string lang, string t1, string t2, string t3)
     {
         using var factory = CreateFactory();
-        const string session = "capo-replaced-fr";
+        var session = $"capo-three-turn-{lang}";
 
-        await AnswerAsync(factory, new ChatRequest("Je joue les formes G Em C D avec un capo à la case 2. Quels accords sonnent ?", SessionId: session));
-        await AnswerAsync(factory, new ChatRequest("Remplace les formes par G Am C D.", SessionId: session));
-        var turn3 = await AnswerAsync(factory, new ChatRequest("Correction : le capo est à la case 3, pas 2. Mêmes formes.", SessionId: session));
+        var r1 = await AnswerAsync(factory, new ChatRequest(t1, SessionId: session));
+        var r2 = await AnswerAsync(factory, new ChatRequest(t2, SessionId: session));
+        var r3 = await AnswerAsync(factory, new ChatRequest(t3, SessionId: session));
 
-        TestContext.Out.WriteLine($"fr turn3 [{turn3.Routing?.RoutingMethod}]: {turn3.NaturalLanguageAnswer}");
-        Assert.That(turn3.NaturalLanguageAnswer, Does.Not.Contain("Gm"));
+        TestContext.Out.WriteLine($"[{lang}] t1: {r1.NaturalLanguageAnswer}");
+        TestContext.Out.WriteLine($"[{lang}] t2: {r2.NaturalLanguageAnswer}");
+        TestContext.Out.WriteLine($"[{lang}] t3: {r3.NaturalLanguageAnswer}");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(SoundingChords(r1.NaturalLanguageAnswer), Is.EqualTo(new[] { "A", "F#m", "D", "E" }), "turn 1 sounding");
+            Assert.That(r3.NaturalLanguageAnswer, Does.Not.Contain("Gm"), "stale G Em C D resurrected");
+            Assert.That(SoundingChords(r3.NaturalLanguageAnswer), Is.EqualTo(BbCmEbF).Or.EqualTo(ASharpCmDSharpF), "turn 3 sounding");
+            Assert.That(ShapeChords(r3.NaturalLanguageAnswer), Is.EqualTo(new[] { "G", "Am", "C", "D" }), "turn 3 shapes");
+        });
+    }
+
+    [TestCase("en", "I play the shapes G Em C D with a capo on fret 2.", "Replace the shapes with G Am C D.", "Correction: the capo is on fret 3, not 2. Same shapes.")]
+    [TestCase("fr", "Je joue les formes G Em C D avec un capo à la case 2.", "Remplace les formes par G Am C D.", "Correction : le capo est à la case 3, pas 2. Mêmes formes.")]
+    public async Task ThreeTurnCapoCorrection_IsolatedSession_AsksAndLeaksNothing(string lang, string t1, string t2, string t3)
+    {
+        using var factory = CreateFactory();
+
+        await AnswerAsync(factory, new ChatRequest(t1, SessionId: $"capo-iso-a-{lang}"));
+        await AnswerAsync(factory, new ChatRequest(t2, SessionId: $"capo-iso-a-{lang}"));
+        var other = await AnswerAsync(factory, new ChatRequest(t3, SessionId: $"capo-iso-b-{lang}"));
+
+        Assert.That(SoundingChords(other.NaturalLanguageAnswer), Is.Empty);
+        Assert.That(other.NaturalLanguageAnswer, Does.Not.Contain("Cm").And.Not.Contain("Gm"));
+        Assert.That(other.NaturalLanguageAnswer, Does.Contain("Which chords are you playing"));
+    }
+
+    // Chords and a fret with no word on shapes vs sounding: both languages must ask, not guess.
+    [TestCase("en", "G Em C D with a capo on fret 2.")]
+    [TestCase("fr", "G Em C D avec un capo à la case 2.")]
+    public async Task AmbiguousIntent_AsksExplicitly(string lang, string message)
+    {
+        using var factory = CreateFactory();
+        var r = await AnswerAsync(factory, new ChatRequest(message, SessionId: $"capo-ambiguous-{lang}"));
+
+        Assert.That(r.NaturalLanguageAnswer, Does.Contain("the shapes you finger").And.Contain("the chords you want to hear"));
+        Assert.That(SoundingChords(r.NaturalLanguageAnswer), Is.Empty);
     }
 
     // The shapes the answer says to finger.
