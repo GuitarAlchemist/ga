@@ -144,7 +144,7 @@ public class PromptCorpusTests
 
     /// <summary>
     ///     Runs every non-skipped prompt and aggregates failures. Explicit
-    ///     because it talks to Ollama and the full orchestrator graph — too
+    ///     because it talks to the chat model and the full orchestrator graph — too
     ///     slow for inner-loop CI but fast enough to gate releases.
     /// </summary>
     /// <remarks>
@@ -158,7 +158,7 @@ public class PromptCorpusTests
     ///     elapsed time only.
     /// </remarks>
     [Test]
-    [Explicit("Slow — runs the full corpus against the live orchestrator (Ollama + DI). Run before releases and as the oracle for the Cherny improvement loop.")]
+    [Explicit("Slow — runs the full corpus against the live orchestrator (Claude + DI). Run before releases and as the oracle for the Cherny improvement loop.")]
     public async Task EveryPrompt_SatisfiesItsInvariants()
     {
         var failures = new List<string>();
