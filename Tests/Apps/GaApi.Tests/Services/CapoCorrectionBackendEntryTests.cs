@@ -240,6 +240,66 @@ public class CapoCorrectionBackendEntryTests
         });
     }
 
+    // #995 P1s: a read-only change question, a negated replacement or a what-if between the capo statement and the
+    // correction is not a state update. The what-if may be answered locally (C Dm F G) but is never committed: the next
+    // actual-state question still returns A F#m D E, and the capo-3 correction keeps the accepted shapes (Bb Gm Eb F).
+    // Turn 2 goes through the tolerant helper (the harness voicing skill has no index), so its own answer is NOT asserted
+    // except for the what-if, which the capo skill answers itself. Keyword-stub routing, not production routing.
+    [TestCase("en-change", "How do I change shapes between G Am C D?", "What do my chords sound like with the capo now?",
+        "Correction: the capo is on fret 3, not 2. Same shapes. What sounds now?")]
+    [TestCase("en-negated", "Don't replace the shapes with G Am C D.", "What do my chords sound like with the capo now?",
+        "Correction: the capo is on fret 3, not 2. Same shapes. What sounds now?")]
+    [TestCase("en-whatif", "If I tried the shapes G Am C D with capo 5, what would they sound like?", "What do my chords sound like with the capo now?",
+        "Correction: the capo is on fret 3, not 2. Same shapes. What sounds now?")]
+    [TestCase("fr-whatif", "Et si je jouais les formes G Am C D avec un capo à la case 5 ?", "Quels accords sonnent avec le capo maintenant ?",
+        "Correction : le capo est à la case 3, pas 2. Mêmes formes. Que sonne-t-on maintenant ?")]
+    [TestCase("fr-negated", "Ne remplace pas les formes par G Am C D.", "Quels accords sonnent avec le capo maintenant ?",
+        "Correction : le capo est à la case 3, pas 2. Mêmes formes. Que sonne-t-on maintenant ?")]
+    public async Task NonUpdateBetweenCapoAndCorrection_IsNotCommitted_ActualStateAndCorrectionUseTheAcceptedShapes(string lang, string nonUpdate, string actualState, string correction)
+    {
+        using var factory = CreateFactory();
+        var session = $"capo-nonupdate-{lang}";
+        var t1 = lang.StartsWith("fr")
+            ? "Je joue les formes G Em C D avec un capo à la case 2. Quels accords sonnent ?"
+            : "I play the shapes G Em C D with a capo on fret 2. What chords actually sound?";
+
+        var r1 = await AnswerAsync(factory, new ChatRequest(t1, SessionId: session));
+        var r2 = await AnswerReadOnlyAsync(factory, new ChatRequest(nonUpdate, SessionId: session));
+        var r3 = await AnswerAsync(factory, new ChatRequest(actualState, SessionId: session));
+        var r4 = await AnswerAsync(factory, new ChatRequest(correction, SessionId: session));
+
+        TestContext.Out.WriteLine($"[{lang}] t2: {r2}");
+        TestContext.Out.WriteLine($"[{lang}] t3: {r3.NaturalLanguageAnswer}");
+        TestContext.Out.WriteLine($"[{lang}] t4: {r4.NaturalLanguageAnswer}");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(SoundingChords(r1.NaturalLanguageAnswer), Is.EqualTo(new[] { "A", "F#m", "D", "E" }));
+            if (lang.EndsWith("whatif") && lang.StartsWith("en"))
+                Assert.That(r2, Does.Contain("C – Dm – F – G"), "the what-if is answered locally from its own chords and fret");
+            Assert.That(SoundingChords(r3.NaturalLanguageAnswer), Is.EqualTo(new[] { "A", "F#m", "D", "E" }), "actual state after the non-update");
+            Assert.That(ShapeChords(r3.NaturalLanguageAnswer), Is.EqualTo(new[] { "G", "Em", "C", "D" }));
+            Assert.That(SoundingChords(r4.NaturalLanguageAnswer), Is.EqualTo(new[] { "Bb", "Gm", "Eb", "F" }).Or.EqualTo(new[] { "A#", "Gm", "D#", "F" }), "capo 3 correction");
+            Assert.That(ShapeChords(r4.NaturalLanguageAnswer), Is.EqualTo(new[] { "G", "Em", "C", "D" }));
+            Assert.That(r4.NaturalLanguageAnswer, Does.Not.Contain("Cm"));
+        });
+    }
+
+    // Control: an actual affirmative replacement still takes effect, and the actual-state question reflects it.
+    [Test]
+    public async Task AffirmativeReplacement_StillTakesEffect_ActualStateIsTheReplacement()
+    {
+        using var factory = CreateFactory();
+        const string session = "capo-affirmative-control";
+
+        await AnswerAsync(factory, new ChatRequest(Turn1, SessionId: session));
+        await AnswerAsync(factory, new ChatRequest("Replace the shapes with G Am C D.", SessionId: session));
+        var actual = await AnswerAsync(factory, new ChatRequest("What do my chords sound like with the capo now?", SessionId: session));
+
+        Assert.That(SoundingChords(actual.NaturalLanguageAnswer), Is.EqualTo(new[] { "A", "Bm", "D", "E" }));
+        Assert.That(ShapeChords(actual.NaturalLanguageAnswer), Is.EqualTo(new[] { "G", "Am", "C", "D" }));
+    }
+
     // The same question in an independent session never reaches a capo answer built from another session.
     [Test]
     public async Task ReadOnlyQuestion_DoesNotLeakIntoAnotherSession()

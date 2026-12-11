@@ -438,8 +438,107 @@ public class CapoSkillTests
     {
         var r = await Capo.ExecuteAsync("Correction: the capo is on fret 3, not 2. I want to hear G Am C D, keep it in the same key.", EnCapoTwo);
 
-        // sounding G Am C D at capo 3 -> shapes E C#m A B.
-        Assert.That(r.Result, Does.Contain("sound as **G – Am – C – D**").And.Contain("E").And.Not.Contain("Em"), r.Result);
+        // Independent oracle: sounding G Am C D at capo 3 -> shapes are each chord 3 semitones lower: E F#m A B (not E C#m A B).
+        Assert.That(r.Result, Does.Contain("the shapes **E – F#m – A – B** sound as **G – Am – C – D**").And.Contain("fret **3**"), r.Result);
+    }
+
+    [Test]
+    public async Task CombinedCorrectionNamingSoundingChords_ReplaysToTheSameAcceptedState_AndAnswersTheActualState()
+    {
+        const string correction = "Correction: the capo is on fret 3, not 2. I want to hear G Am C D, keep it in the same key.";
+        ChatHistoryTurn[] history = [.. EnCapoTwo, new("user", correction)];
+
+        var r = await Capo.ExecuteAsync("What does it sound like with the capo now?", history);
+
+        Assert.That(r.Result, Does.Contain("the shapes **E – F#m – A – B** sound as **G – Am – C – D**").And.Contain("fret **3**"), r.Result);
+    }
+
+    // ── Read-only questions, negations and hypotheticals are not state updates (#995 P1s) ────────────────
+    // Oracle: G Em C D shapes at capo 2 sound A F#m D E; the same shapes at capo 3 sound Bb Gm Eb F.
+    // What-if G Am C D shapes at capo 5 would sound C Dm F G, and must never be committed.
+    private const string EnActualState = "What do my chords sound like with the capo now?";
+    private const string FrActualState = "Quels accords sonnent avec le capo maintenant ?";
+
+    private static readonly string[] NonUpdatesEn =
+    [
+        "How do I change shapes between G Am C D?",
+        "Don't replace the shapes with G Am C D.",
+        "Do not swap the shapes for G Am C D.",
+        "If I tried the shapes G Am C D with capo 5, what would they sound like?",
+    ];
+
+    private static readonly string[] NonUpdatesFr =
+    [
+        "Comment changer de formes entre G Am C D ?",
+        "Ne remplace pas les formes par G Am C D.",
+        "Et si je jouais les formes G Am C D avec un capo à la case 5 ?",
+    ];
+
+    [TestCaseSource(nameof(NonUpdatesEn))]
+    [TestCaseSource(nameof(NonUpdatesFr))]
+    public async Task NonUpdate_IsNotCommitted_ActualStateStillAFsharpmDE(string nonUpdate)
+    {
+        var fr = NonUpdatesFr.Contains(nonUpdate);
+        ChatHistoryTurn[] history = [.. (fr ? FrCapoTwo : EnCapoTwo), new("user", nonUpdate)];
+
+        var actual = await Capo.ExecuteAsync(fr ? FrActualState : EnActualState, history);
+
+        Assert.That(actual.Result, Does.Contain("the shapes **G – Em – C – D** sound as **A – F#m – D – E**").And.Contain("fret **2**"), actual.Result);
+    }
+
+    [TestCaseSource(nameof(NonUpdatesEn))]
+    [TestCaseSource(nameof(NonUpdatesFr))]
+    public async Task NonUpdate_IsNotCommitted_LaterCapoThreeCorrectionKeepsTheAcceptedShapes(string nonUpdate)
+    {
+        var fr = NonUpdatesFr.Contains(nonUpdate);
+        ChatHistoryTurn[] history = [.. (fr ? FrCapoTwo : EnCapoTwo), new("user", nonUpdate)];
+        var correction = fr ? "Correction : le capo est à la case 3, pas 2. Mêmes formes." : "Correction: the capo is on fret 3, not 2. Same shapes.";
+
+        var r = await Capo.ExecuteAsync(correction, history);
+
+        Assert.That(r.Result, Does.Contain("the shapes **G – Em – C – D** sound as **Bb – Gm – Eb – F**").And.Not.Contain("Cm"), r.Result);
+    }
+
+    // The what-if itself may be answered locally from its own chords and fret.
+    [Test]
+    public async Task WhatIf_IsAnsweredLocally_WithoutBeingCommitted()
+    {
+        var r = await Capo.ExecuteAsync("If I tried the shapes G Am C D with capo 5, what would they sound like?", EnCapoTwo);
+
+        Assert.That(r.Declined, Is.False, r.Result);
+        Assert.That(r.Result, Does.Contain("**G – Am – C – D** sound as **C – Dm – F – G**"), r.Result);
+    }
+
+    // Controls: an affirmative replacement still takes effect, then the actual state is the replacement.
+    [Test]
+    public async Task AffirmativeReplacement_StillTakesEffect_AndIsTheActualState()
+    {
+        ChatHistoryTurn[] history = [.. EnCapoTwo, new("user", "Replace the shapes with G Am C D.")];
+
+        var actual = await Capo.ExecuteAsync(EnActualState, history);
+
+        Assert.That(actual.Result, Does.Contain("the shapes **G – Am – C – D** sound as **A – Bm – D – E**").And.Contain("fret **2**"), actual.Result);
+    }
+
+    [Test]
+    public async Task AffirmativeFrenchReplacement_StillTakesEffect_AndIsTheActualState()
+    {
+        ChatHistoryTurn[] history = [.. FrCapoTwo, new("user", "Remplace les formes par G Am C D.")];
+
+        var actual = await Capo.ExecuteAsync(FrActualState, history);
+
+        Assert.That(actual.Result, Does.Contain("the shapes **G – Am – C – D** sound as **A – Bm – D – E**"), actual.Result);
+    }
+
+    // A non-update is not taken as a live replacement either.
+    [TestCase("How do I change shapes between G Am C D?")]
+    [TestCase("Don't replace the shapes with G Am C D.")]
+    [TestCase("Ne remplace pas les formes par G Am C D.")]
+    public async Task NonUpdate_IsDeclinedLive_NotAnnouncedAsAReplacement(string message)
+    {
+        var r = await Capo.ExecuteAsync(message, EnCapoTwo);
+
+        Assert.That(r.Declined, Is.True, r.Result);
     }
 
     [Test]

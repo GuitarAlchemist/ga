@@ -142,6 +142,30 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
     private static readonly Regex ReplacementMarker =
         new(@"\b(?:replace|swap|change|switch)\b|\b(?:remplace|remplacer|change|changer|échange|echange)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    // A sentence that asks, supposes or negates is read-only: it never updates the session state (#995).
+    private static readonly Regex SentenceBreak = new(@"(?<=[.!?;])\s+", RegexOptions.Compiled);
+
+    private static readonly Regex InterrogativeStart =
+        new(@"^\W*(?:what|how|which|why|can|could|would|should|does|do|is|are|will|quel\w*|comment|pourquoi|est-ce|peux|pourrais)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex Hypothetical =
+        new(@"\b(?:if|suppose|supposing|imagine|assuming|hypothetically)\b|\bet\s+si\b|\bsi\s+(?:je|on|tu|nous|vous|il|elle|j['’])|\b(?:supposons|imaginons)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex NegatedUpdate =
+        new(@"\b(?:don['’]?t|do\s+not|doesn['’]?t|didn['’]?t|never|not|won['’]?t|shouldn['’]?t|no\s+need\s+to)(?:\s+\w+){0,3}?\s+(?:replac|swap|chang|switch)\w*" +
+            @"|\b(?:ne|n['’])\s*(?:\w+\s+){0,2}?(?:remplace|chang|[ée]chang)\w*\s+pas\b|\bne\s+pas\s+(?:remplacer|changer|[ée]changer)\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>
+    /// The sentences of <paramref name="text"/> that affirm something: not a question, not a supposition, not a
+    /// negated instruction. Only these may update the musical state, live or in replay, so the two cannot diverge.
+    /// "I play the shapes G Em C D with a capo on fret 2. What chords actually sound?" affirms its first sentence.
+    /// </summary>
+    private static string Affirmed(string text) =>
+        string.Join(' ', SentenceBreak.Split(text ?? string.Empty).Where(sentence =>
+            !sentence.TrimEnd().EndsWith('?') && !InterrogativeStart.IsMatch(sentence)
+            && !Hypothetical.IsMatch(sentence) && !NegatedUpdate.IsMatch(sentence)));
+
     // French frets are read by the same FrenchFret parser the other capo answers use (#992).
     private static int? StatedFret(string text) =>
         StatedCapoFret.Match(FrenchForms(text)) is { Success: true } m ? ParseFret(m.Groups["n"].Value) : null;
@@ -162,6 +186,7 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
     /// </summary>
     private AgentResponse? AnswerCapoCorrection(string message, IReadOnlyList<ChatHistoryTurn> history)
     {
+        message = Affirmed(message);
         if (!CapoCorrectionMarker.IsMatch(message) || StatedFret(message) is not { } fret) return null;
 
         // The correction names its own chords ("... The shapes are G Am C D."): they are a fresh statement under the corrected
@@ -197,7 +222,7 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
         if (ReplacementOf(message) is not { Count: > 0 } chords) return null;
         if (ReplayCapoState(history).State is not { } earlier) return null;
 
-        if (IntentOf(message) is not { } intent)
+        if (IntentOf(Affirmed(message)) is not { } intent)
             return Clarify($"Are {string.Join(" ", chords)} the shapes you finger under the capo on fret {earlier.Capo}, or the chords you want to hear? I get opposite answers from the two, so I won't guess.");
 
         return MusicalSessionState.Start(chords).ApplyCapo(earlier.Capo, intent).Match(
@@ -209,7 +234,8 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
     // diverge: a replacement verb, a chord run, and no capo fret of its own. A question that merely mentions
     // chords ("What are the voicing shapes for G Am C D?") is not a replacement and never updates the state.
     private static IReadOnlyList<string>? ReplacementOf(string text) =>
-        ReplacementMarker.IsMatch(text) && StatedFret(text) is null && StatedProgression(text) is { Count: > 0 } run ? run : null;
+        Affirmed(text) is var affirmed && ReplacementMarker.IsMatch(affirmed) && StatedFret(affirmed) is null
+        && StatedProgression(affirmed) is { Count: > 0 } run ? run : null;
 
     // Replays the user's earlier capo statements, corrections and replacements into a MusicalSessionState.
     private static (MusicalSessionState? State, CapoIntent? Intent) ReplayCapoState(IReadOnlyList<ChatHistoryTurn> history)
@@ -218,22 +244,23 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
         var intent = (CapoIntent?)null;
         foreach (var turn in history.Where(t => t.Role.Equals("user", StringComparison.OrdinalIgnoreCase)))
         {
-            var statedFret = StatedFret(turn.Content);
-            if (StatedProgression(turn.Content) is { Count: > 0 } chords)
+            var content = Affirmed(turn.Content); // questions, suppositions and negations never update the state
+            var statedFret = StatedFret(content);
+            if (StatedProgression(content) is { Count: > 0 } chords)
             {
                 // A progression without a fret replaces the chords under the capo already in force; without a
                 // capo to anchor it, it says nothing about one. If its intent is unclear the state is dropped, so
                 // the correction asks instead of resurrecting the earlier chords.
-                if (statedFret is null && (state is null || ReplacementOf(turn.Content) is null)) continue;
+                if (statedFret is null && (state is null || ReplacementOf(content) is null)) continue;
                 var stated = statedFret ?? state!.Capo;
-                intent = IntentOf(turn.Content);
+                intent = IntentOf(content);
                 state = intent is { } i
                     ? MusicalSessionState.Start(chords).ApplyCapo(stated, i).Match<MusicalSessionState?>(s => s, _ => null)
                     : null;
             }
-            else if (statedFret is { } correctedFret && state is not null && CapoCorrectionMarker.IsMatch(turn.Content))
+            else if (statedFret is { } correctedFret && state is not null && CapoCorrectionMarker.IsMatch(content))
             {
-                var applied = IntentOf(turn.Content) ?? intent!.Value;
+                var applied = IntentOf(content) ?? intent!.Value;
                 var corrected = state.CorrectCapo(correctedFret, applied);
                 if (corrected.IsSuccess)
                 {
@@ -533,14 +560,30 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
         var fret = FretIn(message);
         // Chords named in this question win over the earlier ones.
         IReadOnlyList<string> shapes = KeyIdentificationSkill.LongestChordRun(message) is { Count: >= 2 } current ? current : [];
-        for (var i = history.Count - 1; i >= 0; i--)
+
+        // The accepted capo state (never a question, supposition or negation, #995) answers what this question
+        // leaves out. Without one, the earlier turns are scanned as before.
+        var accepted = ReplayCapoState(history).State;
+        if (accepted is not null && accepted.Progression.Any(f => f.Value is null)) accepted = null;
+        if (accepted is not null)
         {
-            if (!history[i].Role.Equals("user", StringComparison.OrdinalIgnoreCase)) continue;
-            fret ??= FretIn(history[i].Content);
-            if (shapes.Count == 0 && KeyIdentificationSkill.LongestChordRun(history[i].Content) is { Count: >= 2 } run)
-                shapes = run;
+            fret ??= accepted.Capo;
+            if (shapes.Count == 0)
+                shapes = KeepsTheKey.IsMatch(message)
+                    ? [.. accepted.Progression.Select(f => f.Value!.Symbol)]                       // sounding chords stay
+                    : Respell([.. accepted.Progression.Select(f => f.Value!.Transpose(-accepted.Capo)?.Symbol ?? "?")]); // shapes in hand
         }
-        if (fret is not { } n || n is < 1 or > 12 || shapes.Count == 0) return null;
+        else
+        {
+            for (var i = history.Count - 1; i >= 0; i--)
+            {
+                if (!history[i].Role.Equals("user", StringComparison.OrdinalIgnoreCase)) continue;
+                fret ??= FretIn(history[i].Content);
+                if (shapes.Count == 0 && KeyIdentificationSkill.LongestChordRun(history[i].Content) is { Count: >= 2 } run)
+                    shapes = run;
+            }
+        }
+        if (fret is not { } n || n is < 1 or > 12 || shapes.Count == 0 || shapes.Contains("?")) return null;
 
         // Which way the question goes: the shapes that keep the song's key (down), or what the
         // shapes sound like (up). With neither, the skill does not guess.
