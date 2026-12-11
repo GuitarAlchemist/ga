@@ -356,6 +356,8 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
     // or when it is a question of its own rather than a fragment.
     private static string? Complete(string followUp, string previous)
     {
+        followUp = FrenchForms(followUp);
+        previous = FrenchForms(previous);
         var fret = FretOnly.Match(followUp);
         var shape = ShapeOnly.Match(followUp);
         if (shape.Success == fret.Success) return null;
@@ -391,9 +393,38 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
     private static readonly Regex ShapeOnly =
         new(@"\b(?<shape>[A-Ga-g][b#♭♯]?m?)\s+shape\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    // French shapes: "forme de mi mineur", "forme d'accord de sol ouvert", "forme de si bémol".
+    private static readonly Regex FrenchShape =
+        new(@"\bforme\s+(?:d['’]accord\s+)?de\s+(?<note>do|ré|re|mi|fa|sol|la|si)(?:\s+(?<acc>dièse|diese|bémol|bemol)|(?<acc>[#♯b♭]))?(?:\s+(?<min>mineur|majeur))?(?:\s+ouverte?)?(?![\p{L}\p{N}_])",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    // French frets: "capodastre en case 3", "capo sur la 2e case", "un capo en frette 1".
+    private static readonly Regex FrenchFret =
+        new(@"\bcapo(?:dastre)?\s+(?:(?:en|sur|à)\s+)?(?:la\s+)?(?:(?:case|frette)\s+(?<n>\d{1,2})|(?<n>\d{1,2})(?:e|ème|eme|re|ère)?(?:\s+(?:case|frette))?)\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>Rewrites French shapes and capo frets in the English forms the patterns read.</summary>
+    private static string FrenchForms(string message)
+    {
+        var text = FrenchFret.Replace(message, m => $"capo {m.Groups["n"].Value}");
+        return FrenchShape.Replace(text, m =>
+        {
+            var letter = m.Groups["note"].Value.ToLowerInvariant() switch
+            {
+                "do" => "C", "ré" or "re" => "D", "mi" => "E", "fa" => "F", "sol" => "G", "la" => "A", _ => "B",
+            };
+            var acc = m.Groups["acc"].Value.ToLowerInvariant() switch
+            {
+                "" => "", "dièse" or "diese" or "#" or "♯" => "#", _ => "b",
+            };
+            var minor = m.Groups["min"].Value.Equals("mineur", StringComparison.OrdinalIgnoreCase) ? "m" : "";
+            return $"{letter}{acc}{minor} shape";
+        });
+    }
+
     private AgentResponse Answer(string? message)
     {
-        var msg = message ?? string.Empty;
+        var msg = FrenchForms(message ?? string.Empty);
 
         // Shape→sounding first: more specific (contains "shape" keyword)
         if (ShapeToSounding.Match(msg) is { Success: true } mShape)
