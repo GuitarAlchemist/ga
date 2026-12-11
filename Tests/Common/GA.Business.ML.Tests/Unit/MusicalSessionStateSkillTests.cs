@@ -289,4 +289,36 @@ public class MusicalSessionStateSkillTests
         var pcs = bad.SoundedMidi(MsInstrument.StandardGuitar, 0).Select(m => m % 12).Distinct().Order().ToArray();
         Assert.That(pcs, Is.Not.EqualTo(Pcs(7, 11, 2)));
     }
+
+    // ── Slash inside a quality suffix vs a true slash bass (review P2 on 14f1bf9) ───────────────────
+
+    private static string[] Symbols(MusicalSessionState s) => [.. s.Progression.Select(f => f.Value?.Symbol ?? "?")];
+
+    // C6/9 (read by the canonical parser) keeps its quality; C/E moves its bass with the root.
+    [TestCase("C6/9", 0, "C6/9")]
+    [TestCase("C6/9", 2, "D6/9")]
+    [TestCase("C/E", 2, "D/F#")]
+    [TestCase("C/E", 0, "C/E")]
+    [TestCase("G6/9", 5, "C6/9")]
+    public void Transpose_DistinguishesSlashInSuffixFromSlashBass(string chord, int semitones, string expected)
+    {
+        var t = Ok(MusicalSessionState.Start([chord]).Transpose(semitones));
+        Assert.That(t.Progression[0].IsKnown, Is.True, $"{chord} +{semitones} must stay a known chord");
+        Assert.That(Symbols(t), Is.EqualTo(new[] { expected }));
+    }
+
+    [Test]
+    public void SixNine_InverseRoundTrip_AndCapoArithmetic()
+    {
+        var up = Ok(MusicalSessionState.Start(["C6/9"]).Transpose(2));
+        var back = Ok(up.Transpose(-2));
+        Assert.That(Symbols(back), Is.EqualTo(new[] { "C6/9" }));
+
+        // KeepShapes: shape C6/9 at capo 2 sounds D6/9. KeepSounding: sounding D6/9 at capo 2 -> shape C6/9.
+        var keepShapes = Ok(MusicalSessionState.Start(["C6/9"]).ApplyCapo(2, CapoIntent.KeepShapes));
+        Assert.That(Symbols(keepShapes), Is.EqualTo(new[] { "D6/9" }));
+        var keepSounding = Ok(MusicalSessionState.Start(["D6/9"]).ApplyCapo(2, CapoIntent.KeepSounding));
+        Assert.That(Symbols(keepSounding), Is.EqualTo(new[] { "D6/9" }));
+        Assert.That(keepSounding.Progression[0].Value!.Transpose(-2)!.Symbol, Is.EqualTo("C6/9"));
+    }
 }

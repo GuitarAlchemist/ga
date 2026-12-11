@@ -164,6 +164,17 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
     {
         if (!CapoCorrectionMarker.IsMatch(message) || StatedFret(message) is not { } fret) return null;
 
+        // The correction names its own chords ("... The shapes are G Am C D."): they are a fresh statement under the corrected
+        // fret, read exactly as the replay reads it. Without a word on their role it asks; it never inherits one.
+        if (StatedProgression(message) is { Count: > 0 } named)
+        {
+            if (IntentOf(message) is not { } namedIntent)
+                return Clarify($"Are {string.Join(" ", named)} the shapes you finger with the capo on fret {fret}, or the chords you want to hear? I get opposite answers from the two, so I won't guess.");
+            return MusicalSessionState.Start(named).ApplyCapo(fret, namedIntent).Match(
+                s => AnswerFromState(s, $"Capo corrected to fret {fret} with the chords you named."),
+                e => Clarify($"I can't apply that correction: {e.Message}"));
+        }
+
         var (state, intent) = ReplayCapoState(history);
 
         if (state is null)
@@ -222,7 +233,13 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
             }
             else if (statedFret is { } correctedFret && state is not null && CapoCorrectionMarker.IsMatch(turn.Content))
             {
-                state = state.CorrectCapo(correctedFret, IntentOf(turn.Content) ?? intent!.Value).Match<MusicalSessionState?>(s => s, _ => state);
+                var applied = IntentOf(turn.Content) ?? intent!.Value;
+                var corrected = state.CorrectCapo(correctedFret, applied);
+                if (corrected.IsSuccess)
+                {
+                    state = corrected.GetValueOrDefault();
+                    intent = applied; // a successfully applied correction's intent is the one in force for the next
+                }
             }
         }
 
@@ -589,13 +606,18 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
     /// <summary>Moves a chord symbol's root (and slash bass) up <paramref name="semitones"/>; the suffix is kept.</summary>
     internal static string? TransposeChord(string chord, int semitones, bool flats)
     {
-        var slash = chord.IndexOf('/');
+        // A slash is a bass separator only when what follows is exactly a note name ("C/E"); in "C6/9" it is part of the quality.
+        var slash = chord.LastIndexOf('/');
+        if (slash >= 0 && !IsNoteName(chord[(slash + 1)..])) slash = -1;
         var main = slash < 0 ? chord : chord[..slash];
         var moved = MoveRoot(main, semitones, flats);
         if (moved is null || slash < 0) return moved;
         var bass = MoveRoot(chord[(slash + 1)..], semitones, flats);
         return bass is null ? null : $"{moved}/{bass}";
     }
+
+    private static bool IsNoteName(string text) =>
+        text.Length is 1 or 2 && text[0] is >= 'A' and <= 'G' && (text.Length == 1 || text[1] is '#' or 'b' or '♯' or '♭') && TryParseRoot(text, out _, out _);
 
     private static string? MoveRoot(string symbol, int semitones, bool flats)
     {

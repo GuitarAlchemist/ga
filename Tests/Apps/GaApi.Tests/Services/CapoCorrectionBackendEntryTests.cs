@@ -280,8 +280,19 @@ public class CapoCorrectionBackendEntryTests
     // index and throws, so an unavailable skill is tolerated here: only the state it must not change is under test.
     private static async Task<string> AnswerReadOnlyAsync(WebApplicationFactory<Program> factory, ChatRequest request)
     {
-        try { return (await AnswerAsync(factory, request)).NaturalLanguageAnswer; }
-        catch (InvalidOperationException e) { return $"[skill unavailable in harness: {e.Message}]"; }
+        // Only the one known harness failure is tolerated (voicing skill without an embedding index). Any other
+        // exception, or a turn that did not reach the conversation history, fails the test: a failed middle turn
+        // must not be silently accepted in an end-to-end claim.
+        string answer;
+        try { answer = (await AnswerAsync(factory, request)).NaturalLanguageAnswer; }
+        catch (InvalidOperationException e) when (e.Message.Contains("InitializeEmbeddingsAsync", StringComparison.Ordinal))
+        { answer = $"[skill unavailable in harness: {e.Message}]"; }
+
+        using var scope = factory.Services.CreateScope();
+        var history = scope.ServiceProvider.GetRequiredService<ConversationHistoryStore>().GetHistory(request.SessionId!);
+        Assert.That(history.Any(t => t.Role == "user" && t.Content == request.Message), Is.True,
+            "the read-only turn must be in the conversation history, or the regression proves nothing");
+        return answer;
     }
 
     private static async Task<ChatResponse> AnswerAsync(WebApplicationFactory<Program> factory, ChatRequest request)

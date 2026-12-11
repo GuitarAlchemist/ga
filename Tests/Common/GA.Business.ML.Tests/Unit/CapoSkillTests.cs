@@ -377,4 +377,77 @@ public class CapoSkillTests
 
         Assert.That(r.Result, Does.Contain("Which chords are you playing").And.Not.Contain("Gm"));
     }
+
+    // ── Review P2 findings on 14f1bf9 (#995) ────────────────────────────────────────────────────────
+
+    // (1) A correction that changed the intent keeps it for the next correction. Independent oracle: with
+    // KeepSounding the sounding chords never move, so G Em C D stay G Em C D whatever fret is corrected to;
+    // a silent revert to KeepShapes would give G+4 = B G#m E F#.
+    [Test]
+    public async Task SecondCorrection_RetainsTheIntentAppliedByTheFirst()
+    {
+        ChatHistoryTurn[] history =
+        [
+            .. EnCapoTwo,
+            new("user", "Correction: the capo is on fret 3, not 2; keep it in the same key."),
+        ];
+        var r = await Capo.ExecuteAsync("Correction: the capo is on fret 4, not 3.", history);
+
+        Assert.That(r.Result, Does.Contain("sound as **G – Em – C – D**").And.Not.Contain("G#m"), r.Result);
+    }
+
+    // The intent a correction states wins over the retained one, and is retained in turn.
+    [Test]
+    public async Task CorrectionStatingShapes_AfterKeepSounding_SwitchesBack()
+    {
+        ChatHistoryTurn[] history =
+        [
+            .. EnCapoTwo,
+            new("user", "Correction: the capo is on fret 3, not 2; keep it in the same key."),
+            new("user", "Correction: the capo is on fret 4, not 3. I play the same shapes."),
+        ];
+        var r = await Capo.ExecuteAsync("Correction: the capo is on fret 5, not 4.", history);
+
+        Assert.That(r.Result, Does.Contain("the shapes **G – Em – C – D** sound as **C – Am – F – G**"), r.Result);
+    }
+
+    // (2) One turn that corrects the capo AND names the new shapes: live answer == replayed state.
+    private const string CombinedCorrection = "Correction: the capo is on fret 3, not 2. The shapes are G Am C D.";
+
+    [Test]
+    public async Task CombinedCorrectionWithNamedShapes_UsesTheNamedShapes()
+    {
+        var r = await Capo.ExecuteAsync(CombinedCorrection, EnCapoTwo);
+
+        Assert.That(r.Result, Does.Contain("the shapes **G – Am – C – D** sound as **Bb – Cm – Eb – F**").And.Not.Contain("Em"), r.Result);
+    }
+
+    [Test]
+    public async Task CombinedCorrectionWithNamedShapes_ReplaysToTheSameAcceptedState()
+    {
+        var live = await Capo.ExecuteAsync(CombinedCorrection, EnCapoTwo);
+        ChatHistoryTurn[] history = [.. EnCapoTwo, new("user", CombinedCorrection)];
+        var replayed = await Capo.ExecuteAsync("Correction: the capo is on fret 3, not 3. Same shapes.", history);
+
+        Assert.That(live.Result, Does.Contain("**G – Am – C – D** sound as **Bb – Cm – Eb – F**"));
+        Assert.That(replayed.Result, Does.Contain("**G – Am – C – D** sound as **Bb – Cm – Eb – F**"), replayed.Result);
+    }
+
+    [Test]
+    public async Task CombinedCorrectionNamingSoundingChords_RecomputesShapes()
+    {
+        var r = await Capo.ExecuteAsync("Correction: the capo is on fret 3, not 2. I want to hear G Am C D, keep it in the same key.", EnCapoTwo);
+
+        // sounding G Am C D at capo 3 -> shapes E C#m A B.
+        Assert.That(r.Result, Does.Contain("sound as **G – Am – C – D**").And.Contain("E").And.Not.Contain("Em"), r.Result);
+    }
+
+    [Test]
+    public async Task CombinedCorrectionWithAmbiguousRoles_Asks()
+    {
+        var r = await Capo.ExecuteAsync("Correction: the capo is on fret 3, not 2. G Am C D.", EnCapoTwo);
+
+        Assert.That(r.Result, Does.Contain("the shapes you finger").And.Contain("the chords you want to hear"), r.Result);
+        Assert.That(r.Result, Does.Not.Contain("Cm"));
+    }
 }
