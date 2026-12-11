@@ -172,6 +172,8 @@ public class CapoCorrectionBackendEntryTests
         Assert.Multiple(() =>
         {
             Assert.That(SoundingChords(r1.NaturalLanguageAnswer), Is.EqualTo(new[] { "A", "F#m", "D", "E" }), "turn 1 sounding");
+            Assert.That(IsRelevantReplacementAnswer(r2.NaturalLanguageAnswer), Is.True,
+                "turn 2 must acknowledge the replacement G Am C D under capo 2 (sounding, if given, A Bm D E) or ask a relevant clarification; a generic answer fails. Got: " + r2.NaturalLanguageAnswer);
             Assert.That(r3.NaturalLanguageAnswer, Does.Not.Contain("Gm"), "stale G Em C D resurrected");
             Assert.That(SoundingChords(r3.NaturalLanguageAnswer), Is.EqualTo(BbCmEbF).Or.EqualTo(ASharpCmDSharpF), "turn 3 sounding");
             Assert.That(ShapeChords(r3.NaturalLanguageAnswer), Is.EqualTo(new[] { "G", "Am", "C", "D" }), "turn 3 shapes");
@@ -203,6 +205,17 @@ public class CapoCorrectionBackendEntryTests
 
         Assert.That(r.NaturalLanguageAnswer, Does.Contain("the shapes you finger").And.Contain("the chords you want to hear"));
         Assert.That(SoundingChords(r.NaturalLanguageAnswer), Is.Empty);
+    }
+
+    // Turn 2 product invariant. Output is the English template in both languages: this checks that
+    // French INPUT was understood, not that output is localized (not yet implemented).
+    private static bool IsRelevantReplacementAnswer(string answer)
+    {
+        var acknowledges = answer.Contains("G – Am – C – D") && answer.Contains("capo") && System.Text.RegularExpressions.Regex.IsMatch(answer, @"\b2\b");
+        var sounding = SoundingChords(answer);
+        var soundingOk = sounding.Length == 0 || sounding.SequenceEqual(new[] { "A", "Bm", "D", "E" });
+        var clarifies = answer.Contains("the shapes you finger") && answer.Contains("G Am C D");
+        return !answer.Contains("Em") && !answer.Contains("Gm") && ((acknowledges && soundingOk) || clarifies);
     }
 
     // The shapes the answer says to finger.
