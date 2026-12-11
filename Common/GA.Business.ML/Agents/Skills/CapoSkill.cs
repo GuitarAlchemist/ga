@@ -115,6 +115,7 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
         var text = message ?? string.Empty;
         return Task.FromResult(
             AnswerCapoCorrection(text, history)
+            ?? AnswerReplacement(text, history)
             ?? AnswerWhichFret(text, history)
             ?? AnswerProgressionFollowUp(text, history)
             ?? AskCapoIntent(text)
@@ -127,7 +128,7 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
     // fret 3, not 2") applies to the chords stated earlier. No store of its own: the history is the state.
 
     private static readonly Regex CapoCorrectionMarker =
-        new(@"\bcorrection\b|\bI\s+meant\b|\bnot\s+(?:on\s+)?(?:fret\s+)?\d{1,2}\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        new(@"\bcorrection\b|\bI\s+meant\b|\bnot\s+(?:on\s+)?(?:fret\s+)?\d{1,2}\b|\bpas\s+(?:(?:en|sur|à)\s+)?(?:la\s+)?(?:(?:case|frette)\s+)?\d{1,2}\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex StatedCapoFret =
         new(@"\bcapo\s+(?:(?:is|should\s+be|goes)\s+)?(?:(?:on|at)\s+)?(?:the\s+)?(?:fret\s+)?(?<n>\d{1,2})(?:st|nd|rd|th)?\b",
@@ -136,13 +137,19 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
     private static readonly Regex NamesShapes =
         new(@"\bshapes?\b|\bI\s+play\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    // "Replace the shapes with G Am C D", "Remplace les formes par G Am C D": a stated progression that
+    // takes the place of the earlier one, with no capo fret of its own.
+    private static readonly Regex ReplacementMarker =
+        new(@"\b(?:replace|swap|change|switch)\b|\b(?:remplace|remplacer|change|changer|échange|echange)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    // French frets are read by the same FrenchFret parser the other capo answers use (#992).
     private static int? StatedFret(string text) =>
-        StatedCapoFret.Match(text) is { Success: true } m ? ParseFret(m.Groups["n"].Value) : null;
+        StatedCapoFret.Match(FrenchForms(text)) is { Success: true } m ? ParseFret(m.Groups["n"].Value) : null;
 
     // What the stated chords are: the shapes in hand, or the chords to hear. Null when the text says neither.
     private static CapoIntent? IntentOf(string text) =>
-        KeepsTheKey.IsMatch(text) ? CapoIntent.KeepSounding
-        : NamesShapes.IsMatch(text) ? CapoIntent.KeepShapes
+        KeepsTheKey.IsMatch(FrenchForms(text)) ? CapoIntent.KeepSounding
+        : NamesShapes.IsMatch(FrenchForms(text)) ? CapoIntent.KeepShapes
         : null;
 
     private static IReadOnlyList<string> StatedProgression(string text) =>
@@ -157,6 +164,40 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
     {
         if (!CapoCorrectionMarker.IsMatch(message) || StatedFret(message) is not { } fret) return null;
 
+        var (state, intent) = ReplayCapoState(history);
+
+        if (state is null)
+            return Clarify($"I don't have the chords the capo applies to. Which chords are you playing, and are they the shapes you finger or the chords you want to hear? Then I can put the capo on fret {fret}.");
+
+        var corrected = state.CorrectCapo(fret, IntentOf(message) ?? intent!.Value);
+        return corrected.Match(
+            s => AnswerFromState(s, $"Capo corrected from fret {state.Capo} to fret {fret}."),
+            e => Clarify($"I can't apply that correction: {e.Message}"));
+    }
+
+    /// <summary>
+    /// A progression stated with no capo statement of its own ("Replace the shapes with G Am C D") that has
+    /// a capo already in force in the conversation: accepted under that capo and answered. Null when the
+    /// message is not such a replacement, or there is no earlier capo progression to replace, so a standalone
+    /// chord list or an unrelated question is never taken.
+    /// </summary>
+    private AgentResponse? AnswerReplacement(string message, IReadOnlyList<ChatHistoryTurn> history)
+    {
+        if (!ReplacementMarker.IsMatch(message) || StatedFret(message) is not null) return null;
+        if (StatedProgression(message) is not { Count: > 0 } chords) return null;
+        if (ReplayCapoState(history).State is not { } earlier) return null;
+
+        if (IntentOf(message) is not { } intent)
+            return Clarify($"Are {string.Join(" ", chords)} the shapes you finger under the capo on fret {earlier.Capo}, or the chords you want to hear? I get opposite answers from the two, so I won't guess.");
+
+        return MusicalSessionState.Start(chords).ApplyCapo(earlier.Capo, intent).Match(
+            s => AnswerFromState(s, $"Chords replaced; the capo stays on fret {earlier.Capo}."),
+            e => Clarify($"I can't apply that replacement: {e.Message}"));
+    }
+
+    // Replays the user's earlier capo statements, corrections and replacements into a MusicalSessionState.
+    private static (MusicalSessionState? State, CapoIntent? Intent) ReplayCapoState(IReadOnlyList<ChatHistoryTurn> history)
+    {
         MusicalSessionState? state = null;
         var intent = (CapoIntent?)null;
         foreach (var turn in history.Where(t => t.Role.Equals("user", StringComparison.OrdinalIgnoreCase)))
@@ -180,13 +221,7 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
             }
         }
 
-        if (state is null)
-            return Clarify($"I don't have the chords the capo applies to. Which chords are you playing, and are they the shapes you finger or the chords you want to hear? Then I can put the capo on fret {fret}.");
-
-        var corrected = state.CorrectCapo(fret, IntentOf(message) ?? intent!.Value);
-        return corrected.Match(
-            s => AnswerFromState(s, $"Capo corrected from fret {state.Capo} to fret {fret}."),
-            e => Clarify($"I can't apply that correction: {e.Message}"));
+        return (state, intent);
     }
 
     /// <summary>
@@ -400,13 +435,26 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
 
     // French frets: "capodastre en case 3", "capo sur la 2e case", "un capo en frette 1".
     private static readonly Regex FrenchFret =
-        new(@"\bcapo(?:dastre)?\s+(?:(?:en|sur|à)\s+)?(?:la\s+)?(?:(?:case|frette)\s+(?<n>\d{1,2})|(?<n>\d{1,2})(?:e|ème|eme|re|ère)?(?:\s+(?:case|frette))?)\b",
+        new(@"\bcapo(?:dastre)?\s+(?:(?:est|soit)\s+)?(?:(?:en|sur|à)\s+)?(?:la\s+)?(?:(?:case|frette)\s+(?<n>\d{1,2})|(?<n>\d{1,2})(?:e|ème|eme|re|ère)?(?:\s+(?:case|frette))?)\b",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    // "formes" (plural only: the singular "forme de mi" is FrenchShape's), "je joue", "même tonalité", "sonne(nt)".
+    private static readonly Regex FrenchIntentWords =
+        new(@"\bm[êe]mes?\s+formes\b|\bformes\b|\bje\s+joue\b|\bm[êe]me\s+tonalit[ée]\b|\bsonn\w*", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     /// <summary>Rewrites French shapes and capo frets in the English forms the patterns read.</summary>
     private static string FrenchForms(string message)
     {
         var text = FrenchFret.Replace(message, m => $"capo {m.Groups["n"].Value}");
+        // Intent words: "les formes G Em C D" / "je joue" / "même tonalité" read as their English counterparts.
+        text = FrenchIntentWords.Replace(text, m => m.Value.ToLowerInvariant() switch
+        {
+            var v when v.StartsWith("je") => "I play",
+            var v when v.StartsWith("son") => "sound",
+            var v when v.Contains("tonalit") => "same key",
+            var v when v.StartsWith("m") => "same shapes",
+            _ => "shapes",
+        });
         return FrenchShape.Replace(text, m =>
         {
             var letter = m.Groups["note"].Value.ToLowerInvariant() switch
@@ -458,6 +506,8 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
     /// </summary>
     private AgentResponse? AnswerProgressionFollowUp(string message, IReadOnlyList<ChatHistoryTurn> history)
     {
+        message = FrenchForms(message);
+        history = [.. history.Select(t => t with { Content = FrenchForms(t.Content) })];
         var fret = FretIn(message);
         // Chords named in this question win over the earlier ones.
         IReadOnlyList<string> shapes = KeyIdentificationSkill.LongestChordRun(message) is { Count: >= 2 } current ? current : [];

@@ -223,7 +223,8 @@ public sealed class DefaultRoutingHintProvider : IRoutingHintProvider
         // tight enough that intent flicked between routes across runs. The
         // capo token is a stable discriminator.
         // "capo on fret 3" and "the capo is on fret 3" (a correction) name the fret as people write it.
-        (new Regex(@"\bcapo\b\s*(?:(?:is\s+)?(?:(?:on|at)\s+)?(?:the\s+)?(?:fret\s+)?)\d{1,2}\b",
+        // French: "capo à la case 3", "le capo est à la case 3", "capodastre en case 2" (same forms CapoSkill reads).
+        (new Regex(@"\bcapo\b\s*(?:(?:is\s+)?(?:(?:on|at)\s+)?(?:the\s+)?(?:fret\s+)?)\d{1,2}\b|\bcapo(?:dastre)?\s+(?:(?:est|soit)\s+)?(?:(?:en|sur|à)\s+)?(?:la\s+)?(?:(?:case|frette)\s+)?\d{1,2}",
             RegexOptions.IgnoreCase | RegexOptions.Compiled),
             "skill.capo"),
 

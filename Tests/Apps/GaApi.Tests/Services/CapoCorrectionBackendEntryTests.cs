@@ -270,7 +270,14 @@ public class CapoCorrectionBackendEntryTests
             CancellationToken cancellationToken = default) =>
             Task.FromResult(new GeneratedEmbeddings<Embedding<float>>(
                 values.Select(v => new Embedding<float>(
-                    v.Contains("capo", StringComparison.OrdinalIgnoreCase) ? new float[] { 1f, 0.5f } : new float[] { 0f, 1f }))));
+                    IsCapoVocabulary(v) ? new float[] { 1f, 0.5f } : new float[] { 0f, 1f }))));
+
+        // "capo", plus a replacement turn ("Replace the shapes with G Am C D") that continues a capo conversation
+        // without naming the capo. A keyword stub, so passing here shows the state path, not production routing.
+        private static bool IsCapoVocabulary(string v) =>
+            v.Contains("capo", StringComparison.OrdinalIgnoreCase)
+            || (v.Contains("replace", StringComparison.OrdinalIgnoreCase) && v.Contains("shapes", StringComparison.OrdinalIgnoreCase))
+            || (v.Contains("remplace", StringComparison.OrdinalIgnoreCase) && v.Contains("formes", StringComparison.OrdinalIgnoreCase));
 
         public object? GetService(Type serviceType, object? serviceKey = null) => null;
 

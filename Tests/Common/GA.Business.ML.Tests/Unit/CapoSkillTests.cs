@@ -258,4 +258,75 @@ public class CapoSkillTests
 
         Assert.That(response.Declined, Is.True);
     }
+
+    // ── Replacement and correction turns of a capo conversation (#993) ──────────────────────────────
+
+    private static readonly ChatHistoryTurn[] EnCapoTwo = [new("user", "I play the shapes G Em C D with a capo on fret 2. What chords actually sound?")];
+    private static readonly ChatHistoryTurn[] FrCapoTwo = [new("user", "Je joue les formes G Em C D avec un capo à la case 2. Quels accords sonnent ?")];
+
+    [Test]
+    public async Task ReplacementOfShapes_UnderTheCapoInForce_IsAcceptedAndAnswered()
+    {
+        var r = await Capo.ExecuteAsync("Replace the shapes with G Am C D.", EnCapoTwo);
+
+        Assert.That(r.Declined, Is.False, r.Result);
+        Assert.That(r.Result, Does.Contain("the shapes **G – Am – C – D** sound as **A – Bm – D – E**").And.Contain("fret **2**").And.Not.Contain("Em"));
+    }
+
+    [Test]
+    public async Task FrenchReplacementOfShapes_UnderTheCapoInForce_IsAcceptedAndAnswered()
+    {
+        var r = await Capo.ExecuteAsync("Remplace les formes par G Am C D.", FrCapoTwo);
+
+        Assert.That(r.Declined, Is.False, r.Result);
+        Assert.That(r.Result, Does.Contain("the shapes **G – Am – C – D** sound as **A – Bm – D – E**"));
+    }
+
+    // No capo progression earlier: a standalone replacement must not be taken by the capo skill.
+    [TestCase("Replace the shapes with G Am C D.")]
+    [TestCase("Remplace les formes par G Am C D.")]
+    public async Task StandaloneReplacement_WithoutCapoContext_Declines(string message)
+    {
+        var r = await Capo.ExecuteAsync(message, []);
+
+        Assert.That(r.Declined, Is.True, r.Result);
+    }
+
+    // A capo is in force, but this is not a replacement: a plain chord question or an unrelated one is left alone.
+    [TestCase("What are the voicings for G Am C D?")]
+    [TestCase("How do I develop a good finger vibrato?")]
+    public async Task UnrelatedTurn_AfterACapoStatement_Declines(string message)
+    {
+        var r = await Capo.ExecuteAsync(message, EnCapoTwo);
+
+        Assert.That(r.Declined, Is.True, r.Result);
+    }
+
+    [Test]
+    public async Task ReplacementWithoutShapesOrSoundingWording_AsksInsteadOfGuessing()
+    {
+        var r = await Capo.ExecuteAsync("Replace them with G Am C D.", EnCapoTwo);
+
+        Assert.That(r.Declined, Is.False);
+        Assert.That(r.Result, Does.Contain("the shapes you finger").And.Contain("G Am C D").And.Not.Contain("sound as"));
+    }
+
+    [TestCase("Correction: the capo is on fret 3, not 2. Same shapes.")]
+    [TestCase("Correction : le capo est à la case 3, pas 2. Mêmes formes.")]
+    [TestCase("Correction : le capodastre est en case 3, pas 2. Mêmes formes.")]
+    public async Task CapoCorrection_EnglishAndFrench_UsesTheEarlierShapes(string message)
+    {
+        var r = await Capo.ExecuteAsync(message, EnCapoTwo);
+
+        Assert.That(r.Result, Does.Contain("the shapes **G – Em – C – D** sound as **Bb – Gm – Eb – F**"));
+    }
+
+    [Test]
+    public async Task CapoCorrection_AfterReplacement_UsesTheReplacement_NotTheStaleShapes()
+    {
+        ChatHistoryTurn[] history = [.. EnCapoTwo, new("user", "Replace the shapes with G Am C D.")];
+        var r = await Capo.ExecuteAsync("Correction: the capo is on fret 3, not 2. Same shapes.", history);
+
+        Assert.That(r.Result, Does.Contain("the shapes **G – Am – C – D** sound as **Bb – Cm – Eb – F**").And.Not.Contain("Gm"));
+    }
 }
