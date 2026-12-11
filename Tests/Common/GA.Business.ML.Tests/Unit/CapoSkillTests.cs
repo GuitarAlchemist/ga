@@ -329,4 +329,52 @@ public class CapoSkillTests
 
         Assert.That(r.Result, Does.Contain("the shapes **G – Am – C – D** sound as **Bb – Cm – Eb – F**").And.Not.Contain("Gm"));
     }
+
+    // A read-only question is not a musical state update: the replay must not apply a chord run that
+    // the live turn would decline (#993). Shapes wording alone ("voicing shapes") is not a replacement.
+    [TestCase("What are the voicing shapes for G Am C D?")]
+    [TestCase("Quelles sont les formes d'accords pour G Am C D ?")]
+    [TestCase("What are the voicings for G Am C D?")]
+    [TestCase("How does G Am C D sound?")]
+    public async Task CapoCorrection_AfterReadOnlyQuestion_KeepsTheOriginalShapes(string question)
+    {
+        ChatHistoryTurn[] history = [.. EnCapoTwo, new("user", question)];
+        var r = await Capo.ExecuteAsync("Correction: the capo is on fret 3, not 2. Same shapes.", history);
+
+        Assert.That(r.Result, Does.Contain("the shapes **G – Em – C – D** sound as **Bb – Gm – Eb – F**").And.Not.Contain("Cm"));
+    }
+
+    // The question itself is declined by the capo skill (any other skill may answer it).
+    [TestCase("What are the voicing shapes for G Am C D?")]
+    [TestCase("Quelles sont les formes d'accords pour G Am C D ?")]
+    public async Task ReadOnlyQuestion_AfterACapoStatement_Declines(string question)
+    {
+        var r = await Capo.ExecuteAsync(question, EnCapoTwo);
+
+        Assert.That(r.Declined, Is.True, r.Result);
+    }
+
+    // An explicit replacement is still a state update, and so is an ambiguous one (which asks, keeps nothing).
+    [Test]
+    public async Task CapoCorrection_AfterExplicitReplacement_StillUsesTheReplacement_AfterAnInterveningQuestion()
+    {
+        ChatHistoryTurn[] history =
+        [
+            .. EnCapoTwo,
+            new("user", "Replace the shapes with G Am C D."),
+            new("user", "What are the voicings for G Em C D?"),
+        ];
+        var r = await Capo.ExecuteAsync("Correction: the capo is on fret 3, not 2. Same shapes.", history);
+
+        Assert.That(r.Result, Does.Contain("the shapes **G – Am – C – D** sound as **Bb – Cm – Eb – F**"));
+    }
+
+    [Test]
+    public async Task CapoCorrection_AfterAmbiguousReplacement_StillAsks()
+    {
+        ChatHistoryTurn[] history = [.. EnCapoTwo, new("user", "Replace them with G Am C D.")];
+        var r = await Capo.ExecuteAsync("Correction: the capo is on fret 3, not 2. Same shapes.", history);
+
+        Assert.That(r.Result, Does.Contain("Which chords are you playing").And.Not.Contain("Gm"));
+    }
 }

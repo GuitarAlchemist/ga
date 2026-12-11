@@ -207,6 +207,52 @@ public class CapoCorrectionBackendEntryTests
         Assert.That(SoundingChords(r.NaturalLanguageAnswer), Is.Empty);
     }
 
+    // A read-only question between the capo statement and the correction is not a musical state update:
+    // turn 3 must still use the shapes of turn 1. Turn 2 may be answered by any skill. Keyword-stub routing.
+    [TestCase("en", "I play the shapes G Em C D with a capo on fret 2. What chords actually sound?",
+        "What are the voicing shapes for G Am C D?",
+        "Correction: the capo is on fret 3, not 2. Same shapes. What sounds now?")]
+    [TestCase("fr", "Je joue les formes G Em C D avec un capo à la case 2. Quels accords sonnent ?",
+        "Quelles sont les formes d'accords pour G Am C D ?",
+        "Correction : le capo est à la case 3, pas 2. Mêmes formes. Que sonne-t-on maintenant ?")]
+    [TestCase("en-plain", "I play the shapes G Em C D with a capo on fret 2. What chords actually sound?",
+        "What are the voicings for G Am C D?",
+        "Correction: the capo is on fret 3, not 2. Same shapes. What sounds now?")]
+    public async Task ReadOnlyQuestion_BetweenCapoAndCorrection_DoesNotUpdateTheState(string lang, string t1, string t2, string t3)
+    {
+        using var factory = CreateFactory();
+        var session = $"capo-readonly-{lang}";
+
+        var r1 = await AnswerAsync(factory, new ChatRequest(t1, SessionId: session));
+        var r2 = await AnswerReadOnlyAsync(factory, new ChatRequest(t2, SessionId: session));
+        var r3 = await AnswerAsync(factory, new ChatRequest(t3, SessionId: session));
+
+        TestContext.Out.WriteLine($"[{lang}] t2: {r2}");
+        TestContext.Out.WriteLine($"[{lang}] t3: {r3.NaturalLanguageAnswer}");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(SoundingChords(r1.NaturalLanguageAnswer), Is.EqualTo(new[] { "A", "F#m", "D", "E" }));
+            Assert.That(SoundingChords(r3.NaturalLanguageAnswer), Is.EqualTo(new[] { "Bb", "Gm", "Eb", "F" }).Or.EqualTo(new[] { "A#", "Gm", "D#", "F" }), "turn 3 sounding");
+            Assert.That(ShapeChords(r3.NaturalLanguageAnswer), Is.EqualTo(new[] { "G", "Em", "C", "D" }), "turn 3 shapes");
+            Assert.That(r3.NaturalLanguageAnswer, Does.Not.Contain("Cm"), "the question's chords must not replace the shapes");
+            Assert.That(r3.NaturalLanguageAnswer, Does.Not.Contain("Which chords are you playing").And.Not.Contain("shapes you finger"), "no generic clarification");
+        });
+    }
+
+    // The same question in an independent session never reaches a capo answer built from another session.
+    [Test]
+    public async Task ReadOnlyQuestion_DoesNotLeakIntoAnotherSession()
+    {
+        using var factory = CreateFactory();
+
+        await AnswerAsync(factory, new ChatRequest(Turn1, SessionId: "capo-readonly-iso-a"));
+        await AnswerReadOnlyAsync(factory, new ChatRequest("What are the voicing shapes for G Am C D?", SessionId: "capo-readonly-iso-a"));
+        var other = await AnswerAsync(factory, new ChatRequest(Turn2, SessionId: "capo-readonly-iso-b"));
+
+        Assert.That(other.NaturalLanguageAnswer, Does.Contain("Which chords are you playing").And.Not.Contain("Gm").And.Not.Contain("Cm"));
+    }
+
     // Turn 2 product invariant. Output is the English template in both languages: this checks that
     // French INPUT was understood, not that output is localized (not yet implemented).
     private static bool IsRelevantReplacementAnswer(string answer)
@@ -229,6 +275,14 @@ public class CapoCorrectionBackendEntryTests
         System.Text.RegularExpressions.Regex.Match(answer, @"sound as \*\*(?<list>[^*]+)\*\*") is { Success: true } m
             ? m.Groups["list"].Value.Split(" – ")
             : [];
+
+    // The read-only question is answered by "any appropriate skill". In this harness the voicing skill has no
+    // index and throws, so an unavailable skill is tolerated here: only the state it must not change is under test.
+    private static async Task<string> AnswerReadOnlyAsync(WebApplicationFactory<Program> factory, ChatRequest request)
+    {
+        try { return (await AnswerAsync(factory, request)).NaturalLanguageAnswer; }
+        catch (InvalidOperationException e) { return $"[skill unavailable in harness: {e.Message}]"; }
+    }
 
     private static async Task<ChatResponse> AnswerAsync(WebApplicationFactory<Program> factory, ChatRequest request)
     {

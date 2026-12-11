@@ -183,8 +183,7 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
     /// </summary>
     private AgentResponse? AnswerReplacement(string message, IReadOnlyList<ChatHistoryTurn> history)
     {
-        if (!ReplacementMarker.IsMatch(message) || StatedFret(message) is not null) return null;
-        if (StatedProgression(message) is not { Count: > 0 } chords) return null;
+        if (ReplacementOf(message) is not { Count: > 0 } chords) return null;
         if (ReplayCapoState(history).State is not { } earlier) return null;
 
         if (IntentOf(message) is not { } intent)
@@ -194,6 +193,12 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
             s => AnswerFromState(s, $"Chords replaced; the capo stays on fret {earlier.Capo}."),
             e => Clarify($"I can't apply that replacement: {e.Message}"));
     }
+
+    // The one acceptance rule for a replacement, shared by the live turn and the history replay so they cannot
+    // diverge: a replacement verb, a chord run, and no capo fret of its own. A question that merely mentions
+    // chords ("What are the voicing shapes for G Am C D?") is not a replacement and never updates the state.
+    private static IReadOnlyList<string>? ReplacementOf(string text) =>
+        ReplacementMarker.IsMatch(text) && StatedFret(text) is null && StatedProgression(text) is { Count: > 0 } run ? run : null;
 
     // Replays the user's earlier capo statements, corrections and replacements into a MusicalSessionState.
     private static (MusicalSessionState? State, CapoIntent? Intent) ReplayCapoState(IReadOnlyList<ChatHistoryTurn> history)
@@ -208,7 +213,7 @@ public sealed class CapoSkill(ILogger<CapoSkill> logger) : IOrchestratorSkill
                 // A progression without a fret replaces the chords under the capo already in force; without a
                 // capo to anchor it, it says nothing about one. If its intent is unclear the state is dropped, so
                 // the correction asks instead of resurrecting the earlier chords.
-                if (statedFret is null && state is null) continue;
+                if (statedFret is null && (state is null || ReplacementOf(turn.Content) is null)) continue;
                 var stated = statedFret ?? state!.Capo;
                 intent = IntentOf(turn.Content);
                 state = intent is { } i
