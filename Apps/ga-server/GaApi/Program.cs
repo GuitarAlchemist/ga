@@ -428,6 +428,25 @@ app.Use(async (ctx, next) =>
 });
 app.UsePathBase(chatbotMount);
 
+// The mount exists for the public page: its own API calls (api/chatbot/*, still behind the
+// X-Api-Key gate below except the anonymous ones), A2A and the page's files. Every other
+// endpoint UsePathBase re-routes under the mount (MCP, GraphQL, hubs, pipeline, health
+// diagnostics, ...) answers 404 there, so the mount cannot re-expose the rest of GaApi.
+app.Use(async (ctx, next) =>
+{
+    var path = ctx.Request.Path;
+    if (ctx.Request.PathBase.Equals(chatbotMount)
+        && ctx.GetEndpoint() is not null
+        && !path.StartsWithSegments("/api/chatbot")
+        && !path.Equals("/a2a")
+        && !path.Equals("/.well-known/agent-card.json"))
+    {
+        ctx.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+    await next();
+});
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
