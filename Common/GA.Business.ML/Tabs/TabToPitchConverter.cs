@@ -17,7 +17,15 @@ public class TabToPitchConverter
     // String 5 (High e)= 64 (E4)
     private static readonly int[] StandardTuningOffsets = [40, 45, 50, 55, 59, 64];
 
-    public static List<int> GetMidiNotes(TabSlice slice)
+    /// <summary>
+    ///     Every sounding of the slice, ascending, keeping unisons (two strings sounding the same pitch).
+    ///     <see cref="GetMidiNotes" /> deduplicates and is for pitch-content use; physical validation needs this.
+    /// </summary>
+    public static List<int> GetSoundingMidiNotes(TabSlice slice) => Sound(slice, distinct: false);
+
+    public static List<int> GetMidiNotes(TabSlice slice) => Sound(slice, distinct: true);
+
+    private static List<int> Sound(TabSlice slice, bool distinct)
     {
         var midiNotes = new List<int>();
         if (slice.IsEmpty || slice.IsBarLine)
@@ -35,7 +43,7 @@ public class TabToPitchConverter
             }
         }
 
-        return [.. midiNotes.Distinct().OrderBy(x => x)];
+        return [.. (distinct ? midiNotes.Distinct() : midiNotes).OrderBy(x => x)];
     }
 
     public List<int> GetPitchClasses(TabSlice slice) =>

@@ -101,7 +101,9 @@ public class TabPresentationService(
             narrative.AppendLine();
             narrative.AppendLine("**What's next? (Smoothest Path):**");
             foreach (var sugg in suggestions)
-                narrative.AppendLine($"- **{sugg.Doc.ChordName}** (Ergonomic match: {10.0 - sugg.PhysicalCost:F1}/10)");
+                narrative.AppendLine(sugg.PhysicalGeometryKnown
+                    ? $"- **{sugg.Doc.ChordName}** (Ergonomic match: {10.0 - sugg.PhysicalCost:F1}/10)"
+                    : $"- **{sugg.Doc.ChordName}** (Ergonomic match: unavailable, shape geometry unknown)");
         }
 
         return new ChatResponse(
