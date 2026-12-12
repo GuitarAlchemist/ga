@@ -334,10 +334,9 @@ public static class ChordAtonalTool
         var sourceIcv = sourceSet.IntervalClassVector;
         var sourcePrime = sourceSet.PrimeForm;
         var distance = Math.Clamp(maxDistance, 1, 4);
-        // FindNearby scans all 4096 sets and reports those sharing the source's vector at
-        // distance 1 (GrothendieckDelta.FromIcVs turns a zero delta into Ic1 = 1), so the 24 major
-        // and minor triads came back as C's neighbours. Use the actual L1 distance, skip the
-        // chord's own set class and list each set class once.
+        // FindNearby scans all 4096 sets and also reports those sharing the source's vector (delta 0),
+        // so the 24 major and minor triads would come back as C's neighbours. Use the actual L1
+        // distance, skip the chord's own set class and list each set class once.
         var neighbors = new GrothendieckService().FindNearby(sourceSet, distance)
             .Select(r => (r.Set, Distance: IcvDistance(sourceIcv, r.Set.IntervalClassVector)))
             .Where(n => n.Distance <= distance && !Equals(n.Set.PrimeForm, sourcePrime))
