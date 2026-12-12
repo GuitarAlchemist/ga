@@ -123,7 +123,7 @@ public class TabAnalysisService(
                     RootPitchClass = analysis.TryGetRootPitchClass(out var r)
                         ? r.Value
                         : midiNotes.Min() % 12,
-                    MidiNotes = [.. midiNotes],
+                    MidiNotes = [.. TabToPitchConverter.GetSoundingMidiNotes(slice)],
                     PitchClasses = [.. pitchClasses],
                     PitchClassSet = string.Join(",", pitchClasses),
                     SemanticTags = [], // Will be populated by AutoTaggingService
