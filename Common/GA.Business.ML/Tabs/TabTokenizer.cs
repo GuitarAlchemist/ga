@@ -36,19 +36,28 @@ public class TabTokenizer
     private const string OptLabel = @"[A-Ga-g]?[#b]?";
     private const string BodyChars = @"[-0-9|hbp/\\svx~]";
 
-    // A row start: "L |" (label, horizontal spaces, bar) | "L|" / "L" / "|" (optional label, optional bar).
+    // Row starts, in the one order both layouts use:
+    //   "L |"  label, horizontal spaces, bar      "L|" / "|"  optional label, bar      "L" / ""  optional label, no bar
+    private const string BarRowStart = $@"(?<label>{Label})[ \t]+(?=\|)|(?<label>{OptLabel})\|";
+    private const string BarlessRowStart = $@"(?<label>{OptLabel})";
+
+    // Complete row predicate (multiline): a row start, a closing bar somewhere in the same run of body characters,
+    // and at least one body character.
     private static readonly Regex
         TabLineRegex = new(
-            $@"((?<label>{Label})[ \t]+(?=\|)|(?<label>{OptLabel})\|?|\|)(?={BodyChars}*\|){BodyChars}+",
+            $@"({BarRowStart}|\||{BarlessRowStart})(?={BodyChars}*\|){BodyChars}+",
             RegexOptions.Compiled);
 
-    // Splits inline tabs (e.g. "e|---| B|---|") at horizontal whitespace that follows a bar and precedes a row start.
-    // Horizontal whitespace only: a blank line between two blocks must stay a block boundary.
-    // A row start here is "L |", "L|", "|", or a bar-less labelled row "L---...|" (label directly followed by a
-    // body that reaches a closing bar before any whitespace). Bar-less rows REQUIRE a label and a closing pipe, so
-    // prose such as "| 3-5-7 |" or "| B-flat major |" never becomes a row.
+    // Splits inline tabs (e.g. "e|---| B|---|") at horizontal whitespace that follows a bar and precedes a row that
+    // satisfies the SAME complete predicate as TabLineRegex. Horizontal whitespace only: a blank line between two
+    // blocks must stay a block boundary.
+    // The one deliberate narrowing: inline, a row without an opening bar must carry a label whose first body
+    // character is a dash or digit and have at least 3 body characters (so "D0---5----|" and "E--0--|" split, while
+    // prose such as "| 3-5-7 |", "| B-flat major |" or "| 7-5 |" never becomes a row). Anonymous bar-less rows
+    // ("0---5----|") are fundamentally ambiguous with prose inline and are NOT split; see TabRowRecognitionParityTests.
     private static readonly Regex InlineSplitRegex =
-        new($@"(?<=\|)([ \t]+)(?={OptLabel}\||{Label}[ \t]+\||{Label}(?=-){BodyChars}*\|)", RegexOptions.Compiled);
+        new($@"(?<=\|)([ \t]+)(?=(?:{BarRowStart}|\||(?<label>{Label})(?=[-0-9])(?={BodyChars}{{3}}))(?={BodyChars}*\|){BodyChars}+)",
+            RegexOptions.Compiled);
 
     public List<TabBlock> Tokenize(string asciiTab)
     {
