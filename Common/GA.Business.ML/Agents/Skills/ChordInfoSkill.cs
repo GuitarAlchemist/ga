@@ -210,8 +210,8 @@ public sealed partial class ChordInfoSkill(ILogger<ChordInfoSkill> logger) : IOr
     // "accord de", and only with a stated quality, so the article "la" ("la gamme") is never a root.
     private static (string Root, string Quality)? TryParseFrench(string message)
     {
-        var match = FrenchChordRegex().Match(message);
-        if (!match.Success || !IsFrenchChordNotesRequest(message))
+        var match = FrenchChordNotesRequest(message);
+        if (!match.Success)
         {
             return null;
         }
@@ -227,12 +227,31 @@ public sealed partial class ChordInfoSkill(ILogger<ChordInfoSkill> logger) : IOr
         return (root, quality);
     }
 
-    // A named French chord is answered only when its notes are asked for; scale, fingering and capo
-    // questions that merely name a chord belong to other skills.
-    private static bool IsFrenchChordNotesRequest(string message) =>
-        FrenchChordRegex().IsMatch(message) &&
-        FrenchNotesAskedRegex().IsMatch(message) &&
-        !FrenchOtherTopicRegex().IsMatch(message);
+    // A named French chord is answered only when its notes are asked for. The request is the clause that
+    // names the chord, through the end of its sentence: a leading clause ("Je révise mes gammes." /
+    // "Sans capodastre,") is context, while a scale, fingering or capo word in the request itself
+    // means another skill owns the question.
+    private static Match FrenchChordNotesRequest(string message)
+    {
+        foreach (Match sentence in FrenchSentenceRegex().Matches(message))
+        {
+            var chord = FrenchChordRegex().Match(sentence.Value);
+            if (!chord.Success)
+            {
+                continue;
+            }
+
+            var request = sentence.Value[(sentence.Value.LastIndexOf(',', chord.Index) + 1)..];
+            if (FrenchNotesAskedRegex().IsMatch(request) && !FrenchOtherTopicRegex().IsMatch(request))
+            {
+                return chord;
+            }
+        }
+
+        return Match.Empty;
+    }
+
+    private static bool IsFrenchChordNotesRequest(string message) => FrenchChordNotesRequest(message).Success;
 
     private static string ToSolfege(string note) =>
         SolfegeNames["CDEFGAB".IndexOf(note[0])] + note[1..];
@@ -551,6 +570,9 @@ public sealed partial class ChordInfoSkill(ILogger<ChordInfoSkill> logger) : IOr
             2 => $"{notes[0]} and {notes[1]}",
             _ => $"{string.Join(", ", notes.Take(notes.Count - 1))}, and {notes[^1]}"
         };
+
+    [GeneratedRegex(@"[^.?!;]+", RegexOptions.CultureInvariant)]
+    private static partial Regex FrenchSentenceRegex();
 
     [GeneratedRegex(@"\b(?:notes?|[ée]pel\w*|compos\w*|contient|contiennent)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex FrenchNotesAskedRegex();

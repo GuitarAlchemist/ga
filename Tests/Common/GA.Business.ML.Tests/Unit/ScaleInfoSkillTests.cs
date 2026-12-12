@@ -112,6 +112,10 @@ public class ScaleInfoSkillTests
     [TestCase("What notes are in the C major scale? I'm using them to build chords.", "**C – D – E – F – G – A – B**")]
     [TestCase("What notes are in the A minor scale? I want to build chords from them.", "**A – B – C – D – E – F – G**")]
     [TestCase("What notes are in the C major scale? I'm using them to build chords in C major.", "**C – D – E – F – G – A – B**")]
+    // The key comes from the selected question, not from an earlier key in the context sentence.
+    [TestCase("I’m practising chords in C major. What notes are in the D major scale?", "**D – E – F# – G – A – B – C#**")]
+    [TestCase("What notes are in the D major scale? I’m practising chords in C major.", "**D – E – F# – G – A – B – C#**")]
+    [TestCase("I’m practising chords in A minor. What notes are in the E minor scale?", "**E – F# – G – A – B – C – D**")]
     public async Task AScaleQuestion_MentioningChordsAsContext_StillAnswers(string question, string notes)
     {
         var skill = MakeSkill();

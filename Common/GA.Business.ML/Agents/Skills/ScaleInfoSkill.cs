@@ -144,7 +144,8 @@ public sealed class ScaleInfoSkill(ILogger<ScaleInfoSkill> logger) : IOrchestrat
 
         if (UnsupportedScalePattern.IsMatch(message)) return false;
 
-        return (KeyPattern.IsMatch(message) || VariantPattern.IsMatch(message)) &&
+        var source = KeySource(message);
+        return (KeyPattern.IsMatch(source) || VariantPattern.IsMatch(source)) &&
                (q.Contains("note") || q.Contains("scale") || q.Contains("what is") ||
                 q.Contains("what's in") || q.Contains("tell me") || q.Contains("show me") ||
                 q.Contains("list") || q.Contains("play"));
@@ -162,11 +163,12 @@ public sealed class ScaleInfoSkill(ILogger<ScaleInfoSkill> logger) : IOrchestrat
 
         var withTab = TabRequestPattern.IsMatch(message);
 
-        var variantMatch = VariantPattern.Match(message);
+        var source = KeySource(message);
+        var variantMatch = VariantPattern.Match(source);
         if (variantMatch.Success)
             return Task.FromResult(DescribeVariant(variantMatch, withTab));
 
-        var match = KeyPattern.Match(message);
+        var match = KeyPattern.Match(source);
         if (!match.Success)
             return Task.FromResult(Decline("the question names no key"));
 
@@ -336,12 +338,7 @@ public sealed class ScaleInfoSkill(ILogger<ScaleInfoSkill> logger) : IOrchestrat
     /// </summary>
     private static bool IsAboutAChord(string message)
     {
-        // The last asking sentence is the question; a statement around it ("I know the notes of the C major
-        // scale." / "I'm using them to build chords in C major.") is context and does not decide.
-        var sentences = SentencePattern.Matches(message).Select(m => m.Value).ToList();
-        var first = sentences.LastOrDefault(AskingSentencePattern.IsMatch) ?? sentences.FirstOrDefault() ?? message;
-        if (!ChordNounPattern.IsMatch(first) && ScaleNotesPattern.IsMatch(first) &&
-            first.Contains("note", StringComparison.OrdinalIgnoreCase))
+        if (ScaleNotesQuestion(message) is not null)
         {
             return false;
         }
@@ -353,6 +350,30 @@ public sealed class ScaleInfoSkill(ILogger<ScaleInfoSkill> logger) : IOrchestrat
                                  message.Contains("note", StringComparison.OrdinalIgnoreCase) &&
                                  !ChordQuestionPattern.IsMatch(message);
         return !chordOnlyAsContext;
+    }
+
+    /// <summary>
+    /// The sentence that actually asks, when it is a scale-notes question without a chord noun: the last
+    /// asking sentence, or the first when none asks. A statement around it ("I know the notes of the C major
+    /// scale." / "I'm practising chords in C major.") is context and neither decides the route nor names the key.
+    /// </summary>
+    private static string? ScaleNotesQuestion(string message)
+    {
+        var sentences = SentencePattern.Matches(message).Select(m => m.Value).ToList();
+        var question = sentences.LastOrDefault(AskingSentencePattern.IsMatch) ?? sentences.FirstOrDefault() ?? message;
+        return !ChordNounPattern.IsMatch(question) && ScaleNotesPattern.IsMatch(question) &&
+               question.Contains("note", StringComparison.OrdinalIgnoreCase)
+            ? question
+            : null;
+    }
+
+    /// <summary>The key or scale is read from the selected question, falling back to the whole message.</summary>
+    private static string KeySource(string message)
+    {
+        var question = ScaleNotesQuestion(message);
+        return question is not null && (KeyPattern.IsMatch(question) || VariantPattern.IsMatch(question))
+            ? question
+            : message;
     }
 
     /// <summary>A key note raised or lowered by <paramref name="alter"/> semitones, keeping its letter.</summary>

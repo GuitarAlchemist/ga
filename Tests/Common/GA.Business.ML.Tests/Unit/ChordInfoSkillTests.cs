@@ -177,6 +177,9 @@ public class ChordInfoSkillTests
     [TestCase("Et l'accord de ré mineur, quelles notes ?", "D, F, A", "Ré, Fa et La")]
     [TestCase("Quelles sont les notes de l’accord de do majeur ?", "C, E, G", "Do, Mi et Sol")]
     [TestCase("Les notes de l'accord de fa dièse mineur ?", "F#, A, C#", "Fa#, La et Do#")]
+    // An excluded topic named only as context for the actual chord-note question.
+    [TestCase("Je révise mes gammes. Quelles sont les notes de l’accord de la mineur ?", "A, C, E", "La, Do et Mi")]
+    [TestCase("Sans capodastre, quelles sont les notes de l’accord de ré mineur ?", "D, F, A", "Ré, Fa et La")]
     public async Task AFrenchChordQuestion_AnswersExactlyTheThreeChordTones(string question, string canonical, string solfege)
     {
         var response = await Skill.ExecuteAsync(question);
@@ -225,6 +228,8 @@ public class ChordInfoSkillTests
     [TestCase("Montre-moi un doigté pour l'accord de ré mineur.")]
     [TestCase("J'ai un capodastre en case 3 et je joue une forme d'accord de la mineur. Quel accord on entend ?")]
     [TestCase("Quelles notes de la gamme sur l'accord de la mineur ?")]
+    [TestCase("Quelles sont les notes de l'accord de la mineur avec un capo en case 3 ?")]
+    [TestCase("Donne-moi le renversement de l'accord de ré mineur.")]
     public async Task AFrenchChordNamedInANonNotesRequest_Declines(string question)
     {
         var response = await Skill.ExecuteAsync(question);
@@ -245,7 +250,10 @@ public class ChordInfoSkillTests
     // Production keyword fallback: real router and real skill intents, embedding backend down, no model call.
     [TestCase("Quelles sont les notes de l'accord de la mineur ?", "skill.chordinfo", "Notes: A, C, E")]
     [TestCase("Et l'accord de ré mineur, quelles notes ?", "skill.chordinfo", "Notes: D, F, A")]
+    [TestCase("Je révise mes gammes. Quelles sont les notes de l’accord de la mineur ?", "skill.chordinfo", "Notes: A, C, E")]
+    [TestCase("Sans capodastre, quelles sont les notes de l’accord de ré mineur ?", "skill.chordinfo", "Notes: D, F, A")]
     [TestCase("Quelle gamme utiliser sur l'accord de la mineur ?", null, null)]
+    [TestCase("Quel est le renversement de l'accord de la mineur ?", null, null)]
     [TestCase("Montre-moi un doigté pour l'accord de ré mineur.", null, null)]
     [TestCase("J'ai un capodastre en case 3 et je joue une forme d'accord de la mineur. Quel accord on entend ?", null, null)]
     public async Task KeywordFallback_RoutesFrenchChordNotesOnly(string question, string? intentId, string? evidence)
