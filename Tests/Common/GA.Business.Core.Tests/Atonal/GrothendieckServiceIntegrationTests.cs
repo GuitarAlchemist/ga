@@ -15,12 +15,13 @@ public class GrothendieckServiceIntegrationTests
     public void ComputeDelta_AndCost_IsConsistent()
     {
         var source = new PitchClassSet([0, 4, 7]);
-        var target = new PitchClassSet([0, 3, 7]);
+        // C major triad -> Cmaj7: a real, non-zero ICV change (C minor shares the triad's vector, delta 0).
+        var target = new PitchClassSet([0, 4, 7, 11]);
         var sourceIcv = source.IntervalClassVector;
         var targetIcv = target.IntervalClassVector;
         var delta = _service.ComputeDelta(sourceIcv, targetIcv);
         var cost = _service.ComputeHarmonicCost(delta);
-        Assert.That(delta.L1Norm, Is.GreaterThan(0));
+        Assert.That(delta.L1Norm, Is.EqualTo(3));
         Assert.That(cost, Is.EqualTo(delta.L1Norm * 0.6));
     }
 
