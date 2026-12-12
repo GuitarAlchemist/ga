@@ -60,7 +60,14 @@ public sealed partial class TabAnalysisOrchestrationService(
             tabText = ExtractTabLines(query);
         }
 
+        // The compact-diagram rewrite above only runs without any '|' (so never on labelled ASCII); analyse the
+        // submission as-is so the tuning check sees the original labels.
         var analysis = await tabAnalyzer.AnalyzeAsync(tabText);
+        if (analysis.UnsupportedTuning is not null)
+        {
+            return presenter.FormatUnsupportedTuning(analysis.UnsupportedTuning, "PathOptimization");
+        }
+
         if (analysis.Events.Count == 0)
         {
             return new ChatResponse(
@@ -123,6 +130,9 @@ public sealed partial class TabAnalysisOrchestrationService(
     public async Task<ChatResponse> AnalyzeTabAsync(string tab, CancellationToken cancellationToken = default)
     {
         var result = await tabAnalyzer.AnalyzeAsync(tab);
+        if (result.UnsupportedTuning is not null)
+            return presenter.FormatUnsupportedTuning(result.UnsupportedTuning, "TabAnalysis");
+
         if (result.Events.Count == 0)
             return new ChatResponse("I detected tab but couldn't parse any chords.", [], DebugParams: new { Status = "Empty" });
 
@@ -151,6 +161,21 @@ public sealed partial class TabAnalysisOrchestrationService(
     }
 
     /// <summary>Extracts tab lines (containing <c>|</c> or <c>--</c>) from a query.</summary>
-    public static string ExtractTabLines(string query) =>
-        string.Join("\n", query.Split('\n').Where(l => l.Contains('|') || l.Contains("--")));
+    /// <remarks>
+    /// A dropped line between two tab lines leaves one blank separator, so separate blocks stay separate
+    /// (merging them would hide an unsupported block inside a longer, differently-shaped block).
+    /// </remarks>
+    public static string ExtractTabLines(string query)
+    {
+        var kept = new List<string>();
+        foreach (var line in query.Split('\n'))
+        {
+            if (line.Contains('|') || line.Contains("--"))
+                kept.Add(line);
+            else if (kept.Count > 0 && kept[^1].Length > 0)
+                kept.Add(string.Empty);
+        }
+
+        return string.Join("\n", kept).TrimEnd('\n');
+    }
 }

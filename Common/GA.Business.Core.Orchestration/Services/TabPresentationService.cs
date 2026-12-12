@@ -17,11 +17,43 @@ public class TabPresentationService(
     ProgressionSignalService signalService,
     StyleClassifierService styleClassifier)
 {
+    /// <summary>
+    ///     Abstention for a tab whose labels contradict the only supported tuning. Echoes the submission and the
+    ///     diagnosis; carries no chords, pitches, key, cadence, optimised tab, alternatives or cost.
+    /// </summary>
+    public ChatResponse FormatUnsupportedTuning(UnsupportedTuningDiagnosis diagnosis, string mode)
+    {
+        var narrative = new StringBuilder();
+        narrative.AppendLine(diagnosis.Message);
+        narrative.AppendLine();
+        narrative.AppendLine("Your tab, unchanged:");
+        narrative.AppendLine("```");
+        foreach (var block in diagnosis.Blocks)
+        {
+            foreach (var line in block.RawLines)
+                narrative.AppendLine(line);
+            narrative.AppendLine();
+        }
+
+        narrative.AppendLine("```");
+        narrative.AppendLine("Re-submit in Standard tuning (e B G D A E) to get an analysis or an optimised path.");
+
+        return new ChatResponse(
+            narrative.ToString().TrimEnd(),
+            [],
+            DebugParams: new { Mode = mode, Status = "UnsupportedTuning", Blocks = diagnosis.Blocks.Count });
+    }
+
     public ChatResponse FormatAnalysis(
         TabAnalysisResult result,
         List<NextChordSuggestionService.SuggestionResult>? suggestions = null,
         List<ModulationAnalyzer.ModulationTarget>? modulations = null)
     {
+        if (result.UnsupportedTuning is not null)
+        {
+            return FormatUnsupportedTuning(result.UnsupportedTuning, "TabAnalysis");
+        }
+
         if (result.Events.Count == 0)
         {
             return new ChatResponse(

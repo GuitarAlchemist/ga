@@ -9,7 +9,7 @@ using Models;
 public class TabTokenizer
 {
     // Regex to identify a tab line (unanchored to allow text prefixes).
-    // Examples that match: "e|---3---|", "E|---3---|", "---3-----|", "|---0-2-0|"
+    // Examples that match: "e|---3---|", "D |---3---|" (label, spaces, bar), "D---3---|", "E|---3---|", "---3-----|", "|---0-2-0|"
     // Examples that DON'T match (used to be false-positives, now rejected):
     //   "0146"                        — bare pitch-class-set notation
     //   "12-bar blues form"           — '12-b' has no pipe
@@ -32,12 +32,13 @@ public class TabTokenizer
     // and the existing anonymous-row positive control which uses pipes.
     private static readonly Regex
         TabLineRegex = new(
-            @"([A-Ga-g]?[#b]?\|?|\|)(?=[-0-9|hbp/\\svx~]*\|)[-0-9|hbp/\\svx~]+",
+            @"((?<label>[A-Ga-g][#b]?)[ \t]+(?=\|)|(?<label>[A-Ga-g]?[#b]?)\|?|\|)(?=[-0-9|hbp/\\svx~]*\|)[-0-9|hbp/\\svx~]+",
             RegexOptions.Compiled);
 
     // Regex to split inline tabs (e.g. "e|---| B|---|")
-    // Loosely: patterns that look like [Space][PossibleStringName][|]
-    private static readonly Regex InlineSplitRegex = new(@"(?<=\|)(\s+)(?=[A-Ga-g]?[#b]?\|)", RegexOptions.Compiled);
+    // Loosely: patterns that look like [Space][PossibleStringName][|]. Horizontal whitespace only: a blank
+    // line between two blocks must stay a block boundary, not be collapsed into one oversized block.
+    private static readonly Regex InlineSplitRegex = new(@"(?<=\|)([ \t]+)(?=[A-Ga-g]?[#b]?\|)", RegexOptions.Compiled);
 
     public List<TabBlock> Tokenize(string asciiTab)
     {
@@ -54,6 +55,7 @@ public class TabTokenizer
         var allLines = preProcessed.Split(["\r\n", "\r", "\n"], StringSplitOptions.None);
 
         var currentBlockLines = new List<string>();
+        var currentBlockLabels = new List<string?>();
 
         foreach (var line in allLines)
         {
@@ -65,14 +67,17 @@ public class TabTokenizer
                 // Extract only the tab part to ensure vertical alignment (removes "Analyze: " prefix)
                 var tabContent = match.Value;
                 currentBlockLines.Add(tabContent);
+                var label = match.Groups["label"].Value;
+                currentBlockLabels.Add(label.Length > 0 ? label : null);
             }
             else
             {
                 // End of a block?
                 if (currentBlockLines.Count > 0)
                 {
-                    ProcessBlock(currentBlockLines, blocks);
+                    ProcessBlock(currentBlockLines, currentBlockLabels, blocks);
                     currentBlockLines.Clear();
+                    currentBlockLabels.Clear();
                 }
             }
         }
@@ -80,13 +85,13 @@ public class TabTokenizer
         // Final block
         if (currentBlockLines.Count > 0)
         {
-            ProcessBlock(currentBlockLines, blocks);
+            ProcessBlock(currentBlockLines, currentBlockLabels, blocks);
         }
 
         return blocks;
     }
 
-    private static void ProcessBlock(List<string> lines, List<TabBlock> blocks)
+    private static void ProcessBlock(List<string> lines, List<string?> labels, List<TabBlock> blocks)
     {
         // Heuristic: Allow single string (bass line/riff) to 8 strings.
         if (lines.Count < 1 || lines.Count > 8)
@@ -97,7 +102,8 @@ public class TabTokenizer
         var block = new TabBlock
         {
             StringCount = lines.Count,
-            RawLines = [.. lines]
+            RawLines = [.. lines],
+            StringLabels = [.. labels]
         };
 
         // Normalize line lengths

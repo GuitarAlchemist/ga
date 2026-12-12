@@ -26,9 +26,19 @@ public class TabAnalysisService(
         // Check for hyphenated diagrams like x-x-0-2-3-1
         var hyphenMatch = Regex.Match(asciiTab, @"\b((?:[x\d]-){5}[x\d])\b");
 
+        // A real ASCII block (several rows, or any labelled row) always wins over the compact/hyphen shortcut:
+        // a row such as "e|-0-0-0-0-0-0-|" contains a hyphenated digit run but is not a diagram, and taking the
+        // shortcut would discard the submitted string labels (the tuning evidence).
+        var tokenized = _tokenizer.Tokenize(asciiTab);
+        var isRealAsciiTab = tokenized.Any(b => b.StringCount >= 2 || b.StringLabels.Any(l => l is not null));
+
         List<TabBlock> blocks;
 
-        if (compactMatch.Success)
+        if (isRealAsciiTab)
+        {
+            blocks = tokenized;
+        }
+        else if (compactMatch.Success)
         {
             var code = compactMatch.Groups[1].Value;
             var notes = new List<TabNote>();
@@ -76,7 +86,26 @@ public class TabAnalysisService(
         }
         else
         {
-            blocks = _tokenizer.Tokenize(asciiTab);
+            blocks = tokenized;
+        }
+
+        // Trust boundary: one check, here. The converter only knows Standard-tuning pitches, so a block whose
+        // labels contradict Standard is never converted. The whole submission abstains (the unsupported block is
+        // not dropped and the rest reconnected into a progression that was never submitted).
+        var unsupported = FindUnsupportedBlocks(blocks);
+        if (unsupported.Count > 0)
+        {
+            return new()
+            {
+                Events = [],
+                UnsupportedTuning = new(
+                    "Unsupported tuning: the submitted string labels (" +
+                    string.Join("; ", unsupported.Select(b => string.Join(" ", b.LabelsHighToLow) + " high-to-low")) +
+                    ") do not match Standard tuning (e B G D A E), which is the only tuning supported. " +
+                    "No notes, chords, key or cadence were inferred.",
+                    unsupported,
+                    asciiTab)
+            };
         }
 
         var events = new List<TabEvent>();
@@ -84,7 +113,6 @@ public class TabAnalysisService(
 
         foreach (var block in blocks)
         {
-            var tuningId = ResolveTuningId(block);
             foreach (var slice in block.Slices)
             {
                 if (slice.IsEmpty || slice.IsBarLine)
@@ -148,7 +176,7 @@ public class TabAnalysisService(
                     AnalysisEngine = AnalysisConstants.TabAnalysisEngine,
                     AnalysisVersion = "1.1",
                     Jobs = [],
-                    TuningId = tuningId,
+                    TuningId = AnalysisConstants.DefaultTuning,
                     PitchClassSetId = pcsSet.Id.ToString(),
                     ForteCode = forteCode
                 };
@@ -178,35 +206,32 @@ public class TabAnalysisService(
     // Standard tuning string labels, high string first (case-insensitive: "e" and "E" both appear in the wild).
     private static readonly string[] StandardLabelsHighFirst = ["E", "B", "G", "D", "A", "E"];
 
-    private static readonly Regex StringLabelRegex = new(@"^([A-Ga-g][#b]?)\|", RegexOptions.Compiled);
-
     /// <summary>
-    ///     The tab converter only knows Standard-tuning pitches. A block is certified Standard only when it
-    ///     carries no string labels (existing default convention) or every label matches Standard for its string.
-    ///     An explicit contradicting label (e.g. e,B,G,D,A,D) yields <c>Labeled:&lt;low-to-high labels&gt;</c>,
-    ///     preserving the evidence; downstream physical scoring treats any non-Standard TuningId as unavailable.
-    ///     No alternate-tuning pitches are computed here.
+    ///     A block is supported when it carries no string labels (existing default convention, also compact and
+    ///     hyphen diagrams) or every label matches Standard for its string. Labels come from the tokenizer.
+    ///     No alternate-tuning pitches are computed.
     /// </summary>
-    private static string ResolveTuningId(TabBlock block)
+    private static List<UnsupportedTabBlock> FindUnsupportedBlocks(List<TabBlock> blocks)
     {
-        if (block.RawLines.Count == 0)
+        var unsupported = new List<UnsupportedTabBlock>();
+        for (var blockIndex = 0; blockIndex < blocks.Count; blockIndex++)
         {
-            return AnalysisConstants.DefaultTuning; // compact / hyphen diagrams carry no labels
-        }
-
-        var labels = block.RawLines.Select(l => StringLabelRegex.Match(l) is { Success: true } m ? m.Groups[1].Value : null).ToList();
-        for (var i = 0; i < labels.Count; i++)
-        {
-            // Block line i is string (count-1-i) from the bottom; the tab converter maps it to the standard string of that index.
-            var expected = StandardLabelsHighFirst.Length - 1 - (labels.Count - 1 - i);
-            if (labels[i] is { } label
-                && (expected < 0 || !string.Equals(label, StandardLabelsHighFirst[expected], StringComparison.OrdinalIgnoreCase)))
+            var block = blocks[blockIndex];
+            var labels = block.StringLabels;
+            for (var i = 0; i < labels.Count; i++)
             {
-                return "Labeled:" + string.Join("-", labels.AsEnumerable().Reverse().Select(x => x ?? "?"));
+                // Block line i is string (count-1-i) from the bottom; the tab converter maps it to the standard string of that index.
+                var expected = StandardLabelsHighFirst.Length - 1 - (labels.Count - 1 - i);
+                if (labels[i] is { } label
+                    && (expected < 0 || !string.Equals(label, StandardLabelsHighFirst[expected], StringComparison.OrdinalIgnoreCase)))
+                {
+                    unsupported.Add(new(blockIndex, [.. labels.Select(l => l ?? "?")], [.. block.RawLines]));
+                    break;
+                }
             }
         }
 
-        return AnalysisConstants.DefaultTuning;
+        return unsupported;
     }
 
     private static string FormatDiagram(TabSlice slice)
