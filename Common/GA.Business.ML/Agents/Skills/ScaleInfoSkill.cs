@@ -136,7 +136,7 @@ public sealed class ScaleInfoSkill(ILogger<ScaleInfoSkill> logger) : IOrchestrat
         // Yield to ChordInfoSkill when the prompt is clearly about a chord rather
         // than a scale — "what notes are in a C major chord?" otherwise matches
         // both because "C major" + "note" satisfies our pattern.
-        if (q.Contains("chord")) return false;
+        if (IsAboutAChord(message)) return false;
 
         // Yield to RelativeKeySkill: "what is the relative minor of C major?"
         // names a key but asks for a related key, not for its notes.
@@ -144,7 +144,8 @@ public sealed class ScaleInfoSkill(ILogger<ScaleInfoSkill> logger) : IOrchestrat
 
         if (UnsupportedScalePattern.IsMatch(message)) return false;
 
-        return (KeyPattern.IsMatch(message) || VariantPattern.IsMatch(message)) &&
+        var source = KeySource(message);
+        return (KeyPattern.IsMatch(source) || VariantPattern.IsMatch(source)) &&
                (q.Contains("note") || q.Contains("scale") || q.Contains("what is") ||
                 q.Contains("what's in") || q.Contains("tell me") || q.Contains("show me") ||
                 q.Contains("list") || q.Contains("play"));
@@ -152,16 +153,22 @@ public sealed class ScaleInfoSkill(ILogger<ScaleInfoSkill> logger) : IOrchestrat
 
     public Task<AgentResponse> ExecuteAsync(string message, CancellationToken cancellationToken = default)
     {
+        // The semantic router calls this without CanHandle: "what are the notes of an A minor
+        // chord?" reached it, and the 7-note scale answered a chord question.
+        if (IsAboutAChord(message))
+            return Task.FromResult(Decline("the question is about a chord, not a scale"));
+
         if (UnsupportedScalePattern.IsMatch(message))
             return Task.FromResult(Decline("the question names a scale other than major, minor, pentatonic, blues, harmonic or melodic minor"));
 
         var withTab = TabRequestPattern.IsMatch(message);
 
-        var variantMatch = VariantPattern.Match(message);
+        var source = KeySource(message);
+        var variantMatch = VariantPattern.Match(source);
         if (variantMatch.Success)
             return Task.FromResult(DescribeVariant(variantMatch, withTab));
 
-        var match = KeyPattern.Match(message);
+        var match = KeyPattern.Match(source);
         if (!match.Success)
             return Task.FromResult(Decline("the question names no key"));
 
@@ -301,6 +308,73 @@ public sealed class ScaleInfoSkill(ILogger<ScaleInfoSkill> logger) : IOrchestrat
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
+
+    private static readonly Regex ChordNounPattern =
+        new(@"\b(chords?|triads?)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    // "A minor chord", "chord of A minor": the chord noun is attached to a key, so the chord is the subject.
+    private static readonly Regex KeyChordPattern =
+        new(@"\b[A-G][#b]?\s*(major|minor|maj|min)\s+(chords?|triads?)\b|\b(chords?|triads?)\s+(of|in)\s+[A-G][#b]?\s*(major|minor|maj|min)\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    // "what chords are in...", "which triads can I build...": chords are what is asked for.
+    private static readonly Regex ChordQuestionPattern =
+        new(@"\b(what|which|how\s+many)\s+(?:\w+\s+){0,2}(chords?|triads?)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex SentencePattern =
+        new(@"[^.?!]+[.?!]*", RegexOptions.Compiled);
+
+    // A sentence that asks (ends with "?" or opens with an interrogative or request word).
+    private static readonly Regex AskingSentencePattern =
+        new(@"\?\s*$|^\s*(what|which|how|name|list|give|show|tell|can|could|does|do|is|are)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex ScaleNotesPattern =
+        new(@"\bscales?\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>
+    /// Whether the question is about a chord or triad, which this skill does not answer. A chord noun
+    /// that is only context for a scale-notes question ("notes in the C major scale? I'm building
+    /// chords") does not count.
+    /// </summary>
+    private static bool IsAboutAChord(string message)
+    {
+        if (ScaleNotesQuestion(message) is not null)
+        {
+            return false;
+        }
+
+        if (KeyChordPattern.IsMatch(message)) return true;
+        if (!ChordNounPattern.IsMatch(message)) return false;
+
+        var chordOnlyAsContext = ScaleNotesPattern.IsMatch(message) &&
+                                 message.Contains("note", StringComparison.OrdinalIgnoreCase) &&
+                                 !ChordQuestionPattern.IsMatch(message);
+        return !chordOnlyAsContext;
+    }
+
+    /// <summary>
+    /// The sentence that actually asks, when it is a scale-notes question without a chord noun: the last
+    /// asking sentence, or the first when none asks. A statement around it ("I know the notes of the C major
+    /// scale." / "I'm practising chords in C major.") is context and neither decides the route nor names the key.
+    /// </summary>
+    private static string? ScaleNotesQuestion(string message)
+    {
+        var sentences = SentencePattern.Matches(message).Select(m => m.Value).ToList();
+        var question = sentences.LastOrDefault(AskingSentencePattern.IsMatch) ?? sentences.FirstOrDefault() ?? message;
+        return !ChordNounPattern.IsMatch(question) && ScaleNotesPattern.IsMatch(question) &&
+               question.Contains("note", StringComparison.OrdinalIgnoreCase)
+            ? question
+            : null;
+    }
+
+    /// <summary>The key or scale is read from the selected question, falling back to the whole message.</summary>
+    private static string KeySource(string message)
+    {
+        var question = ScaleNotesQuestion(message);
+        return question is not null && (KeyPattern.IsMatch(question) || VariantPattern.IsMatch(question))
+            ? question
+            : message;
+    }
 
     /// <summary>A key note raised or lowered by <paramref name="alter"/> semitones, keeping its letter.</summary>
     private static string Spell(Note.KeyNote note, int alter)
