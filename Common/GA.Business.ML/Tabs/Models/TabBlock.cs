@@ -19,4 +19,11 @@ public record TabBlock
     ///     Raw text lines for debugging/display.
     /// </summary>
     public List<string> RawLines { get; init; } = [];
+
+    /// <summary>
+    ///     String label as submitted on each line of <see cref="RawLines" /> (same order, top line first), or null
+    ///     when the line carries none. Captured by the tokenizer from the same match that accepted the line, so the
+    ///     label forms the parser accepts (<c>D|</c>, <c>D---</c>, <c>D |</c>) are exactly the ones recognised.
+    /// </summary>
+    public List<string?> StringLabels { get; init; } = [];
 }

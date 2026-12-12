@@ -129,20 +129,18 @@ public class NextChordSuggestionRealizationTests
     private const string OpenStringsIndexShape = "0-0-0-0-0-0";
 
     [Test]
-    public async Task AsciiTab_LabelledEBGDAD_IsNotCertifiedStandard_AndGeometryIsUnavailable()
+    public async Task AsciiTab_LabelledEBGDAD_AbstainsInsteadOfProducingAStandardPlaceholderDocument()
     {
-        // Labels high-to-low e,B,G,D,A,D: the bass string is D (MIDI 38 in Drop D), not E (40).
-        var current = await AsciiTabDocumentAsync("e|---0---|", "B|---0---|", "G|---0---|", "D|---0---|", "A|---0---|", "D|---0---|");
-        var sameIndexShape = IndexDocument(OpenStringsIndexShape);
-
-        var ranked = await SuggestAsync(current, sameIndexShape);
+        // Labels high-to-low e,B,G,D,A,D: the bass string is D (MIDI 38 in Drop D), not E (40). No document may be
+        // produced from standard-tuning placeholders; the labels are preserved on the result instead.
+        var result = await TestServices.CreateTabAnalysisService().AnalyzeAsync(
+            string.Join("\n", "e|---0---|", "B|---0---|", "G|---0---|", "D|---0---|", "A|---0---|", "D|---0---|"));
 
         Assert.Multiple(() =>
         {
-            Assert.That(current.TuningId, Is.Not.EqualTo(AnalysisConstants.DefaultTuning).IgnoreCase, "not certified Standard");
-            Assert.That(current.TuningId, Does.Contain("D-A-D-G-B-e"), "label evidence preserved low-to-high");
-            Assert.That(ranked[0].PhysicalGeometryKnown, Is.False, "geometry unavailable, not known");
-            Assert.That(ranked[0].PhysicalCost, Is.EqualTo(NextChordSuggestionService.UnavailablePhysicalCost), "not a zero");
+            Assert.That(result.Events, Is.Empty, "no placeholder-pitch event");
+            Assert.That(result.UnsupportedTuning, Is.Not.Null);
+            Assert.That(result.UnsupportedTuning!.Blocks.Single().LabelsHighToLow, Is.EqualTo(new[] { "e", "B", "G", "D", "A", "D" }));
         });
     }
 
