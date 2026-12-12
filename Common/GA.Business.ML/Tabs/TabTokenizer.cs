@@ -52,11 +52,12 @@ public class TabTokenizer
     // satisfies the SAME complete predicate as TabLineRegex. Horizontal whitespace only: a blank line between two
     // blocks must stay a block boundary.
     // The one deliberate narrowing: inline, a row without an opening bar must carry a label whose first body
-    // character is a dash or digit and have at least 3 body characters (so "D0---5----|" and "E--0--|" split, while
+    // character is a dash, digit, muted marker (x) or the opening bar itself ("D|0---5----" has no closing bar:
+    // the opening bar satisfies the closing-bar lookahead exactly as it does for multiline) and have at least 3 body characters (so "D0---5----|" and "E--0--|" split, while
     // prose such as "| 3-5-7 |", "| B-flat major |" or "| 7-5 |" never becomes a row). Anonymous bar-less rows
     // ("0---5----|") are fundamentally ambiguous with prose inline and are NOT split; see TabRowRecognitionParityTests.
     private static readonly Regex InlineSplitRegex =
-        new($@"(?<=\|)([ \t]+)(?=(?:{BarRowStart}|\||(?<label>{Label})(?=[-0-9])(?={BodyChars}{{3}}))(?={BodyChars}*\|){BodyChars}+)",
+        new($@"(?<=\|)([ \t]+)(?=(?:{BarRowStart}|\||(?<label>{Label})(?=[-0-9|x])(?={BodyChars}{{3}}))(?={BodyChars}*\|){BodyChars}+)",
             RegexOptions.Compiled);
 
     public List<TabBlock> Tokenize(string asciiTab)
