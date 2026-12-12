@@ -168,7 +168,7 @@ public class UnsupportedTuningAbstentionTests
         string.Format(rowForm, "e"), string.Format(rowForm, "B"), string.Format(rowForm, "G"),
         string.Format(rowForm, "D"), string.Format(rowForm, "A"), string.Format(rowForm, lowLabel));
 
-    private static void AssertAbstained(ChatResponse response)
+    internal static void AssertAbstained(ChatResponse response)
     {
         var text = response.NaturalLanguageAnswer;
         Assert.Multiple(() =>
@@ -184,7 +184,7 @@ public class UnsupportedTuningAbstentionTests
         });
     }
 
-    private static TabAnalysisOrchestrationService CreateOrchestration()
+    internal static TabAnalysisOrchestrationService CreateOrchestration()
     {
         var generator = TestServices.CreateGenerator();
         var index = TestServices.CreateTempIndex();

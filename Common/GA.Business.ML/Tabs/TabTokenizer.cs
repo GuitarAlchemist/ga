@@ -38,7 +38,9 @@ public class TabTokenizer
     // Regex to split inline tabs (e.g. "e|---| B|---|")
     // Loosely: patterns that look like [Space][PossibleStringName][|]. Horizontal whitespace only: a blank
     // line between two blocks must stay a block boundary, not be collapsed into one oversized block.
-    private static readonly Regex InlineSplitRegex = new(@"(?<=\|)([ \t]+)(?=[A-Ga-g]?[#b]?\|)", RegexOptions.Compiled);
+    // The lookahead is the same label grammar as TabLineRegex: "B|" and "B |" (label, horizontal spaces, bar).
+    private static readonly Regex InlineSplitRegex =
+        new(@"(?<=\|)([ \t]+)(?=[A-Ga-g]?[#b]?\||[A-Ga-g][#b]?[ \t]+\|)", RegexOptions.Compiled);
 
     public List<TabBlock> Tokenize(string asciiTab)
     {
@@ -56,6 +58,7 @@ public class TabTokenizer
 
         var currentBlockLines = new List<string>();
         var currentBlockLabels = new List<string?>();
+        var currentBlockBodies = new List<string>();
 
         foreach (var line in allLines)
         {
@@ -69,15 +72,17 @@ public class TabTokenizer
                 currentBlockLines.Add(tabContent);
                 var label = match.Groups["label"].Value;
                 currentBlockLabels.Add(label.Length > 0 ? label : null);
+                currentBlockBodies.Add(StripOuterPrefix(tabContent, label));
             }
             else
             {
                 // End of a block?
                 if (currentBlockLines.Count > 0)
                 {
-                    ProcessBlock(currentBlockLines, currentBlockLabels, blocks);
+                    ProcessBlock(currentBlockLines, currentBlockLabels, currentBlockBodies, blocks);
                     currentBlockLines.Clear();
                     currentBlockLabels.Clear();
+                    currentBlockBodies.Clear();
                 }
             }
         }
@@ -85,14 +90,37 @@ public class TabTokenizer
         // Final block
         if (currentBlockLines.Count > 0)
         {
-            ProcessBlock(currentBlockLines, currentBlockLabels, blocks);
+            ProcessBlock(currentBlockLines, currentBlockLabels, currentBlockBodies, blocks);
         }
 
         return blocks;
     }
 
-    private static void ProcessBlock(List<string> lines, List<string?> labels, List<TabBlock> blocks)
+    /// <summary>
+    ///     The musical body of a row: the matched text without its optional outer prefix (string label, horizontal
+    ///     whitespace after the label, one opening bar). Temporal columns are computed on bodies only, so prefix
+    ///     notation can never shift them. Interior and closing bars belong to the body and are kept.
+    /// </summary>
+    private static string StripOuterPrefix(string matched, string label)
     {
+        var start = label.Length;
+        while (start < matched.Length && (matched[start] == ' ' || matched[start] == '\t'))
+        {
+            start++;
+        }
+
+        if (start < matched.Length && matched[start] == '|')
+        {
+            start++;
+        }
+
+        return matched[start..];
+    }
+
+    private static void ProcessBlock(List<string> rawLines, List<string?> labels, List<string> bodies, List<TabBlock> blocks)
+    {
+        // Raw lines are display data; columns are computed on the normalized bodies.
+        var lines = bodies;
         // Heuristic: Allow single string (bass line/riff) to 8 strings.
         if (lines.Count < 1 || lines.Count > 8)
         {
@@ -102,7 +130,7 @@ public class TabTokenizer
         var block = new TabBlock
         {
             StringCount = lines.Count,
-            RawLines = [.. lines],
+            RawLines = [.. rawLines],
             StringLabels = [.. labels]
         };
 

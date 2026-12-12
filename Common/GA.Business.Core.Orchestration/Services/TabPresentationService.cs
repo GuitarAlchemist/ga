@@ -26,7 +26,7 @@ public class TabPresentationService(
         var narrative = new StringBuilder();
         narrative.AppendLine(diagnosis.Message);
         narrative.AppendLine();
-        narrative.AppendLine("Your tab, unchanged:");
+        narrative.AppendLine("Unsupported block(s) as submitted:");
         narrative.AppendLine("```");
         foreach (var block in diagnosis.Blocks)
         {
