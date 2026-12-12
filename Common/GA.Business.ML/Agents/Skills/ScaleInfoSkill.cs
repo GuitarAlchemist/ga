@@ -310,8 +310,33 @@ public sealed class ScaleInfoSkill(ILogger<ScaleInfoSkill> logger) : IOrchestrat
     private static readonly Regex ChordNounPattern =
         new(@"\b(chords?|triads?)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    /// <summary>Whether the question names a chord or triad, which this skill does not answer.</summary>
-    private static bool IsAboutAChord(string message) => ChordNounPattern.IsMatch(message);
+    // "A minor chord", "chord of A minor": the chord noun is attached to a key, so the chord is the subject.
+    private static readonly Regex KeyChordPattern =
+        new(@"\b[A-G][#b]?\s*(major|minor|maj|min)\s+(chords?|triads?)\b|\b(chords?|triads?)\s+(of|in)\s+[A-G][#b]?\s*(major|minor|maj|min)\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    // "what chords are in...", "which triads can I build...": chords are what is asked for.
+    private static readonly Regex ChordQuestionPattern =
+        new(@"\b(what|which|how\s+many)\s+(?:\w+\s+){0,2}(chords?|triads?)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex ScaleNotesPattern =
+        new(@"\bscales?\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>
+    /// Whether the question is about a chord or triad, which this skill does not answer. A chord noun
+    /// that is only context for a scale-notes question ("notes in the C major scale? I'm building
+    /// chords") does not count.
+    /// </summary>
+    private static bool IsAboutAChord(string message)
+    {
+        if (KeyChordPattern.IsMatch(message)) return true;
+        if (!ChordNounPattern.IsMatch(message)) return false;
+
+        var chordOnlyAsContext = ScaleNotesPattern.IsMatch(message) &&
+                                 message.Contains("note", StringComparison.OrdinalIgnoreCase) &&
+                                 !ChordQuestionPattern.IsMatch(message);
+        return !chordOnlyAsContext;
+    }
 
     /// <summary>A key note raised or lowered by <paramref name="alter"/> semitones, keeping its letter.</summary>
     private static string Spell(Note.KeyNote note, int alter)

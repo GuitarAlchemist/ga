@@ -108,6 +108,57 @@ public class ScaleInfoSkillTests
         });
     }
 
+    // A scale question that names chords only as the reason for asking is still a scale question.
+    [TestCase("What notes are in the C major scale? I'm using them to build chords.", "**C – D – E – F – G – A – B**")]
+    [TestCase("What notes are in the A minor scale? I want to build chords from them.", "**A – B – C – D – E – F – G**")]
+    public async Task AScaleQuestion_MentioningChordsAsContext_StillAnswers(string question, string notes)
+    {
+        var skill = MakeSkill();
+        var response = await skill.ExecuteAsync(question);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(skill.CanHandle(question), Is.True);
+            Assert.That(response.Declined, Is.False, response.Result);
+            Assert.That(response.Result, Does.Contain(notes));
+        });
+    }
+
+    // "What chords are in the C major scale?" asks for chords (DiatonicChordsSkill), not for notes.
+    [TestCase("What chords are in the C major scale?")]
+    [TestCase("Which chords can I build on the A minor scale?")]
+    [TestCase("Quelles sont les notes de l'accord de la mineur ?")]
+    [TestCase("Et l'accord de ré mineur, quelles notes ?")]
+    public async Task ADifferentQuestion_Declines(string question)
+    {
+        var skill = MakeSkill();
+        var response = await skill.ExecuteAsync(question);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(skill.CanHandle(question), Is.False);
+            Assert.That(response.Declined, Is.True, response.Result);
+        });
+    }
+
+    // Delivered answer: with the scale skill declining, the chord skill gives exactly the chord tones.
+    [TestCase("What are the notes of an A minor chord?", "A minor chord contains A, C, and E.", "7 notes")]
+    [TestCase("What notes are in a D minor chord?", "D minor chord contains D, F, and A.", "7 notes")]
+    public async Task AChordQuestion_IsAnsweredByTheChordSkillWithTheChordTones(string question, string expected, string notExpected)
+    {
+        Assert.That((await MakeSkill().ExecuteAsync(question)).Declined, Is.True);
+
+        var chord = new ChordInfoSkill(NullLogger<ChordInfoSkill>.Instance);
+        var response = await chord.ExecuteAsync(question);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(chord.CanHandle(question), Is.True);
+            Assert.That(response.Result, Is.EqualTo(expected));
+            Assert.That(response.Result, Does.Not.Contain(notExpected));
+        });
+    }
+
     [TestCase("What notes are in the A minor pentatonic scale?", true)]
     [TestCase("What is the G# harmonic minor scale?", true)]
     [TestCase("notes in the C major bebop scale", false)]
