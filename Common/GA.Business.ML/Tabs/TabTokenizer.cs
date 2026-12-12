@@ -56,9 +56,37 @@ public class TabTokenizer
     // the opening bar satisfies the closing-bar lookahead exactly as it does for multiline) and have at least 3 body characters (so "D0---5----|" and "E--0--|" split, while
     // prose such as "| 3-5-7 |", "| B-flat major |" or "| 7-5 |" never becomes a row). Anonymous bar-less rows
     // ("0---5----|") are fundamentally ambiguous with prose inline and are NOT split; see TabRowRecognitionParityTests.
+    // Row-boundary rule (one predicate, two preceding contexts):
+    //   after a bar            -> any row start (as before);
+    //   after a non-bar char   -> only a LABELLED row start. The previous row simply has no closing bar
+    //                             ("|0---|5---" then "D|0---|5---|"). A label is the evidence that makes the boundary
+    //                             unambiguous. An anonymous "|" successor is not: see AmbiguousBoundaryRegex.
+    private const string LabelledRowStart =
+        $@"(?<label>{Label})[ \t]+(?=\|)|(?<label>{Label})\|";
+    private const string InlineBarlessLabelled = $@"(?<label>{Label})(?=[-0-9|x])(?={BodyChars}{{3}})";
+    // An anonymous row opened by a bar needs no closing bar of its own (the opening bar is its bar, exactly as in
+    // multiline), but inline it must look like a row: an opening bar, then a dash/digit/muted marker, then body.
+    private const string AnonymousBarredRow = $@"(?=\|[-0-9x]{BodyChars}{{2}}){BodyChars}+";
+    private const string NonBarBodyChar = @"[-0-9hbp/\\vx~]";
+
     private static readonly Regex InlineSplitRegex =
-        new($@"(?<=\|)([ \t]+)(?=(?:{BarRowStart}|\||(?<label>{Label})(?=[-0-9|x])(?={BodyChars}{{3}}))(?={BodyChars}*\|){BodyChars}+)",
+        new($@"(?:(?<=\|)([ \t]+)(?=(?:(?:{BarRowStart}|{InlineBarlessLabelled})(?={BodyChars}*\|){BodyChars}+|{AnonymousBarredRow}))"
+            + $@"|(?<={NonBarBodyChar})([ \t]+)(?=(?:{LabelledRowStart}|{InlineBarlessLabelled})(?={BodyChars}*\|){BodyChars}+))",
             RegexOptions.Compiled);
+
+    // A token with an opening bar but no closing bar, whitespace, then an ANONYMOUS barred token ("|0---|5--- |0---|5---|").
+    // Rows cannot contain whitespace, so this is either two rows or one row written with a space between measures;
+    // the two readings give different strings and different timing, and nothing in the text decides between them.
+    private static readonly Regex AmbiguousBoundaryRegex =
+        new($@"(?<=(?:^|\s)(?:{Label})?\|[-0-9hbp/\\vx~|]*{NonBarBodyChar})[ \t]+(?=\|[-0-9hbp/\\vx~|]{{3,}})",
+            RegexOptions.Compiled | RegexOptions.Multiline);
+
+    /// <summary>
+    ///     True when a same-line boundary between two rows cannot be established (see <see cref="AmbiguousBoundaryRegex" />).
+    ///     Callers decline analysis instead of guessing; newline-separated input never reports this.
+    /// </summary>
+    public bool HasAmbiguousRowBoundary(string asciiTab) =>
+        !string.IsNullOrWhiteSpace(asciiTab) && AmbiguousBoundaryRegex.IsMatch(asciiTab);
 
     public List<TabBlock> Tokenize(string asciiTab)
     {

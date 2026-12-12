@@ -68,6 +68,11 @@ public sealed partial class TabAnalysisOrchestrationService(
             return presenter.FormatUnsupportedTuning(analysis.UnsupportedTuning, "PathOptimization");
         }
 
+        if (analysis.AmbiguousBoundary is not null)
+        {
+            return presenter.FormatAmbiguousBoundary(analysis.AmbiguousBoundary, "PathOptimization");
+        }
+
         if (analysis.Events.Count == 0)
         {
             return new ChatResponse(
@@ -132,6 +137,9 @@ public sealed partial class TabAnalysisOrchestrationService(
         var result = await tabAnalyzer.AnalyzeAsync(tab);
         if (result.UnsupportedTuning is not null)
             return presenter.FormatUnsupportedTuning(result.UnsupportedTuning, "TabAnalysis");
+
+        if (result.AmbiguousBoundary is not null)
+            return presenter.FormatAmbiguousBoundary(result.AmbiguousBoundary, "TabAnalysis");
 
         if (result.Events.Count == 0)
             return new ChatResponse("I detected tab but couldn't parse any chords.", [], DebugParams: new { Status = "Empty" });

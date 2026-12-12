@@ -21,6 +21,20 @@ public class TabAnalysisService(
 
     public async Task<TabAnalysisResult> AnalyzeAsync(string asciiTab)
     {
+        // Row boundary that cannot be established from a same-line layout: decline, never guess a split.
+        if (_tokenizer.HasAmbiguousRowBoundary(asciiTab))
+        {
+            return new()
+            {
+                Events = [],
+                AmbiguousBoundary = new(
+                    "Ambiguous tab layout: on one line, a row without a closing bar is followed by a row that also starts with a bar, " +
+                    "so it cannot be told whether they are two strings or one string written with a space between measures. " +
+                    "No notes, chords, key or cadence were inferred. Put each string on its own line (or end each row with a closing bar |) and re-submit.",
+                    asciiTab)
+            };
+        }
+
         // Check for compact diagrams like x02210 or 3x0003
         var compactMatch = Regex.Match(asciiTab, @"\b([x\d]{6})\b");
         // Check for hyphenated diagrams like x-x-0-2-3-1

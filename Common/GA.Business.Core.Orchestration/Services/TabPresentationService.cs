@@ -44,6 +44,23 @@ public class TabPresentationService(
             DebugParams: new { Mode = mode, Status = "UnsupportedTuning", Blocks = diagnosis.Blocks.Count });
     }
 
+    /// <summary>Abstention for a tab whose row boundaries are ambiguous. Echoes the submission; infers nothing.</summary>
+    public ChatResponse FormatAmbiguousBoundary(AmbiguousRowBoundaryDiagnosis diagnosis, string mode)
+    {
+        var narrative = new StringBuilder();
+        narrative.AppendLine(diagnosis.Message);
+        narrative.AppendLine();
+        narrative.AppendLine("Submitted:");
+        narrative.AppendLine("```");
+        narrative.AppendLine(diagnosis.SubmittedTab);
+        narrative.AppendLine("```");
+
+        return new ChatResponse(
+            narrative.ToString().TrimEnd(),
+            [],
+            DebugParams: new { Mode = mode, Status = "AmbiguousRowBoundary" });
+    }
+
     public ChatResponse FormatAnalysis(
         TabAnalysisResult result,
         List<NextChordSuggestionService.SuggestionResult>? suggestions = null,
@@ -52,6 +69,11 @@ public class TabPresentationService(
         if (result.UnsupportedTuning is not null)
         {
             return FormatUnsupportedTuning(result.UnsupportedTuning, "TabAnalysis");
+        }
+
+        if (result.AmbiguousBoundary is not null)
+        {
+            return FormatAmbiguousBoundary(result.AmbiguousBoundary, "TabAnalysis");
         }
 
         if (result.Events.Count == 0)

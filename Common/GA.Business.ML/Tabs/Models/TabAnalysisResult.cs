@@ -15,7 +15,16 @@ public record TabAnalysisResult
     ///     standard-tuning placeholders. The submission is preserved here for the caller to echo back.
     /// </summary>
     public UnsupportedTuningDiagnosis? UnsupportedTuning { get; init; }
+
+    /// <summary>
+    ///     Set when a same-line row boundary cannot be established, so the submission is declined rather than guessed.
+    ///     <see cref="Events" /> is empty on purpose; the submission is preserved verbatim.
+    /// </summary>
+    public AmbiguousRowBoundaryDiagnosis? AmbiguousBoundary { get; init; }
 }
+
+/// <summary>Why a tab was declined as ambiguous, with the submission preserved verbatim.</summary>
+public record AmbiguousRowBoundaryDiagnosis(string Message, string SubmittedTab);
 
 /// <summary>Why a tab was not analysed, with the submitted evidence preserved verbatim.</summary>
 /// <param name="Message">Human-readable diagnosis.</param>
