@@ -319,6 +319,9 @@ public sealed class ScaleInfoSkill(ILogger<ScaleInfoSkill> logger) : IOrchestrat
     private static readonly Regex ChordQuestionPattern =
         new(@"\b(what|which|how\s+many)\s+(?:\w+\s+){0,2}(chords?|triads?)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    private static readonly Regex FirstSentencePattern =
+        new(@"^[^.?!]*", RegexOptions.Compiled);
+
     private static readonly Regex ScaleNotesPattern =
         new(@"\bscales?\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
@@ -329,6 +332,15 @@ public sealed class ScaleInfoSkill(ILogger<ScaleInfoSkill> logger) : IOrchestrat
     /// </summary>
     private static bool IsAboutAChord(string message)
     {
+        // The first sentence is the question; a later one ("I'm using them to build chords in C major")
+        // is context and cannot turn a scale-notes question into a chord question.
+        var first = FirstSentencePattern.Match(message).Value;
+        if (!ChordNounPattern.IsMatch(first) && ScaleNotesPattern.IsMatch(first) &&
+            first.Contains("note", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
         if (KeyChordPattern.IsMatch(message)) return true;
         if (!ChordNounPattern.IsMatch(message)) return false;
 

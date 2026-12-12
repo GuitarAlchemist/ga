@@ -1,5 +1,6 @@
 namespace GA.Business.ML.Tests.Unit;
 
+using GA.Business.ML.Agents;
 using GA.Business.ML.Agents.Skills;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -165,5 +166,53 @@ public class ChordInfoSkillTests
         var response = await Skill.ExecuteAsync("Which chords contain both E and G#?");
 
         Assert.That(response.Result.Split("aug**").Length - 1, Is.EqualTo(1), response.Result);
+    }
+
+    // French chord-note questions (#991). Canonical pitches live in the evidence; the answer span is solfège.
+    [TestCase("Quelles sont les notes de l'accord de la mineur ?", "A, C, E", "La, Do et Mi")]
+    [TestCase("Et l'accord de ré mineur, quelles notes ?", "D, F, A", "Ré, Fa et La")]
+    [TestCase("Quelles sont les notes de l’accord de do majeur ?", "C, E, G", "Do, Mi et Sol")]
+    [TestCase("Les notes de l'accord de fa dièse mineur ?", "F#, A, C#", "Fa#, La et Do#")]
+    public async Task AFrenchChordQuestion_AnswersExactlyTheThreeChordTones(string question, string canonical, string solfege)
+    {
+        var response = await Skill.ExecuteAsync(question);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Skill.CanHandle(question), Is.True);
+            Assert.That(response.Declined, Is.False, response.Result);
+            Assert.That(response.Evidence, Does.Contain($"Notes: {canonical}"));
+            Assert.That(response.Result, Does.Contain($"contient {solfege}."));
+            Assert.That(response.Result, Does.Not.Contain("gamme"));
+        });
+    }
+
+    // A French scale request, or an article "la", is not a chord question.
+    [TestCase("Quelles sont les notes de la gamme de la mineur ?")]
+    [TestCase("Quelles sont les notes de la gamme de do majeur ?")]
+    [TestCase("Les notes de la triade sont Ré et Fa")]
+    public async Task AFrenchNonChordQuestion_IsNotCaptured(string question)
+    {
+        var response = await Skill.ExecuteAsync(question);
+
+        Assert.That(response.Evidence, Has.None.StartsWith("Notes: D, F, A"));
+        Assert.That(response.Result, Does.Not.Contain("contient"), response.Result);
+    }
+
+    // Keyword stub, not the semantic router: first skill whose CanHandle accepts the message answers.
+    [Test]
+    public async Task TheMixedLanguageFollowUp_IsAnsweredByTheChordSkillNotTheScaleSkill()
+    {
+        IOrchestratorSkill[] skills = [new ScaleInfoSkill(NullLogger<ScaleInfoSkill>.Instance), Skill];
+        const string followUp = "Et l'accord de ré mineur, quelles notes ?";
+
+        var chosen = skills.First(s => s.CanHandle(followUp));
+        var response = await chosen.ExecuteAsync(followUp);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(chosen, Is.SameAs(Skill));
+            Assert.That(response.Evidence, Does.Contain("Notes: D, F, A"));
+        });
     }
 }

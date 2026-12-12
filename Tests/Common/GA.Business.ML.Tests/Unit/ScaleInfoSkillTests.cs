@@ -111,6 +111,7 @@ public class ScaleInfoSkillTests
     // A scale question that names chords only as the reason for asking is still a scale question.
     [TestCase("What notes are in the C major scale? I'm using them to build chords.", "**C – D – E – F – G – A – B**")]
     [TestCase("What notes are in the A minor scale? I want to build chords from them.", "**A – B – C – D – E – F – G**")]
+    [TestCase("What notes are in the C major scale? I'm using them to build chords in C major.", "**C – D – E – F – G – A – B**")]
     public async Task AScaleQuestion_MentioningChordsAsContext_StillAnswers(string question, string notes)
     {
         var skill = MakeSkill();
