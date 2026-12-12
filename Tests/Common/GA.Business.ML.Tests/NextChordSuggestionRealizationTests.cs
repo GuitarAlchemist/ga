@@ -124,6 +124,56 @@ public class NextChordSuggestionRealizationTests
         Assert.That(ranked[0].PhysicalCost, Is.GreaterThan(0.0));
     }
 
+    // ---- real ASCII-tab producer: string labels are tuning evidence -----------------------------------------
+
+    private const string OpenStringsIndexShape = "0-0-0-0-0-0";
+
+    [Test]
+    public async Task AsciiTab_LabelledEBGDAD_IsNotCertifiedStandard_AndGeometryIsUnavailable()
+    {
+        // Labels high-to-low e,B,G,D,A,D: the bass string is D (MIDI 38 in Drop D), not E (40).
+        var current = await AsciiTabDocumentAsync("e|---0---|", "B|---0---|", "G|---0---|", "D|---0---|", "A|---0---|", "D|---0---|");
+        var sameIndexShape = IndexDocument(OpenStringsIndexShape);
+
+        var ranked = await SuggestAsync(current, sameIndexShape);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(current.TuningId, Is.Not.EqualTo(AnalysisConstants.DefaultTuning).IgnoreCase, "not certified Standard");
+            Assert.That(current.TuningId, Does.Contain("D-A-D-G-B-e"), "label evidence preserved low-to-high");
+            Assert.That(ranked[0].PhysicalGeometryKnown, Is.False, "geometry unavailable, not known");
+            Assert.That(ranked[0].PhysicalCost, Is.EqualTo(NextChordSuggestionService.UnavailablePhysicalCost), "not a zero");
+        });
+    }
+
+    [Test]
+    public async Task AsciiTab_LabelledEBGDAE_StillResolvesStandard_AndSameIndexShapeCostsZero()
+    {
+        var current = await AsciiTabDocumentAsync("e|---0---|", "B|---0---|", "G|---0---|", "D|---0---|", "A|---0---|", "E|---0---|");
+        var ranked = await SuggestAsync(current, IndexDocument(OpenStringsIndexShape));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(current.TuningId, Is.EqualTo(AnalysisConstants.DefaultTuning));
+            Assert.That(ranked[0].PhysicalGeometryKnown, Is.True);
+            Assert.That(ranked[0].PhysicalCost, Is.EqualTo(0.0));
+        });
+    }
+
+    [Test]
+    public async Task AsciiTab_Unlabelled_KeepsTheStandardDefaultConvention()
+    {
+        var current = await AsciiTabDocumentAsync("|---0---|", "|---0---|", "|---0---|", "|---0---|", "|---0---|", "|---0---|");
+        var ranked = await SuggestAsync(current, IndexDocument(OpenStringsIndexShape));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(current.TuningId, Is.EqualTo(AnalysisConstants.DefaultTuning));
+            Assert.That(ranked[0].PhysicalGeometryKnown, Is.True);
+            Assert.That(ranked[0].PhysicalCost, Is.EqualTo(0.0));
+        });
+    }
+
     // ---- helpers -------------------------------------------------------------------------------------------
 
     private static async Task<List<NextChordSuggestionService.SuggestionResult>> SuggestAsync(
@@ -133,6 +183,12 @@ public class NextChordSuggestionRealizationTests
         var index = new InMemoryIndex([.. candidates.Select(c => c with { Embedding = embedding })]);
         var service = new NextChordSuggestionService(new SpectralRetrievalService(index), new PhysicalCostService());
         return await service.SuggestNextAsync(current with { Embedding = embedding }, topK: 10);
+    }
+
+    private static async Task<ChordVoicingRagDocument> AsciiTabDocumentAsync(params string[] highToLowLines)
+    {
+        var result = await TestServices.CreateTabAnalysisService().AnalyzeAsync(string.Join("\n", highToLowLines));
+        return result.Events.Single().Document;
     }
 
     private static async Task<ChordVoicingRagDocument> TabDocumentAsync(string hyphenTab)
