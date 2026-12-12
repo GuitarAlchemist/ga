@@ -84,6 +84,7 @@ public class TabAnalysisService(
 
         foreach (var block in blocks)
         {
+            var tuningId = ResolveTuningId(block);
             foreach (var slice in block.Slices)
             {
                 if (slice.IsEmpty || slice.IsBarLine)
@@ -147,7 +148,7 @@ public class TabAnalysisService(
                     AnalysisEngine = AnalysisConstants.TabAnalysisEngine,
                     AnalysisVersion = "1.1",
                     Jobs = [],
-                    TuningId = AnalysisConstants.DefaultTuning,
+                    TuningId = tuningId,
                     PitchClassSetId = pcsSet.Id.ToString(),
                     ForteCode = forteCode
                 };
@@ -172,6 +173,40 @@ public class TabAnalysisService(
             : null;
 
         return new() { Events = events, DetectedCadence = cadenceString };
+    }
+
+    // Standard tuning string labels, high string first (case-insensitive: "e" and "E" both appear in the wild).
+    private static readonly string[] StandardLabelsHighFirst = ["E", "B", "G", "D", "A", "E"];
+
+    private static readonly Regex StringLabelRegex = new(@"^([A-Ga-g][#b]?)\|", RegexOptions.Compiled);
+
+    /// <summary>
+    ///     The tab converter only knows Standard-tuning pitches. A block is certified Standard only when it
+    ///     carries no string labels (existing default convention) or every label matches Standard for its string.
+    ///     An explicit contradicting label (e.g. e,B,G,D,A,D) yields <c>Labeled:&lt;low-to-high labels&gt;</c>,
+    ///     preserving the evidence; downstream physical scoring treats any non-Standard TuningId as unavailable.
+    ///     No alternate-tuning pitches are computed here.
+    /// </summary>
+    private static string ResolveTuningId(TabBlock block)
+    {
+        if (block.RawLines.Count == 0)
+        {
+            return AnalysisConstants.DefaultTuning; // compact / hyphen diagrams carry no labels
+        }
+
+        var labels = block.RawLines.Select(l => StringLabelRegex.Match(l) is { Success: true } m ? m.Groups[1].Value : null).ToList();
+        for (var i = 0; i < labels.Count; i++)
+        {
+            // Block line i is string (count-1-i) from the bottom; the tab converter maps it to the standard string of that index.
+            var expected = StandardLabelsHighFirst.Length - 1 - (labels.Count - 1 - i);
+            if (labels[i] is { } label
+                && (expected < 0 || !string.Equals(label, StandardLabelsHighFirst[expected], StringComparison.OrdinalIgnoreCase)))
+            {
+                return "Labeled:" + string.Join("-", labels.AsEnumerable().Reverse().Select(x => x ?? "?"));
+            }
+        }
+
+        return AnalysisConstants.DefaultTuning;
     }
 
     private static string FormatDiagram(TabSlice slice)
