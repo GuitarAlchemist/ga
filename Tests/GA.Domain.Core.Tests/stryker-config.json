@@ -1,0 +1,11 @@
+{
+  "stryker-config": {
+    "project": "GA.Domain.Core.csproj",
+    "mutate": [
+      "**/Theory/Atonal/AtonalExtensions.cs"
+    ],
+    "reporters": [ "json", "progress" ],
+    "additional-timeout": 5000,
+    "thresholds": { "high": 80, "low": 60, "break": 0 }
+  }
+}

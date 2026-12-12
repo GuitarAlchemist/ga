@@ -1,0 +1,30 @@
+{
+  "schema": "domain-mutation-snapshot/0.1",
+  "date": "2026-12-12",
+  "base_sha": "88a89dcc9e1945d6bdc47563b521c9d58bf50a52",
+  "tool": "dotnet-stryker 5.1.0 (pinned in .config/dotnet-tools.json)",
+  "runner": "GitHub Actions ubuntu (Linux 7.0.0-1020-azure), .NET SDK 10.0.404",
+  "command": "cd Tests/GA.Domain.Core.Tests && dotnet tool run dotnet-stryker --config-file stryker-config.json --output <dir>",
+  "scope": "Common/GA.Domain.Core/Theory/Atonal/AtonalExtensions.cs",
+  "tests_discovered": 728,
+  "tested_mutants": 10,
+  "runs": [
+    {"name": "baseline", "tests": "existing only", "killed": 6, "survived": 4, "timeout": 0, "no_coverage": 0, "score_pct": 60.0,
+     "survivors": [1584, 1590, 1591, 1594]},
+    {"name": "oracle-no-paramname", "tests": "existing + IntervalClassVectorOracleTests", "killed": 7, "survived": 3, "timeout": 0, "no_coverage": 0, "score_pct": 70.0,
+     "survivors": [1584, 1591, 1594]},
+    {"name": "oracle-with-paramname", "tests": "existing + IntervalClassVectorOracleTests (null ParamName asserted)", "killed": 8, "survived": 2, "timeout": 0, "no_coverage": 0, "score_pct": 80.0,
+     "survivors": [1591, 1594]}
+  ],
+  "same_mutants_compared": true,
+  "mutant_ids_note": "ids 1584-1600 identical across the three runs (same source, deterministic enumeration)",
+  "mutant_detail": {
+    "1584": "removes ArgumentNullException.ThrowIfNull; killed only once ParamName is asserted (downstream also threw ANE)",
+    "1590": "Norm.Value > 0 -> < 0; survived because existing cache test compared two paths sharing ComputeIntervalClassVector; killed by independent oracle",
+    "1591": "Norm.Value > 0 -> >= 0; likely equivalent: IntervalClassVectorId.ToValue reads only classes 1..6, ignoring class 0",
+    "1594": "mask |= -> ^=; equivalent: pitch classes in a sorted set are distinct, so each bit is set once"
+  },
+  "negative_control": "IntervalClassVectorOracleTests.NegativeControl_LinearDistanceOracle_IsDetected (min(d,6) instead of circular distance) mismatches > 0 masks",
+  "verdict": "PASS for the oracle (4096/4096 masks agree, both PitchClassSet path and general path); mutation gain 60 -> 80 is on a 10-mutant scope and is not a general claim. Remaining 2 survivors judged equivalent, not proven.",
+  "not_done": ["benchmarks", "Learn journal publication", "broader Domain.Core scope"]
+}
