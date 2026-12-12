@@ -1,6 +1,6 @@
 {
   "domain": "invariants",
-  "emitted_at": "2026-12-12T00:59:48Z",
+  "emitted_at": "2026-12-12T23:31:58Z",
   "metric_name": "invariant_pass_ratio",
   "metric_value": 1.0,
   "oracle_status": "ok",
