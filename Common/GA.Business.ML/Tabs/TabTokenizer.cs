@@ -30,17 +30,25 @@ public class TabTokenizer
     // Anonymous-row tab without pipes (extremely rare in the wild) IS
     // rejected — pinned by Tokenize_BareDigitProseInputs_NoLongerProduceNoteSlices
     // and the existing anonymous-row positive control which uses pipes.
+    // Shared row grammar. TabLineRegex (multiline rows) and InlineSplitRegex (row boundaries inside one line)
+    // are both composed from these pieces so the two layouts cannot drift apart.
+    private const string Label = @"[A-Ga-g][#b]?";
+    private const string OptLabel = @"[A-Ga-g]?[#b]?";
+    private const string BodyChars = @"[-0-9|hbp/\\svx~]";
+
+    // A row start: "L |" (label, horizontal spaces, bar) | "L|" / "L" / "|" (optional label, optional bar).
     private static readonly Regex
         TabLineRegex = new(
-            @"((?<label>[A-Ga-g][#b]?)[ \t]+(?=\|)|(?<label>[A-Ga-g]?[#b]?)\|?|\|)(?=[-0-9|hbp/\\svx~]*\|)[-0-9|hbp/\\svx~]+",
+            $@"((?<label>{Label})[ \t]+(?=\|)|(?<label>{OptLabel})\|?|\|)(?={BodyChars}*\|){BodyChars}+",
             RegexOptions.Compiled);
 
-    // Regex to split inline tabs (e.g. "e|---| B|---|")
-    // Loosely: patterns that look like [Space][PossibleStringName][|]. Horizontal whitespace only: a blank
-    // line between two blocks must stay a block boundary, not be collapsed into one oversized block.
-    // The lookahead is the same label grammar as TabLineRegex: "B|" and "B |" (label, horizontal spaces, bar).
+    // Splits inline tabs (e.g. "e|---| B|---|") at horizontal whitespace that follows a bar and precedes a row start.
+    // Horizontal whitespace only: a blank line between two blocks must stay a block boundary.
+    // A row start here is "L |", "L|", "|", or a bar-less labelled row "L---...|" (label directly followed by a
+    // body that reaches a closing bar before any whitespace). Bar-less rows REQUIRE a label and a closing pipe, so
+    // prose such as "| 3-5-7 |" or "| B-flat major |" never becomes a row.
     private static readonly Regex InlineSplitRegex =
-        new(@"(?<=\|)([ \t]+)(?=[A-Ga-g]?[#b]?\||[A-Ga-g][#b]?[ \t]+\|)", RegexOptions.Compiled);
+        new($@"(?<=\|)([ \t]+)(?={OptLabel}\||{Label}[ \t]+\||{Label}(?=-){BodyChars}*\|)", RegexOptions.Compiled);
 
     public List<TabBlock> Tokenize(string asciiTab)
     {
