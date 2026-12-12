@@ -125,6 +125,22 @@ public class ScaleInfoSkillTests
         });
     }
 
+    // The actual question, not the first sentence, decides: a leading scale-notes statement is context.
+    [TestCase("I know the notes of the C major scale. What chords can I build in C major?")]
+    [TestCase("I know the notes of the A minor scale. Which triads can I build from them?")]
+    public async Task ALeadingScaleStatement_BeforeAChordQuestion_Declines(string question)
+    {
+        var skill = MakeSkill();
+        var response = await skill.ExecuteAsync(question);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(skill.CanHandle(question), Is.False);
+            Assert.That(response.Declined, Is.True, response.Result);
+            Assert.That(response.Result, Does.Not.Contain("C – D – E"));
+        });
+    }
+
     // "What chords are in the C major scale?" asks for chords (DiatonicChordsSkill), not for notes.
     [TestCase("What chords are in the C major scale?")]
     [TestCase("Which chords can I build on the A minor scale?")]

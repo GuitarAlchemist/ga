@@ -106,7 +106,7 @@ public sealed partial class ChordInfoSkill(ILogger<ChordInfoSkill> logger) : IOr
         }
 
         return ChordQuestionRegex().IsMatch(message) ||
-               FrenchChordRegex().IsMatch(message) ||
+               IsFrenchChordNotesRequest(message) ||
                (HasChordIntent(message) && CompactChordRegex().IsMatch(message)) ||
                NoteSetQuestionRegex().IsMatch(message);
     }
@@ -211,7 +211,7 @@ public sealed partial class ChordInfoSkill(ILogger<ChordInfoSkill> logger) : IOr
     private static (string Root, string Quality)? TryParseFrench(string message)
     {
         var match = FrenchChordRegex().Match(message);
-        if (!match.Success)
+        if (!match.Success || !IsFrenchChordNotesRequest(message))
         {
             return null;
         }
@@ -226,6 +226,13 @@ public sealed partial class ChordInfoSkill(ILogger<ChordInfoSkill> logger) : IOr
         var quality = match.Groups["quality"].Value.ToLowerInvariant() is "majeur" or "maj" ? "major" : "minor";
         return (root, quality);
     }
+
+    // A named French chord is answered only when its notes are asked for; scale, fingering and capo
+    // questions that merely name a chord belong to other skills.
+    private static bool IsFrenchChordNotesRequest(string message) =>
+        FrenchChordRegex().IsMatch(message) &&
+        FrenchNotesAskedRegex().IsMatch(message) &&
+        !FrenchOtherTopicRegex().IsMatch(message);
 
     private static string ToSolfege(string note) =>
         SolfegeNames["CDEFGAB".IndexOf(note[0])] + note[1..];
@@ -544,6 +551,12 @@ public sealed partial class ChordInfoSkill(ILogger<ChordInfoSkill> logger) : IOr
             2 => $"{notes[0]} and {notes[1]}",
             _ => $"{string.Join(", ", notes.Take(notes.Count - 1))}, and {notes[^1]}"
         };
+
+    [GeneratedRegex(@"\b(?:notes?|[ée]pel\w*|compos\w*|contient|contiennent)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex FrenchNotesAskedRegex();
+
+    [GeneratedRegex(@"\b(?:gammes?|modes?|doigt[ée]s?|doigtage|positions?|voicings?|renversements?|capo(?:dastre)?|barr[ée]s?)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex FrenchOtherTopicRegex();
 
     [GeneratedRegex(@"\baccord\s+d(?:e\s+|['’])(?<root>do|ré|re|mi|fa|sol|la|si)(?<acc>\s+(?:dièse|diese|bémol|bemol)|[#b♯♭])?\s+(?<quality>majeur|mineur|maj|min)(?![\p{L}])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex FrenchChordRegex();

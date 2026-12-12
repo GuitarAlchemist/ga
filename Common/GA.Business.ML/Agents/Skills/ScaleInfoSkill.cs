@@ -319,8 +319,12 @@ public sealed class ScaleInfoSkill(ILogger<ScaleInfoSkill> logger) : IOrchestrat
     private static readonly Regex ChordQuestionPattern =
         new(@"\b(what|which|how\s+many)\s+(?:\w+\s+){0,2}(chords?|triads?)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    private static readonly Regex FirstSentencePattern =
-        new(@"^[^.?!]*", RegexOptions.Compiled);
+    private static readonly Regex SentencePattern =
+        new(@"[^.?!]+[.?!]*", RegexOptions.Compiled);
+
+    // A sentence that asks (ends with "?" or opens with an interrogative or request word).
+    private static readonly Regex AskingSentencePattern =
+        new(@"\?\s*$|^\s*(what|which|how|name|list|give|show|tell|can|could|does|do|is|are)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex ScaleNotesPattern =
         new(@"\bscales?\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -332,9 +336,10 @@ public sealed class ScaleInfoSkill(ILogger<ScaleInfoSkill> logger) : IOrchestrat
     /// </summary>
     private static bool IsAboutAChord(string message)
     {
-        // The first sentence is the question; a later one ("I'm using them to build chords in C major")
-        // is context and cannot turn a scale-notes question into a chord question.
-        var first = FirstSentencePattern.Match(message).Value;
+        // The last asking sentence is the question; a statement around it ("I know the notes of the C major
+        // scale." / "I'm using them to build chords in C major.") is context and does not decide.
+        var sentences = SentencePattern.Matches(message).Select(m => m.Value).ToList();
+        var first = sentences.LastOrDefault(AskingSentencePattern.IsMatch) ?? sentences.FirstOrDefault() ?? message;
         if (!ChordNounPattern.IsMatch(first) && ScaleNotesPattern.IsMatch(first) &&
             first.Contains("note", StringComparison.OrdinalIgnoreCase))
         {
