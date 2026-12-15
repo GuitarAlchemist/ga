@@ -21,14 +21,38 @@ public class TabAnalysisService(
 
     public async Task<TabAnalysisResult> AnalyzeAsync(string asciiTab)
     {
+        // Row boundary that cannot be established from a same-line layout: decline, never guess a split.
+        if (_tokenizer.HasAmbiguousRowBoundary(asciiTab))
+        {
+            return new()
+            {
+                Events = [],
+                AmbiguousBoundary = new(
+                    "Ambiguous tab layout: on one line, a row without a closing bar is followed by a row that also starts with a bar, " +
+                    "so it cannot be told whether they are two strings or one string written with a space between measures. " +
+                    "No notes, chords, key or cadence were inferred. Put each string on its own line (or end each row with a closing bar |) and re-submit.",
+                    asciiTab)
+            };
+        }
+
         // Check for compact diagrams like x02210 or 3x0003
         var compactMatch = Regex.Match(asciiTab, @"\b([x\d]{6})\b");
         // Check for hyphenated diagrams like x-x-0-2-3-1
         var hyphenMatch = Regex.Match(asciiTab, @"\b((?:[x\d]-){5}[x\d])\b");
 
+        // A real ASCII block (several rows, or any labelled row) always wins over the compact/hyphen shortcut:
+        // a row such as "e|-0-0-0-0-0-0-|" contains a hyphenated digit run but is not a diagram, and taking the
+        // shortcut would discard the submitted string labels (the tuning evidence).
+        var tokenized = _tokenizer.Tokenize(asciiTab);
+        var isRealAsciiTab = tokenized.Any(b => b.StringCount >= 2 || b.StringLabels.Any(l => l is not null));
+
         List<TabBlock> blocks;
 
-        if (compactMatch.Success)
+        if (isRealAsciiTab)
+        {
+            blocks = tokenized;
+        }
+        else if (compactMatch.Success)
         {
             var code = compactMatch.Groups[1].Value;
             var notes = new List<TabNote>();
@@ -76,7 +100,26 @@ public class TabAnalysisService(
         }
         else
         {
-            blocks = _tokenizer.Tokenize(asciiTab);
+            blocks = tokenized;
+        }
+
+        // Trust boundary: one check, here. The converter only knows Standard-tuning pitches, so a block whose
+        // labels contradict Standard is never converted. The whole submission abstains (the unsupported block is
+        // not dropped and the rest reconnected into a progression that was never submitted).
+        var unsupported = FindUnsupportedBlocks(blocks);
+        if (unsupported.Count > 0)
+        {
+            return new()
+            {
+                Events = [],
+                UnsupportedTuning = new(
+                    "Unsupported tuning: the submitted string labels (" +
+                    string.Join("; ", unsupported.Select(b => string.Join(" ", b.LabelsHighToLow) + " high-to-low")) +
+                    ") do not match Standard tuning (e B G D A E), which is the only tuning supported. " +
+                    "No notes, chords, key or cadence were inferred.",
+                    unsupported,
+                    asciiTab)
+            };
         }
 
         var events = new List<TabEvent>();
@@ -123,7 +166,7 @@ public class TabAnalysisService(
                     RootPitchClass = analysis.TryGetRootPitchClass(out var r)
                         ? r.Value
                         : midiNotes.Min() % 12,
-                    MidiNotes = [.. midiNotes],
+                    MidiNotes = [.. TabToPitchConverter.GetSoundingMidiNotes(slice)],
                     PitchClasses = [.. pitchClasses],
                     PitchClassSet = string.Join(",", pitchClasses),
                     SemanticTags = [], // Will be populated by AutoTaggingService
@@ -172,6 +215,37 @@ public class TabAnalysisService(
             : null;
 
         return new() { Events = events, DetectedCadence = cadenceString };
+    }
+
+    // Standard tuning string labels, high string first (case-insensitive: "e" and "E" both appear in the wild).
+    private static readonly string[] StandardLabelsHighFirst = ["E", "B", "G", "D", "A", "E"];
+
+    /// <summary>
+    ///     A block is supported when it carries no string labels (existing default convention, also compact and
+    ///     hyphen diagrams) or every label matches Standard for its string. Labels come from the tokenizer.
+    ///     No alternate-tuning pitches are computed.
+    /// </summary>
+    private static List<UnsupportedTabBlock> FindUnsupportedBlocks(List<TabBlock> blocks)
+    {
+        var unsupported = new List<UnsupportedTabBlock>();
+        for (var blockIndex = 0; blockIndex < blocks.Count; blockIndex++)
+        {
+            var block = blocks[blockIndex];
+            var labels = block.StringLabels;
+            for (var i = 0; i < labels.Count; i++)
+            {
+                // Block line i is string (count-1-i) from the bottom; the tab converter maps it to the standard string of that index.
+                var expected = StandardLabelsHighFirst.Length - 1 - (labels.Count - 1 - i);
+                if (labels[i] is { } label
+                    && (expected < 0 || !string.Equals(label, StandardLabelsHighFirst[expected], StringComparison.OrdinalIgnoreCase)))
+                {
+                    unsupported.Add(new(blockIndex, [.. labels.Select(l => l ?? "?")], [.. block.RawLines]));
+                    break;
+                }
+            }
+        }
+
+        return unsupported;
     }
 
     private static string FormatDiagram(TabSlice slice)

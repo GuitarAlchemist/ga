@@ -61,7 +61,9 @@ public class NaturalnessTrainingDataGenerator(ITabCorpusRepository repository)
     {
         var rows = new List<string>();
         var blocks = _tokenizer.Tokenize(content);
-        var slices = blocks.SelectMany(b => b.Slices).Where(s => s.Notes.Count > 0).ToList();
+        // A block with an unresolved row boundary is an incomplete reading of the submitted tab: never train on it.
+        // Other blocks of the same text are unaffected.
+        var slices = blocks.Where(b => !b.AmbiguousBoundary).SelectMany(b => b.Slices).Where(s => s.Notes.Count > 0).ToList();
 
         for (var i = 0; i < slices.Count - 1; i++)
         {
