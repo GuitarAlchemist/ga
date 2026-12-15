@@ -66,7 +66,12 @@ public class TabTokenizer
     private const string InlineBarlessLabelled = $@"(?<label>{Label})(?=[-0-9|x])(?={BodyChars}{{3}})";
     // An anonymous row opened by a bar needs no closing bar of its own (the opening bar is its bar, exactly as in
     // multiline), but inline it must look like a row: an opening bar, then a dash/digit/muted marker, then body.
-    private const string AnonymousBarredRow = $@"(?=\|[-0-9x]{BodyChars}{{2}}){BodyChars}+";
+    // It is a row only if its token ends the line or is followed by another row start: "|--- end" / "|120 bpm" is
+    // trailing prose, not a seventh string.
+    private const string RowStartAhead =
+        $@"(?:(?:{BarRowStart}|{InlineBarlessLabelled})(?={BodyChars}*\|){BodyChars}+|\|[-0-9x]{BodyChars}{{2}})";
+    private const string AnonymousBarredRow =
+        $@"(?=\|[-0-9x]{BodyChars}{{2}})(?=\S*(?:[ \t]*(?:\r|\n|\z)|[ \t]+{RowStartAhead})){BodyChars}+";
     private const string NonBarBodyChar = @"[-0-9hbp/\\vx~]";
 
     private static readonly Regex InlineSplitRegex =
