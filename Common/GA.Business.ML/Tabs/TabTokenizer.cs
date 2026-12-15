@@ -149,6 +149,15 @@ public class TabTokenizer
                 ambiguous = blockAmbiguous = true;
             }
 
+            if (ambiguousSourceLine[lineNo] && !(match.Success && match.Length > 3))
+            {
+                // The raw source line is ambiguous but the grammar emits no row for it (e.g. the fragment "D|0" of
+                // "D|0 |---5---|" is too short to be a row). The diagnostic is recorded from the source line, never
+                // from the success of emitting a row: the global answer is set, and the rows already read in this block
+                // (or the rows directly adjacent after it, no blank line between) are an incomplete reading.
+                ambiguous = blockAmbiguous = true;
+            }
+
             if (blockAmbiguous && match.Success && match.Length > 3 && !ambiguousSourceLine[lineNo])
             {
                 // Rest of a block whose boundary is unresolved: not added (the block is flagged incomplete), but it
@@ -175,11 +184,14 @@ public class TabTokenizer
                 if (currentBlockLines.Count > 0)
                 {
                     ProcessBlock(currentBlockLines, currentBlockLabels, currentBlockBodies, blocks, blockAmbiguous);
-                    blockAmbiguous = false;
                     currentBlockLines.Clear();
                     currentBlockLabels.Clear();
                     currentBlockBodies.Clear();
                 }
+
+                // Only an ambiguous non-row line keeps the flag, for rows directly adjacent to it. Any other
+                // non-row line (e.g. a blank line) ends the scope, so the flag never reaches an unrelated block.
+                blockAmbiguous = ambiguousSourceLine[lineNo];
             }
         }
 
