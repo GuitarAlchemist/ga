@@ -96,7 +96,8 @@ public class TabTokenizer
     // and which boundaries could not be established.
     private static (List<TabBlock> Blocks, bool Ambiguous) Scan(string asciiTab)
     {
-        var ambiguous = false;
+        var ambiguous = false;      // any block in the text had an unresolved boundary
+        var blockAmbiguous = false; // the CURRENT block did; ambiguity never leaks into the next block
         var blocks = new List<TabBlock>();
         if (string.IsNullOrWhiteSpace(asciiTab))
         {
@@ -127,12 +128,19 @@ public class TabTokenizer
             {
                 // A seventh row-like token with no label and no closing bar: nothing decides between "another string"
                 // and trailing text, and accepting it would shift every string's identity. Refuse, never guess.
-                ambiguous = true;
+                ambiguous = blockAmbiguous = true;
+            }
+
+            if (blockAmbiguous && match.Success && match.Length > 3)
+            {
+                // Rest of a block whose boundary is unresolved: not added (the block is flagged incomplete), but it
+                // does not end the block either; only a non-row line (e.g. a blank line) does.
+                continue;
             }
 
             // A label is explicit evidence of row identity and is never discarded because of the row's length.
             // Only an UNLABELLED inline row without a closing bar is judged by width (see IsProseTail).
-            if (match.Success && match.Length > 3 && !ambiguous
+            if (match.Success && match.Length > 3
                 && !(inline && rowLabel.Length == 0 && currentBlockBodies.Count > 0
                      && IsProseTail(StripOuterPrefix(match.Value, rowLabel), currentBlockBodies[^1])))
             {
@@ -148,7 +156,8 @@ public class TabTokenizer
                 // End of a block?
                 if (currentBlockLines.Count > 0)
                 {
-                    ProcessBlock(currentBlockLines, currentBlockLabels, currentBlockBodies, blocks);
+                    ProcessBlock(currentBlockLines, currentBlockLabels, currentBlockBodies, blocks, blockAmbiguous);
+                    blockAmbiguous = false;
                     currentBlockLines.Clear();
                     currentBlockLabels.Clear();
                     currentBlockBodies.Clear();
@@ -159,7 +168,7 @@ public class TabTokenizer
         // Final block
         if (currentBlockLines.Count > 0)
         {
-            ProcessBlock(currentBlockLines, currentBlockLabels, currentBlockBodies, blocks);
+            ProcessBlock(currentBlockLines, currentBlockLabels, currentBlockBodies, blocks, blockAmbiguous);
         }
 
         return (blocks, ambiguous);
@@ -199,7 +208,8 @@ public class TabTokenizer
         return matched[start..];
     }
 
-    private static void ProcessBlock(List<string> rawLines, List<string?> labels, List<string> bodies, List<TabBlock> blocks)
+    private static void ProcessBlock(List<string> rawLines, List<string?> labels, List<string> bodies, List<TabBlock> blocks,
+        bool ambiguousBoundary)
     {
         // Raw lines are display data; columns are computed on the normalized bodies.
         var lines = bodies;
@@ -213,7 +223,8 @@ public class TabTokenizer
         {
             StringCount = lines.Count,
             RawLines = [.. rawLines],
-            StringLabels = [.. labels]
+            StringLabels = [.. labels],
+            AmbiguousBoundary = ambiguousBoundary
         };
 
         // Normalize line lengths

@@ -26,4 +26,11 @@ public record TabBlock
     ///     label forms the parser accepts (<c>D|</c>, <c>D---</c>, <c>D |</c>) are exactly the ones recognised.
     /// </summary>
     public List<string?> StringLabels { get; init; } = [];
+
+    /// <summary>
+    ///     True when this block had a row boundary that could not be established (a row-like trailing token that would
+    ///     have been a seventh string). The refused token is not part of the block. Direct callers must not treat a
+    ///     flagged block as a complete reading of the submitted text.
+    /// </summary>
+    public bool AmbiguousBoundary { get; init; }
 }
