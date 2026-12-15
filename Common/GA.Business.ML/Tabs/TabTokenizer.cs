@@ -92,16 +92,26 @@ public class TabTokenizer
 
     public List<TabBlock> Tokenize(string asciiTab) => Scan(asciiTab).Blocks;
 
+    /// <summary>
+    ///     Ordered read of the text for statistical consumers. Each item is either a musical block or a rejected span
+    ///     (<see cref="TabReadItem.Block" /> is null): a span whose row boundary could not be established and for which
+    ///     the parser emits no musical block. The public <see cref="Tokenize" /> never exposes such spans, so no empty
+    ///     or playable block is fabricated; consumers that pair notes across positions must treat a rejected span as a
+    ///     barrier.
+    /// </summary>
+    internal List<TabReadItem> Read(string asciiTab) => Scan(asciiTab).Items;
+
     // One recognition pass shared by Tokenize and HasAmbiguousRowBoundary, so both always agree on which rows exist
     // and which boundaries could not be established.
-    private static (List<TabBlock> Blocks, bool Ambiguous) Scan(string asciiTab)
+    private static (List<TabBlock> Blocks, List<TabReadItem> Items, bool Ambiguous) Scan(string asciiTab)
     {
+        var items = new List<TabReadItem>();
         var ambiguous = false;      // any block in the text had an unresolved boundary
         var blockAmbiguous = false; // the CURRENT block did; ambiguity never leaks into the next block
         var blocks = new List<TabBlock>();
         if (string.IsNullOrWhiteSpace(asciiTab))
         {
-            return (blocks, false);
+            return (blocks, items, false);
         }
 
         // 1. Pre-process to handle inline tabs (Q22), line by line, so a same-line ambiguity (AmbiguousBoundaryRegex)
@@ -183,10 +193,15 @@ public class TabTokenizer
                 // End of a block?
                 if (currentBlockLines.Count > 0)
                 {
-                    ProcessBlock(currentBlockLines, currentBlockLabels, currentBlockBodies, blocks, blockAmbiguous);
+                    EmitBlock(currentBlockLines, currentBlockLabels, currentBlockBodies, blocks, items, blockAmbiguous);
                     currentBlockLines.Clear();
                     currentBlockLabels.Clear();
                     currentBlockBodies.Clear();
+                }
+                else if (blockAmbiguous)
+                {
+                    // Rejected span with no rows read before it: the parser emits no block, but the position is kept.
+                    AddBarrier(items);
                 }
 
                 // Only an ambiguous non-row line keeps the flag, for rows directly adjacent to it. Any other
@@ -198,13 +213,42 @@ public class TabTokenizer
         // Final block
         if (currentBlockLines.Count > 0)
         {
-            ProcessBlock(currentBlockLines, currentBlockLabels, currentBlockBodies, blocks, blockAmbiguous);
+            EmitBlock(currentBlockLines, currentBlockLabels, currentBlockBodies, blocks, items, blockAmbiguous);
+        }
+        else if (blockAmbiguous)
+        {
+            AddBarrier(items);
         }
 
-        return (blocks, ambiguous);
+        return (blocks, items, ambiguous);
     }
 
     private const int MaxGuitarStrings = 6;
+
+    // Emits the block; when the block is rejected by shape (ProcessBlock adds nothing) while its scope is flagged, the
+    // position is still recorded as a barrier.
+    private static void EmitBlock(List<string> rawLines, List<string?> labels, List<string> bodies,
+        List<TabBlock> blocks, List<TabReadItem> items, bool ambiguousBoundary)
+    {
+        var before = blocks.Count;
+        ProcessBlock(rawLines, labels, bodies, blocks, ambiguousBoundary);
+        if (blocks.Count > before)
+        {
+            items.Add(new(blocks[^1]));
+        }
+        else if (ambiguousBoundary)
+        {
+            AddBarrier(items);
+        }
+    }
+
+    private static void AddBarrier(List<TabReadItem> items)
+    {
+        if (items.Count == 0 || items[^1].Block is not null)
+        {
+            items.Add(new(null));
+        }
+    }
 
     // Marks a line that started at an inline (same-line) row boundary. Not whitespace, so Trim keeps it until stripped.
     private const char InlineMark = '\u0001';
@@ -369,3 +413,6 @@ public class TabTokenizer
         blocks.Add(block);
     }
 }
+
+/// <summary>One position of <see cref="TabTokenizer.Read" />: a musical block, or (Block is null) a rejected span.</summary>
+internal readonly record struct TabReadItem(TabBlock? Block);

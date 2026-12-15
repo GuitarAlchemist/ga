@@ -60,15 +60,16 @@ public class NaturalnessTrainingDataGenerator(ITabCorpusRepository repository)
     private List<string> ExtractFromTab(string content)
     {
         var rows = new List<string>();
-        var blocks = _tokenizer.Tokenize(content);
+        var items = _tokenizer.Read(content);
         // A block with an unresolved row boundary is an incomplete reading of the submitted tab: never train on it,
         // and never pair the notes before it with the notes after it (that would invent a transition across the gap).
         // Pairing therefore restarts at every rejected block. Other blocks of the same text are unaffected, and
         // adjacent valid blocks keep their continuity.
         var runs = new List<List<TabSlice>> { new() };
-        foreach (var block in blocks)
+        foreach (var item in items)
         {
-            if (block.AmbiguousBoundary)
+            // A rejected span with no block still separates what precedes it from what follows it.
+            if (item.Block is not { } block || block.AmbiguousBoundary)
             {
                 if (runs[^1].Count > 0)
                 {
