@@ -88,14 +88,19 @@ public class TabTokenizer
     ///     Callers decline analysis instead of guessing; newline-separated input never reports this.
     /// </summary>
     public bool HasAmbiguousRowBoundary(string asciiTab) =>
-        !string.IsNullOrWhiteSpace(asciiTab) && AmbiguousBoundaryRegex.IsMatch(asciiTab);
+        !string.IsNullOrWhiteSpace(asciiTab) && (AmbiguousBoundaryRegex.IsMatch(asciiTab) || Scan(asciiTab).Ambiguous);
 
-    public List<TabBlock> Tokenize(string asciiTab)
+    public List<TabBlock> Tokenize(string asciiTab) => Scan(asciiTab).Blocks;
+
+    // One recognition pass shared by Tokenize and HasAmbiguousRowBoundary, so both always agree on which rows exist
+    // and which boundaries could not be established.
+    private static (List<TabBlock> Blocks, bool Ambiguous) Scan(string asciiTab)
     {
+        var ambiguous = false;
         var blocks = new List<TabBlock>();
         if (string.IsNullOrWhiteSpace(asciiTab))
         {
-            return blocks;
+            return (blocks, false);
         }
 
         // 1. Pre-process to handle inline tabs (Q22)
@@ -114,9 +119,22 @@ public class TabTokenizer
             var trimmed = (inline ? line[1..] : line).Trim();
             var match = TabLineRegex.Match(trimmed);
 
-            if (match.Success && match.Length > 3
-                && !(inline && currentBlockBodies.Count > 0
-                     && IsProseTail(StripOuterPrefix(match.Value, match.Groups["label"].Value), currentBlockBodies[^1])))
+            var rowLabel = match.Success ? match.Groups["label"].Value : "";
+            var unclosedAnonymousInline = match.Success && inline && rowLabel.Length == 0 && currentBlockBodies.Count > 0
+                                          && !IsProseTail(StripOuterPrefix(match.Value, rowLabel), currentBlockBodies[^1])
+                                          && !match.Value.EndsWith('|');
+            if (unclosedAnonymousInline && currentBlockBodies.Count >= MaxGuitarStrings)
+            {
+                // A seventh row-like token with no label and no closing bar: nothing decides between "another string"
+                // and trailing text, and accepting it would shift every string's identity. Refuse, never guess.
+                ambiguous = true;
+            }
+
+            // A label is explicit evidence of row identity and is never discarded because of the row's length.
+            // Only an UNLABELLED inline row without a closing bar is judged by width (see IsProseTail).
+            if (match.Success && match.Length > 3 && !ambiguous
+                && !(inline && rowLabel.Length == 0 && currentBlockBodies.Count > 0
+                     && IsProseTail(StripOuterPrefix(match.Value, rowLabel), currentBlockBodies[^1])))
             {
                 // Extract only the tab part to ensure vertical alignment (removes "Analyze: " prefix)
                 var tabContent = match.Value;
@@ -144,8 +162,10 @@ public class TabTokenizer
             ProcessBlock(currentBlockLines, currentBlockLabels, currentBlockBodies, blocks);
         }
 
-        return blocks;
+        return (blocks, ambiguous);
     }
+
+    private const int MaxGuitarStrings = 6;
 
     // Marks a line that started at an inline (same-line) row boundary. Not whitespace, so Trim keeps it until stripped.
     private const char InlineMark = '\u0001';
