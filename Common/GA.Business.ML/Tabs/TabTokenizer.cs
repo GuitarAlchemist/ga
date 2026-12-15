@@ -66,12 +66,9 @@ public class TabTokenizer
     private const string InlineBarlessLabelled = $@"(?<label>{Label})(?=[-0-9|x])(?={BodyChars}{{3}})";
     // An anonymous row opened by a bar needs no closing bar of its own (the opening bar is its bar, exactly as in
     // multiline), but inline it must look like a row: an opening bar, then a dash/digit/muted marker, then body.
-    // It is a row only if its token ends the line or is followed by another row start: "|--- end" / "|120 bpm" is
-    // trailing prose, not a seventh string.
-    private const string RowStartAhead =
-        $@"(?:(?:{BarRowStart}|{InlineBarlessLabelled})(?={BodyChars}*\|){BodyChars}+|\|[-0-9x]{BodyChars}{{2}})";
-    private const string AnonymousBarredRow =
-        $@"(?=\|[-0-9x]{BodyChars}{{2}})(?=\S*(?:[ \t]*(?:\r|\n|\z)|[ \t]+{RowStartAhead})){BodyChars}+";
+    // Whether such a token is really a string or trailing prose ("|--- end", "|120 bpm") is NOT decided here by
+    // looking at what follows it: Tokenize decides on the whole block (see IsProseTail), using row width.
+    private const string AnonymousBarredRow = $@"(?=\|[-0-9x]{BodyChars}{{2}}){BodyChars}+";
     private const string NonBarBodyChar = @"[-0-9hbp/\\vx~]";
 
     private static readonly Regex InlineSplitRegex =
@@ -103,7 +100,7 @@ public class TabTokenizer
 
         // 1. Pre-process to handle inline tabs (Q22)
         // "e|--| B|--|" -> "e|--|\nB|--|"
-        var preProcessed = InlineSplitRegex.Replace(asciiTab, "\n");
+        var preProcessed = InlineSplitRegex.Replace(asciiTab, "\n" + InlineMark);
 
         var allLines = preProcessed.Split(["\r\n", "\r", "\n"], StringSplitOptions.None);
 
@@ -113,10 +110,13 @@ public class TabTokenizer
 
         foreach (var line in allLines)
         {
-            var trimmed = line.Trim();
+            var inline = line.StartsWith(InlineMark);
+            var trimmed = (inline ? line[1..] : line).Trim();
             var match = TabLineRegex.Match(trimmed);
 
-            if (match.Success && match.Length > 3)
+            if (match.Success && match.Length > 3
+                && !(inline && currentBlockBodies.Count > 0
+                     && IsProseTail(StripOuterPrefix(match.Value, match.Groups["label"].Value), currentBlockBodies[^1])))
             {
                 // Extract only the tab part to ensure vertical alignment (removes "Analyze: " prefix)
                 var tabContent = match.Value;
@@ -146,6 +146,17 @@ public class TabTokenizer
 
         return blocks;
     }
+
+    // Marks a line that started at an inline (same-line) row boundary. Not whitespace, so Trim keeps it until stripped.
+    private const char InlineMark = '\u0001';
+
+    /// <summary>
+    ///     Whole-block decision for an inline row WITHOUT a closing bar ("|0---5----", "|--- end", "|120 bpm"): it is a
+    ///     string of the block only if it is as wide as the row before it (closing bar not counted). A narrower or wider
+    ///     token is trailing prose. Rows with a closing bar, and every newline-separated row, are never filtered.
+    /// </summary>
+    private static bool IsProseTail(string body, string previousBody) =>
+        !body.EndsWith('|') && body.Length != previousBody.TrimEnd('|').Length;
 
     /// <summary>
     ///     The musical body of a row: the matched text without its optional outer prefix (string label, horizontal
