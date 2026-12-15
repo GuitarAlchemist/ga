@@ -9,7 +9,7 @@ using Models;
 public class TabTokenizer
 {
     // Regex to identify a tab line (unanchored to allow text prefixes).
-    // Examples that match: "e|---3---|", "E|---3---|", "---3-----|", "|---0-2-0|"
+    // Examples that match: "e|---3---|", "D |---3---|" (label, spaces, bar), "D---3---|", "E|---3---|", "---3-----|", "|---0-2-0|"
     // Examples that DON'T match (used to be false-positives, now rejected):
     //   "0146"                        — bare pitch-class-set notation
     //   "12-bar blues form"           — '12-b' has no pipe
@@ -30,14 +30,63 @@ public class TabTokenizer
     // Anonymous-row tab without pipes (extremely rare in the wild) IS
     // rejected — pinned by Tokenize_BareDigitProseInputs_NoLongerProduceNoteSlices
     // and the existing anonymous-row positive control which uses pipes.
+    // Shared row grammar. TabLineRegex (multiline rows) and InlineSplitRegex (row boundaries inside one line)
+    // are both composed from these pieces so the two layouts cannot drift apart.
+    private const string Label = @"[A-Ga-g][#b]?";
+    private const string OptLabel = @"[A-Ga-g]?[#b]?";
+    private const string BodyChars = @"[-0-9|hbp/\\svx~]";
+
+    // Row starts, in the one order both layouts use:
+    //   "L |"  label, horizontal spaces, bar      "L|" / "|"  optional label, bar      "L" / ""  optional label, no bar
+    private const string BarRowStart = $@"(?<label>{Label})[ \t]+(?=\|)|(?<label>{OptLabel})\|";
+    private const string BarlessRowStart = $@"(?<label>{OptLabel})";
+
+    // Complete row predicate (multiline): a row start, a closing bar somewhere in the same run of body characters,
+    // and at least one body character.
     private static readonly Regex
         TabLineRegex = new(
-            @"([A-Ga-g]?[#b]?\|?|\|)(?=[-0-9|hbp/\\svx~]*\|)[-0-9|hbp/\\svx~]+",
+            $@"({BarRowStart}|\||{BarlessRowStart})(?={BodyChars}*\|){BodyChars}+",
             RegexOptions.Compiled);
 
-    // Regex to split inline tabs (e.g. "e|---| B|---|")
-    // Loosely: patterns that look like [Space][PossibleStringName][|]
-    private static readonly Regex InlineSplitRegex = new(@"(?<=\|)(\s+)(?=[A-Ga-g]?[#b]?\|)", RegexOptions.Compiled);
+    // Splits inline tabs (e.g. "e|---| B|---|") at horizontal whitespace that follows a bar and precedes a row that
+    // satisfies the SAME complete predicate as TabLineRegex. Horizontal whitespace only: a blank line between two
+    // blocks must stay a block boundary.
+    // The one deliberate narrowing: inline, a row without an opening bar must carry a label whose first body
+    // character is a dash, digit, muted marker (x) or the opening bar itself ("D|0---5----" has no closing bar:
+    // the opening bar satisfies the closing-bar lookahead exactly as it does for multiline) and have at least 3 body characters (so "D0---5----|" and "E--0--|" split, while
+    // prose such as "| 3-5-7 |", "| B-flat major |" or "| 7-5 |" never becomes a row). Anonymous bar-less rows
+    // ("0---5----|") are fundamentally ambiguous with prose inline and are NOT split; see TabRowRecognitionParityTests.
+    // Row-boundary rule (one predicate, two preceding contexts):
+    //   after a bar            -> any row start (as before);
+    //   after a non-bar char   -> only a LABELLED row start. The previous row simply has no closing bar
+    //                             ("|0---|5---" then "D|0---|5---|"). A label is the evidence that makes the boundary
+    //                             unambiguous. An anonymous "|" successor is not: see AmbiguousBoundaryRegex.
+    private const string LabelledRowStart =
+        $@"(?<label>{Label})[ \t]+(?=\|)|(?<label>{Label})\|";
+    private const string InlineBarlessLabelled = $@"(?<label>{Label})(?=[-0-9|x])(?={BodyChars}{{3}})";
+    // An anonymous row opened by a bar needs no closing bar of its own (the opening bar is its bar, exactly as in
+    // multiline), but inline it must look like a row: an opening bar, then a dash/digit/muted marker, then body.
+    private const string AnonymousBarredRow = $@"(?=\|[-0-9x]{BodyChars}{{2}}){BodyChars}+";
+    private const string NonBarBodyChar = @"[-0-9hbp/\\vx~]";
+
+    private static readonly Regex InlineSplitRegex =
+        new($@"(?:(?<=\|)([ \t]+)(?=(?:(?:{BarRowStart}|{InlineBarlessLabelled})(?={BodyChars}*\|){BodyChars}+|{AnonymousBarredRow}))"
+            + $@"|(?<={NonBarBodyChar})([ \t]+)(?=(?:{LabelledRowStart}|{InlineBarlessLabelled})(?={BodyChars}*\|){BodyChars}+))",
+            RegexOptions.Compiled);
+
+    // A token with an opening bar but no closing bar, whitespace, then an ANONYMOUS barred token ("|0---|5--- |0---|5---|").
+    // Rows cannot contain whitespace, so this is either two rows or one row written with a space between measures;
+    // the two readings give different strings and different timing, and nothing in the text decides between them.
+    private static readonly Regex AmbiguousBoundaryRegex =
+        new($@"(?<=(?:^|\s)(?:{Label})?\|[-0-9hbp/\\vx~|]*{NonBarBodyChar})[ \t]+(?=\|[-0-9hbp/\\vx~|]{{3,}})",
+            RegexOptions.Compiled | RegexOptions.Multiline);
+
+    /// <summary>
+    ///     True when a same-line boundary between two rows cannot be established (see <see cref="AmbiguousBoundaryRegex" />).
+    ///     Callers decline analysis instead of guessing; newline-separated input never reports this.
+    /// </summary>
+    public bool HasAmbiguousRowBoundary(string asciiTab) =>
+        !string.IsNullOrWhiteSpace(asciiTab) && AmbiguousBoundaryRegex.IsMatch(asciiTab);
 
     public List<TabBlock> Tokenize(string asciiTab)
     {
@@ -54,6 +103,8 @@ public class TabTokenizer
         var allLines = preProcessed.Split(["\r\n", "\r", "\n"], StringSplitOptions.None);
 
         var currentBlockLines = new List<string>();
+        var currentBlockLabels = new List<string?>();
+        var currentBlockBodies = new List<string>();
 
         foreach (var line in allLines)
         {
@@ -65,14 +116,19 @@ public class TabTokenizer
                 // Extract only the tab part to ensure vertical alignment (removes "Analyze: " prefix)
                 var tabContent = match.Value;
                 currentBlockLines.Add(tabContent);
+                var label = match.Groups["label"].Value;
+                currentBlockLabels.Add(label.Length > 0 ? label : null);
+                currentBlockBodies.Add(StripOuterPrefix(tabContent, label));
             }
             else
             {
                 // End of a block?
                 if (currentBlockLines.Count > 0)
                 {
-                    ProcessBlock(currentBlockLines, blocks);
+                    ProcessBlock(currentBlockLines, currentBlockLabels, currentBlockBodies, blocks);
                     currentBlockLines.Clear();
+                    currentBlockLabels.Clear();
+                    currentBlockBodies.Clear();
                 }
             }
         }
@@ -80,14 +136,37 @@ public class TabTokenizer
         // Final block
         if (currentBlockLines.Count > 0)
         {
-            ProcessBlock(currentBlockLines, blocks);
+            ProcessBlock(currentBlockLines, currentBlockLabels, currentBlockBodies, blocks);
         }
 
         return blocks;
     }
 
-    private static void ProcessBlock(List<string> lines, List<TabBlock> blocks)
+    /// <summary>
+    ///     The musical body of a row: the matched text without its optional outer prefix (string label, horizontal
+    ///     whitespace after the label, one opening bar). Temporal columns are computed on bodies only, so prefix
+    ///     notation can never shift them. Interior and closing bars belong to the body and are kept.
+    /// </summary>
+    private static string StripOuterPrefix(string matched, string label)
     {
+        var start = label.Length;
+        while (start < matched.Length && (matched[start] == ' ' || matched[start] == '\t'))
+        {
+            start++;
+        }
+
+        if (start < matched.Length && matched[start] == '|')
+        {
+            start++;
+        }
+
+        return matched[start..];
+    }
+
+    private static void ProcessBlock(List<string> rawLines, List<string?> labels, List<string> bodies, List<TabBlock> blocks)
+    {
+        // Raw lines are display data; columns are computed on the normalized bodies.
+        var lines = bodies;
         // Heuristic: Allow single string (bass line/riff) to 8 strings.
         if (lines.Count < 1 || lines.Count > 8)
         {
@@ -97,7 +176,8 @@ public class TabTokenizer
         var block = new TabBlock
         {
             StringCount = lines.Count,
-            RawLines = [.. lines]
+            RawLines = [.. rawLines],
+            StringLabels = [.. labels]
         };
 
         // Normalize line lengths
