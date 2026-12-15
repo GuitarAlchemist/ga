@@ -7,8 +7,12 @@ using TestInfrastructure;
 /// <summary>
 ///     A whole six-string block is recognized before trailing words are classified: an unclosed last row followed by
 ///     arbitrary prose keeps six rows and the exact simultaneous MIDI groups, in every delimiter. Oracles are literals.
-///     Musical events are asserted via TabAnalysisService (the service both orchestration entry points call) and
-///     the public AnalyzeTabAsync/OptimizePathAsync text ("2 harmonic events", "Optimized Tab") as a second check.
+///     Exact ordered MIDI is asserted at TabAnalysisService (the shared seam both orchestration entry points call).
+///     The public AnalyzeTabAsync/OptimizePathAsync checks are TEXT only ("2 harmonic events", "Optimized Tab"); they
+///     do not prove the optimizer's own MIDI. Each matrix cell carries its expected disposition as fixture data,
+///     decided from the notation rules below and never read from the production predicate:
+///     an UNCLOSED last row followed on the same line by a bar-opened token ("|0---5---- |--- end") could be a
+///     seventh string or prose, so it is refused; every other cell is accepted as six rows.
 /// </summary>
 [TestFixture]
 public class TabWholeBlockRecognitionTests
@@ -31,20 +35,21 @@ public class TabWholeBlockRecognitionTests
             if (dn == "newline" && suffix.StartsWith(" |")) continue; // a prose line after a tab, not a same-line suffix
             var last = closed ? "|0---5----|" : "|0---5----";
             var tab = string.Join(d, Four.Append(fifth).Append(last)) + (dn == "newline" ? suffix.TrimStart() is { Length: > 0 } s ? "\n" + s : "" : suffix);
-            yield return new TestCaseData(tab)
+            var expectRefusal = !closed && dn != "newline" && suffix.StartsWith(" |");
+            yield return new TestCaseData(tab, expectRefusal)
                 .SetName($"{dn}, fifth {(fifth[0] == 'A' ? "A|" : "anon")}, last {(closed ? "closed" : "unclosed")}, suffix '{suffix.Trim()}'");
         }
     }
 
     [TestCaseSource(nameof(Matrix))]
-    public async Task WholeSixStringBlock_KeepsSixRows_ExactGroups_OnBothEntryPoints(string tab)
+    public async Task AnalyzeAsync_WholeSixStringBlockMatrixCell_AcceptsExactGroupsOrRefusesAsPredetermined(string tab, bool expectRefusal)
     {
         var orchestration = UnsupportedTuningAbstentionTests.CreateOrchestration();
-        if (new TabTokenizer().HasAmbiguousRowBoundary(tab))
+        if (expectRefusal)
         {
             // Documented ambiguity: an unclosed last row followed by a bar-opened token ("|0---5---- |--- end") could be
             // a seventh string or prose. Safe disposition: explicit refusal, no events, no optimized tab.
-            Assert.That(tab, Does.Contain(" |").Or.Contain("\t|"), Show(tab));
+            Assert.That(new TabTokenizer().Tokenize(tab).Any(b => b.AmbiguousBoundary), Is.True, Show(tab));
             Assert.That(Groups(await TestServices.CreateTabAnalysisService().AnalyzeAsync(tab)), Is.Empty, Show(tab));
             Assert.That((await orchestration.AnalyzeTabAsync(tab)).NaturalLanguageAnswer, Does.Contain("Ambiguous tab layout"), Show(tab));
             Assert.That((await orchestration.OptimizePathAsync(tab)).NaturalLanguageAnswer,
@@ -53,6 +58,7 @@ public class TabWholeBlockRecognitionTests
         }
 
         var block = new TabTokenizer().Tokenize(tab).Single();
+        Assert.That(block.AmbiguousBoundary, Is.False, Show(tab));
         Assert.That(block.StringCount, Is.EqualTo(6), Show(tab));
         Assert.That(Groups(await TestServices.CreateTabAnalysisService().AnalyzeAsync(tab)), Is.EqualTo(StandardGroups), Show(tab));
         var analyze = (await orchestration.AnalyzeTabAsync(tab)).NaturalLanguageAnswer;

@@ -88,7 +88,7 @@ public class TabTokenizer
     ///     Callers decline analysis instead of guessing; newline-separated input never reports this.
     /// </summary>
     public bool HasAmbiguousRowBoundary(string asciiTab) =>
-        !string.IsNullOrWhiteSpace(asciiTab) && (AmbiguousBoundaryRegex.IsMatch(asciiTab) || Scan(asciiTab).Ambiguous);
+        !string.IsNullOrWhiteSpace(asciiTab) && Scan(asciiTab).Ambiguous;
 
     public List<TabBlock> Tokenize(string asciiTab) => Scan(asciiTab).Blocks;
 
@@ -104,18 +104,29 @@ public class TabTokenizer
             return (blocks, false);
         }
 
-        // 1. Pre-process to handle inline tabs (Q22)
+        // 1. Pre-process to handle inline tabs (Q22), line by line, so a same-line ambiguity (AmbiguousBoundaryRegex)
+        // can be assigned to the block that line's rows belong to. Both ambiguity families (that one and the
+        // seventh-row case below) set the same per-block flag; the global answer is derived from it.
         // "e|--| B|--|" -> "e|--|\nB|--|"
-        var preProcessed = InlineSplitRegex.Replace(asciiTab, "\n" + InlineMark);
-
-        var allLines = preProcessed.Split(["\r\n", "\r", "\n"], StringSplitOptions.None);
+        var allLines = new List<string>();
+        var ambiguousSourceLine = new List<bool>();
+        foreach (var sourceLine in asciiTab.Split(["\r\n", "\r", "\n"], StringSplitOptions.None))
+        {
+            var lineAmbiguous = AmbiguousBoundaryRegex.IsMatch(sourceLine);
+            foreach (var part in InlineSplitRegex.Replace(sourceLine, "\n" + InlineMark).Split('\n'))
+            {
+                allLines.Add(part);
+                ambiguousSourceLine.Add(lineAmbiguous);
+            }
+        }
 
         var currentBlockLines = new List<string>();
         var currentBlockLabels = new List<string?>();
         var currentBlockBodies = new List<string>();
 
-        foreach (var line in allLines)
+        for (var lineNo = 0; lineNo < allLines.Count; lineNo++)
         {
+            var line = allLines[lineNo];
             var inline = line.StartsWith(InlineMark);
             var trimmed = (inline ? line[1..] : line).Trim();
             var match = TabLineRegex.Match(trimmed);
@@ -131,7 +142,14 @@ public class TabTokenizer
                 ambiguous = blockAmbiguous = true;
             }
 
-            if (blockAmbiguous && match.Success && match.Length > 3)
+            if (ambiguousSourceLine[lineNo] && match.Success && match.Length > 3)
+            {
+                // Same-line boundary that nothing in the text decides ("|0---|5--- |0---|5---|"): the block this row
+                // belongs to is an incomplete reading. Rows stay in it (display data), but it is flagged.
+                ambiguous = blockAmbiguous = true;
+            }
+
+            if (blockAmbiguous && match.Success && match.Length > 3 && !ambiguousSourceLine[lineNo])
             {
                 // Rest of a block whose boundary is unresolved: not added (the block is flagged incomplete), but it
                 // does not end the block either; only a non-row line (e.g. a blank line) does.

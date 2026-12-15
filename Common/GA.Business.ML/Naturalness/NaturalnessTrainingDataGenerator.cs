@@ -61,10 +61,36 @@ public class NaturalnessTrainingDataGenerator(ITabCorpusRepository repository)
     {
         var rows = new List<string>();
         var blocks = _tokenizer.Tokenize(content);
-        // A block with an unresolved row boundary is an incomplete reading of the submitted tab: never train on it.
-        // Other blocks of the same text are unaffected.
-        var slices = blocks.Where(b => !b.AmbiguousBoundary).SelectMany(b => b.Slices).Where(s => s.Notes.Count > 0).ToList();
+        // A block with an unresolved row boundary is an incomplete reading of the submitted tab: never train on it,
+        // and never pair the notes before it with the notes after it (that would invent a transition across the gap).
+        // Pairing therefore restarts at every rejected block. Other blocks of the same text are unaffected, and
+        // adjacent valid blocks keep their continuity.
+        var runs = new List<List<TabSlice>> { new() };
+        foreach (var block in blocks)
+        {
+            if (block.AmbiguousBoundary)
+            {
+                if (runs[^1].Count > 0)
+                {
+                    runs.Add([]);
+                }
 
+                continue;
+            }
+
+            runs[^1].AddRange(block.Slices.Where(s => s.Notes.Count > 0));
+        }
+
+        foreach (var slices in runs)
+        {
+            AddTransitions(slices, rows);
+        }
+
+        return rows;
+    }
+
+    private static void AddTransitions(List<TabSlice> slices, List<string> rows)
+    {
         for (var i = 0; i < slices.Count - 1; i++)
         {
             var curr = ConvertSlice(slices[i]);
@@ -88,8 +114,6 @@ public class NaturalnessTrainingDataGenerator(ITabCorpusRepository repository)
                 rows.Add($"0,{featuresNeg}");
             }
         }
-
-        return rows;
     }
 
     private static List<FretboardPosition> ConvertSlice(TabSlice slice)

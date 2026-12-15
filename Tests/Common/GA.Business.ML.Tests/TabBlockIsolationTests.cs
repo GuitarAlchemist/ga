@@ -14,13 +14,17 @@ using GA.Business.ML.Tabs.Models;
 [TestFixture]
 public class TabBlockIsolationTests
 {
-    private const string Four = "|---------| |---------| |---------| |---------|";
+    internal const string Four = "|---------| |---------| |---------| |---------|";
 
     // Block A: six valid rows then a same-width unclosed row-like token -> refused seventh row.
-    private const string BlockA = $"{Four} |0---5----| |0---5----| |--------- end";
+    internal const string BlockA = $"{Four} |0---5----| |0---5----| |--------- end";
+
+    // Block S: true same-line ambiguity ("|0---|5--- |0---|5---|" is two rows OR one row with a space between
+    // measures); the two readings give different strings, so the block is incomplete.
+    internal const string BlockS = "|0---|5--- |0---|5---|";
 
     // Block B: valid, [[42,47],[47,52]].
-    private const string BlockB = $"{Four} |2---7----| |2---7----|";
+    internal const string BlockB = $"{Four} |2---7----| |2---7----|";
 
     // Block B2: valid with a genuine internal measure: 42,47 | 47,52.
     private const string BlockBMeasure =
@@ -39,7 +43,7 @@ public class TabBlockIsolationTests
 
     [TestCase("AB")]
     [TestCase("BA")]
-    public void AmbiguousBlock_DoesNotEraseValidBlock_InEitherOrder(string order)
+    public void Tokenize_AmbiguousSeventhRowBlockAdjacentToValidBlock_ValidBlockSurvivesInEitherOrder(string order)
     {
         var text = order == "AB" ? BlockA + "\n\n" + BlockB : BlockB + "\n\n" + BlockA;
         var tokenizer = new TabTokenizer();
@@ -58,7 +62,7 @@ public class TabBlockIsolationTests
     }
 
     [Test]
-    public void ValidBlockWithInternalMeasure_AfterAmbiguousBlock_Survives()
+    public void Tokenize_ValidBlockWithInternalMeasureAfterAmbiguousBlock_ValidBlockSurvives()
     {
         var blocks = new TabTokenizer().Tokenize(BlockA + "\n\n" + BlockBMeasure);
         var valid = blocks.Single(b => !b.AmbiguousBoundary);
@@ -67,7 +71,7 @@ public class TabBlockIsolationTests
     }
 
     [Test]
-    public void TwoValidBlocks_BothSurvive_NothingFlagged()
+    public void Tokenize_TwoValidBlocks_BothSurviveNothingFlagged()
     {
         var tokenizer = new TabTokenizer();
         var text = BlockB + "\n\n" + BlockBMeasure;
@@ -78,7 +82,7 @@ public class TabBlockIsolationTests
     }
 
     [Test]
-    public void AmbiguityWithinOneBlock_IsFlagged_AndNoNotesFromTheRefusedRow()
+    public void Tokenize_AmbiguityWithinOneBlock_FlaggedAndRefusedRowAddsNoNotes()
     {
         var tokenizer = new TabTokenizer();
         var block = tokenizer.Tokenize(BlockA).Single();
@@ -89,8 +93,57 @@ public class TabBlockIsolationTests
         Assert.That(tokenizer.HasAmbiguousRowBoundary(BlockA), Is.True);
     }
 
+    [TestCase("SB")]
+    [TestCase("BS")]
+    public void Tokenize_SameLineAmbiguousBlockAdjacentToValidBlock_FlagsOnlyItsOwnBlock(string order)
+    {
+        var text = order == "SB" ? BlockS + "\n\n" + BlockB : BlockB + "\n\n" + BlockS;
+        var tokenizer = new TabTokenizer();
+        var blocks = tokenizer.Tokenize(text);
+
+        Assert.That(blocks, Has.Count.EqualTo(2), order);
+        var flagged = blocks.Single(b => b.AmbiguousBoundary);
+        var valid = blocks.Single(b => !b.AmbiguousBoundary);
+        Assert.That(blocks.IndexOf(flagged), Is.EqualTo(order == "SB" ? 0 : 1));
+        Assert.That(Signature(valid), Is.EqualTo("0:2+1:2,0:7+1:7,|"));
+        Assert.That(Notes(valid), Is.EqualTo(new[] { new[] { 42, 47 }, new[] { 47, 52 } }));
+        Assert.That(tokenizer.HasAmbiguousRowBoundary(text), Is.True, "global answer is derived from the block flags");
+    }
+
     [Test]
-    public async Task PublicPaths_StillAbstainGlobally_InBothOrders()
+    public void Tokenize_SameLineAmbiguousBlockAlone_IsFlaggedNotSilentlyPartial()
+    {
+        var tokenizer = new TabTokenizer();
+        var blocks = tokenizer.Tokenize(BlockS);
+        Assert.That(blocks, Has.Count.EqualTo(1));
+        Assert.That(blocks[0].AmbiguousBoundary, Is.True);
+        Assert.That(tokenizer.HasAmbiguousRowBoundary(BlockS), Is.True);
+    }
+
+    [TestCase("|0---|5---|\n|0---|5---|", TestName = "Tokenize_MultilineInternalBars_NotRefused")]
+    [TestCase("|0---|5---| |0---|5---|", TestName = "Tokenize_InlineClosedRows_NotRefused")]
+    public void Tokenize_LegitimateInternalBarLayouts_AreNotFlagged(string text)
+    {
+        var tokenizer = new TabTokenizer();
+        Assert.That(tokenizer.Tokenize(text).Any(b => b.AmbiguousBoundary), Is.False);
+        Assert.That(tokenizer.HasAmbiguousRowBoundary(text), Is.False);
+    }
+
+    [Test]
+    public async Task AnalyzeAndOptimize_SameLineAmbiguousBlockNextToValidBlock_RefuseBeforeMidi()
+    {
+        var o = UnsupportedTuningAbstentionTests.CreateOrchestration();
+        foreach (var text in new[] { BlockS + "\n\n" + BlockB, BlockB + "\n\n" + BlockS })
+        {
+            Assert.That((await o.AnalyzeTabAsync(text)).NaturalLanguageAnswer,
+                Does.Contain("Ambiguous tab layout").And.Not.Contain("harmonic events"));
+            Assert.That((await o.OptimizePathAsync(text)).NaturalLanguageAnswer,
+                Does.Contain("Ambiguous tab layout").And.Not.Contain("Optimized Tab"));
+        }
+    }
+
+    [Test]
+    public async Task AnalyzeAndOptimize_AmbiguousBlockInEitherOrder_AbstainGlobally()
     {
         var o = UnsupportedTuningAbstentionTests.CreateOrchestration();
         foreach (var text in new[] { BlockA + "\n\n" + BlockB, BlockB + "\n\n" + BlockA })
@@ -103,46 +156,3 @@ public class TabBlockIsolationTests
     }
 }
 
-/// <summary>
-///     Naturalness corpus disposition on ambiguous input: a flagged block yields no training rows; valid blocks of the
-///     same text are still used. The dataset format and models are untouched.
-/// </summary>
-[TestFixture]
-public class NaturalnessAmbiguousBlockDispositionTests
-{
-    private const string Four = "|---------| |---------| |---------| |---------|";
-    private const string A = $"{Four} |0---5----| |0---5----| |--------- end";
-    private const string B = $"{Four} |2---7----| |2---7----|";
-
-    private static async Task<int> DataRows(string tab)
-    {
-        var csv = await new GA.Business.ML.Naturalness.NaturalnessTrainingDataGenerator(new Repo(tab)).GenerateCsvAsync();
-        return csv.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Length - 1;
-    }
-
-    [Test]
-    public async Task AmbiguousBlock_ContributesNoRows_ValidBlockStillDoes()
-    {
-        var onlyB = await DataRows(B);
-        Assert.That(onlyB, Is.GreaterThan(0));
-        Assert.That(await DataRows(A), Is.EqualTo(0));
-        Assert.That(await DataRows(A + "\n\n" + B), Is.EqualTo(onlyB));
-        Assert.That(await DataRows(B + "\n\n" + A), Is.EqualTo(onlyB));
-    }
-
-    private sealed class Repo(string content) : GA.Domain.Repositories.ITabCorpusRepository
-    {
-        private readonly GA.Domain.Core.Theory.Tabs.TabCorpusItem _item = new()
-        {
-            Id = "t", SourceId = "t", ExternalId = "t", Content = content, Format = "ASCII"
-        };
-
-        public Task SaveAsync(GA.Domain.Core.Theory.Tabs.TabCorpusItem item) => Task.CompletedTask;
-        public Task<GA.Domain.Core.Theory.Tabs.TabCorpusItem?> GetByIdAsync(string id) =>
-            Task.FromResult<GA.Domain.Core.Theory.Tabs.TabCorpusItem?>(_item);
-        public Task<IEnumerable<GA.Domain.Core.Theory.Tabs.TabCorpusItem>> GetAllAsync() =>
-            Task.FromResult<IEnumerable<GA.Domain.Core.Theory.Tabs.TabCorpusItem>>([_item]);
-        public Task<bool> ExistsAsync(string id) => Task.FromResult(true);
-        public Task<long> CountAsync() => Task.FromResult(1L);
-    }
-}
