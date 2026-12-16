@@ -1,7 +1,7 @@
 {
   "domain": "embeddings",
-  "emitted_at": "2026-12-16T02:53:16.9379433Z",
-  "timestamp": "2026-12-16T02:53:16.9379433Z",
+  "emitted_at": "2026-12-16T17:53:05.9534909Z",
+  "timestamp": "2026-12-16T17:53:05.9534909Z",
   "metric_name": "leak_detection_full_classifier_accuracy",
   "metric_value": 0.7522,
   "oracle_status": "warn",
