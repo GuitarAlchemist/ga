@@ -80,6 +80,106 @@ public class ScaleInfoSkillTests
         Assert.That(response.Declined, Is.True, response.Result);
     }
 
+    // The semantic router picks this skill for "what are the notes of an A minor chord?" (seen
+    // live 2026-12-07) and calls ExecuteAsync without CanHandle; the 7-note scale was then the
+    // answer to a chord question. A question about a chord or triad goes back to the cascade.
+    [TestCase("What are the notes of an A minor chord?")]
+    [TestCase("What notes are in a D minor chord?")]
+    [TestCase("Now give me a fingering for that D minor chord.")]
+    [TestCase("What notes are in a C major triad?")]
+    [TestCase("Which notes make up the G major chord?")]
+    public async Task AChordQuestion_Declines(string question)
+    {
+        var response = await MakeSkill().ExecuteAsync(question);
+
+        Assert.That(response.Declined, Is.True, response.Result);
+    }
+
+    [TestCase("What notes are in the C major scale?", "**C – D – E – F – G – A – B**")]
+    [TestCase("notes in a minor", "**A – B – C – D – E – F – G**")]
+    public async Task AScaleQuestion_StillAnswers(string question, string notes)
+    {
+        var response = await MakeSkill().ExecuteAsync(question);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.Declined, Is.False, response.Result);
+            Assert.That(response.Result, Does.Contain(notes));
+        });
+    }
+
+    // A scale question that names chords only as the reason for asking is still a scale question.
+    [TestCase("What notes are in the C major scale? I'm using them to build chords.", "**C – D – E – F – G – A – B**")]
+    [TestCase("What notes are in the A minor scale? I want to build chords from them.", "**A – B – C – D – E – F – G**")]
+    [TestCase("What notes are in the C major scale? I'm using them to build chords in C major.", "**C – D – E – F – G – A – B**")]
+    // The key comes from the selected question, not from an earlier key in the context sentence.
+    [TestCase("I’m practising chords in C major. What notes are in the D major scale?", "**D – E – F# – G – A – B – C#**")]
+    [TestCase("What notes are in the D major scale? I’m practising chords in C major.", "**D – E – F# – G – A – B – C#**")]
+    [TestCase("I’m practising chords in A minor. What notes are in the E minor scale?", "**E – F# – G – A – B – C – D**")]
+    public async Task AScaleQuestion_MentioningChordsAsContext_StillAnswers(string question, string notes)
+    {
+        var skill = MakeSkill();
+        var response = await skill.ExecuteAsync(question);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(skill.CanHandle(question), Is.True);
+            Assert.That(response.Declined, Is.False, response.Result);
+            Assert.That(response.Result, Does.Contain(notes));
+        });
+    }
+
+    // The actual question, not the first sentence, decides: a leading scale-notes statement is context.
+    [TestCase("I know the notes of the C major scale. What chords can I build in C major?")]
+    [TestCase("I know the notes of the A minor scale. Which triads can I build from them?")]
+    public async Task ALeadingScaleStatement_BeforeAChordQuestion_Declines(string question)
+    {
+        var skill = MakeSkill();
+        var response = await skill.ExecuteAsync(question);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(skill.CanHandle(question), Is.False);
+            Assert.That(response.Declined, Is.True, response.Result);
+            Assert.That(response.Result, Does.Not.Contain("C – D – E"));
+        });
+    }
+
+    // "What chords are in the C major scale?" asks for chords (DiatonicChordsSkill), not for notes.
+    [TestCase("What chords are in the C major scale?")]
+    [TestCase("Which chords can I build on the A minor scale?")]
+    [TestCase("Quelles sont les notes de l'accord de la mineur ?")]
+    [TestCase("Et l'accord de ré mineur, quelles notes ?")]
+    public async Task ADifferentQuestion_Declines(string question)
+    {
+        var skill = MakeSkill();
+        var response = await skill.ExecuteAsync(question);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(skill.CanHandle(question), Is.False);
+            Assert.That(response.Declined, Is.True, response.Result);
+        });
+    }
+
+    // Delivered answer: with the scale skill declining, the chord skill gives exactly the chord tones.
+    [TestCase("What are the notes of an A minor chord?", "A minor chord contains A, C, and E.", "7 notes")]
+    [TestCase("What notes are in a D minor chord?", "D minor chord contains D, F, and A.", "7 notes")]
+    public async Task AChordQuestion_IsAnsweredByTheChordSkillWithTheChordTones(string question, string expected, string notExpected)
+    {
+        Assert.That((await MakeSkill().ExecuteAsync(question)).Declined, Is.True);
+
+        var chord = new ChordInfoSkill(NullLogger<ChordInfoSkill>.Instance);
+        var response = await chord.ExecuteAsync(question);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(chord.CanHandle(question), Is.True);
+            Assert.That(response.Result, Is.EqualTo(expected));
+            Assert.That(response.Result, Does.Not.Contain(notExpected));
+        });
+    }
+
     [TestCase("What notes are in the A minor pentatonic scale?", true)]
     [TestCase("What is the G# harmonic minor scale?", true)]
     [TestCase("notes in the C major bebop scale", false)]

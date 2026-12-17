@@ -1,7 +1,12 @@
 namespace GA.Business.ML.Tests.Unit;
 
+using GA.Business.ML.Agents;
 using GA.Business.ML.Agents.Skills;
+using GA.Business.ML.Agents.Intents;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 
 /// <summary>
 ///     Note-set questions for <see cref="ChordInfoSkill"/>: a full note set names one chord, and a
@@ -165,5 +170,126 @@ public class ChordInfoSkillTests
         var response = await Skill.ExecuteAsync("Which chords contain both E and G#?");
 
         Assert.That(response.Result.Split("aug**").Length - 1, Is.EqualTo(1), response.Result);
+    }
+
+    // French chord-note questions (#991). Canonical pitches live in the evidence; the answer span is solfège.
+    [TestCase("Quelles sont les notes de l'accord de la mineur ?", "A, C, E", "La, Do et Mi")]
+    [TestCase("Et l'accord de ré mineur, quelles notes ?", "D, F, A", "Ré, Fa et La")]
+    [TestCase("Quelles sont les notes de l’accord de do majeur ?", "C, E, G", "Do, Mi et Sol")]
+    [TestCase("Les notes de l'accord de fa dièse mineur ?", "F#, A, C#", "Fa#, La et Do#")]
+    // An excluded topic named only as context for the actual chord-note question.
+    [TestCase("Je révise mes gammes. Quelles sont les notes de l’accord de la mineur ?", "A, C, E", "La, Do et Mi")]
+    [TestCase("Sans capodastre, quelles sont les notes de l’accord de ré mineur ?", "D, F, A", "Ré, Fa et La")]
+    public async Task AFrenchChordQuestion_AnswersExactlyTheThreeChordTones(string question, string canonical, string solfege)
+    {
+        var response = await Skill.ExecuteAsync(question);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Skill.CanHandle(question), Is.True);
+            Assert.That(response.Declined, Is.False, response.Result);
+            Assert.That(response.Evidence, Does.Contain($"Notes: {canonical}"));
+            Assert.That(response.Result, Does.Contain($"contient {solfege}."));
+            Assert.That(response.Result, Does.Not.Contain("gamme"));
+        });
+    }
+
+    // A French scale request, or an article "la", is not a chord question.
+    [TestCase("Quelles sont les notes de la gamme de la mineur ?")]
+    [TestCase("Quelles sont les notes de la gamme de do majeur ?")]
+    [TestCase("Les notes de la triade sont Ré et Fa")]
+    public async Task AFrenchNonChordQuestion_IsNotCaptured(string question)
+    {
+        var response = await Skill.ExecuteAsync(question);
+
+        Assert.That(response.Evidence, Has.None.StartsWith("Notes: D, F, A"));
+        Assert.That(response.Result, Does.Not.Contain("contient"), response.Result);
+    }
+
+    // Keyword stub, not the semantic router: first skill whose CanHandle accepts the message answers.
+    [Test]
+    public async Task TheMixedLanguageFollowUp_IsAnsweredByTheChordSkillNotTheScaleSkill()
+    {
+        IOrchestratorSkill[] skills = [new ScaleInfoSkill(NullLogger<ScaleInfoSkill>.Instance), Skill];
+        const string followUp = "Et l'accord de ré mineur, quelles notes ?";
+
+        var chosen = skills.First(s => s.CanHandle(followUp));
+        var response = await chosen.ExecuteAsync(followUp);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(chosen, Is.SameAs(Skill));
+            Assert.That(response.Evidence, Does.Contain("Notes: D, F, A"));
+        });
+    }
+
+    // A named French chord is not a chord-note request: scale, fingering and capo questions decline (#991 review).
+    [TestCase("Quelle gamme utiliser sur l'accord de la mineur ?")]
+    [TestCase("Montre-moi un doigté pour l'accord de ré mineur.")]
+    [TestCase("J'ai un capodastre en case 3 et je joue une forme d'accord de la mineur. Quel accord on entend ?")]
+    [TestCase("Quelles notes de la gamme sur l'accord de la mineur ?")]
+    [TestCase("Quelles sont les notes de l'accord de la mineur avec un capo en case 3 ?")]
+    [TestCase("Donne-moi le renversement de l'accord de ré mineur.")]
+    public async Task AFrenchChordNamedInANonNotesRequest_Declines(string question)
+    {
+        var response = await Skill.ExecuteAsync(question);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Skill.CanHandle(question), Is.False);
+            Assert.That(response.Declined, Is.True, response.Result);
+            Assert.That(response.Evidence, Has.None.StartsWith("Notes:"));
+        });
+    }
+
+    private sealed class NoHints : IRoutingHintProvider
+    {
+        public IReadOnlyDictionary<string, float> GetDeltas(string query) => new Dictionary<string, float>();
+    }
+
+    // Production keyword fallback: real router and real skill intents, embedding backend down, no model call.
+    [TestCase("Quelles sont les notes de l'accord de la mineur ?", "skill.chordinfo", "Notes: A, C, E")]
+    [TestCase("Et l'accord de ré mineur, quelles notes ?", "skill.chordinfo", "Notes: D, F, A")]
+    [TestCase("Je révise mes gammes. Quelles sont les notes de l’accord de la mineur ?", "skill.chordinfo", "Notes: A, C, E")]
+    [TestCase("Sans capodastre, quelles sont les notes de l’accord de ré mineur ?", "skill.chordinfo", "Notes: D, F, A")]
+    [TestCase("Quelle gamme utiliser sur l'accord de la mineur ?", null, null)]
+    [TestCase("Quel est le renversement de l'accord de la mineur ?", null, null)]
+    [TestCase("Montre-moi un doigté pour l'accord de ré mineur.", null, null)]
+    [TestCase("J'ai un capodastre en case 3 et je joue une forme d'accord de la mineur. Quel accord on entend ?", null, null)]
+    public async Task KeywordFallback_RoutesFrenchChordNotesOnly(string question, string? intentId, string? evidence)
+    {
+        var failing = new Mock<IEmbeddingGenerator<string, Embedding<float>>>();
+        failing.Setup(e => e.GenerateAsync(
+                It.IsAny<IEnumerable<string>>(),
+                It.IsAny<EmbeddingGenerationOptions?>(),
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new HttpRequestException("Connection refused"));
+        var router = new SemanticIntentRouter(
+            failing.Object,
+            new NoHints(),
+            NullLogger<SemanticIntentRouter>.Instance);
+        var services = new ServiceCollection();
+        foreach (IOrchestratorSkill skill in new IOrchestratorSkill[]
+                 {
+                     Skill,
+                     new ScaleInfoSkill(NullLogger<ScaleInfoSkill>.Instance),
+                     new CapoSkill(NullLogger<CapoSkill>.Instance),
+                 })
+        {
+            services.AddSingleton<IIntent>(new GA.Business.Core.Orchestration.Intents.OrchestratorSkillIntent(skill));
+        }
+
+        var match = await router.RouteAsync(question, services.BuildServiceProvider());
+
+        if (intentId is null)
+        {
+            Assert.That(match?.Intent.Id, Is.Not.EqualTo("skill.chordinfo"));
+            return;
+        }
+
+        Assert.That(match, Is.Not.Null);
+        Assert.That(match!.Value.Intent.Id, Is.EqualTo(intentId));
+        var answer = await ((GA.Business.Core.Orchestration.Intents.OrchestratorSkillIntent)match.Value.Intent).ExecuteAsync(question);
+        Assert.That(string.Join("|", answer.Evidence ?? []), Does.Contain(evidence));
     }
 }

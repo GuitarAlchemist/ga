@@ -106,6 +106,7 @@ public sealed partial class ChordInfoSkill(ILogger<ChordInfoSkill> logger) : IOr
         }
 
         return ChordQuestionRegex().IsMatch(message) ||
+               IsFrenchChordNotesRequest(message) ||
                (HasChordIntent(message) && CompactChordRegex().IsMatch(message)) ||
                NoteSetQuestionRegex().IsMatch(message);
     }
@@ -115,12 +116,13 @@ public sealed partial class ChordInfoSkill(ILogger<ChordInfoSkill> logger) : IOr
         // Three or more chords are a progression, which this skill would answer with its first chord
         // alone. A note-set question ("what chord is F A C E") also reads as several chords, and so do the
         // tones of a named chord ("does a C major chord contain C, E and G?"); both are kept.
-        if (ReadQuestionNotes(message) is null && !ChordQuestionRegex().IsMatch(message) && NamesAProgression(message))
+        var french = TryParseFrench(message);
+        if (french is null && ReadQuestionNotes(message) is null && !ChordQuestionRegex().IsMatch(message) && NamesAProgression(message))
         {
             return Task.FromResult(AgentResponse.Decline(AgentIds.Theory, "The question names a chord progression, not one chord."));
         }
 
-        var parsed = TryParse(message);
+        var parsed = french ?? TryParse(message);
         // Only a question about a named chord can claim it holds a note; in "what chord contains
         // C E G?" the notes are the question.
         var claimedNote = parsed is null ? null : ReadClaimedNote(message);
@@ -159,6 +161,25 @@ public sealed partial class ChordInfoSkill(ILogger<ChordInfoSkill> logger) : IOr
             displayName,
             string.Join(", ", noteNames));
 
+        if (french is not null)
+        {
+            var solfege = noteNames.Select(ToSolfege).ToList();
+            return Task.FromResult(new AgentResponse
+            {
+                AgentId = AgentIds.Theory,
+                Result = $"L'accord de {solfege[0]} {FrenchQuality(quality)} contient {JoinFrench(solfege)}.",
+                Confidence = 1.0f,
+                Evidence =
+                [
+                    $"Root: {root}",
+                    $"Quality: {displayName}",
+                    $"Intervals: {string.Join(", ", formula.IntervalNames)}",
+                    $"Notes: {string.Join(", ", noteNames)}"
+                ],
+                Assumptions = []
+            });
+        }
+
         var spelling = $"{root} {displayName} contains {JoinNotes(noteNames)}.";
         return Task.FromResult(new AgentResponse
         {
@@ -177,6 +198,68 @@ public sealed partial class ChordInfoSkill(ILogger<ChordInfoSkill> logger) : IOr
             Assumptions = []
         });
     }
+
+    private static readonly Dictionary<string, string> SolfegeLetters = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["do"] = "C", ["ré"] = "D", ["re"] = "D", ["mi"] = "E", ["fa"] = "F", ["sol"] = "G", ["la"] = "A", ["si"] = "B",
+    };
+
+    private static readonly string[] SolfegeNames = ["Do", "Ré", "Mi", "Fa", "Sol", "La", "Si"];
+
+    // "l'accord de la mineur", "l'accord de ré mineur": the solfège root is read only here, right after
+    // "accord de", and only with a stated quality, so the article "la" ("la gamme") is never a root.
+    private static (string Root, string Quality)? TryParseFrench(string message)
+    {
+        var match = FrenchChordNotesRequest(message);
+        if (!match.Success)
+        {
+            return null;
+        }
+
+        var accidental = match.Groups["acc"].Value.Trim().ToLowerInvariant() switch
+        {
+            "#" or "♯" or "dièse" or "diese" => "#",
+            "b" or "♭" or "bémol" or "bemol" => "b",
+            _ => string.Empty,
+        };
+        var root = SolfegeLetters[match.Groups["root"].Value] + accidental;
+        var quality = match.Groups["quality"].Value.ToLowerInvariant() is "majeur" or "maj" ? "major" : "minor";
+        return (root, quality);
+    }
+
+    // A named French chord is answered only when its notes are asked for. The request is the clause that
+    // names the chord, through the end of its sentence: a leading clause ("Je révise mes gammes." /
+    // "Sans capodastre,") is context, while a scale, fingering or capo word in the request itself
+    // means another skill owns the question.
+    private static Match FrenchChordNotesRequest(string message)
+    {
+        foreach (Match sentence in FrenchSentenceRegex().Matches(message))
+        {
+            var chord = FrenchChordRegex().Match(sentence.Value);
+            if (!chord.Success)
+            {
+                continue;
+            }
+
+            var request = sentence.Value[(sentence.Value.LastIndexOf(',', chord.Index) + 1)..];
+            if (FrenchNotesAskedRegex().IsMatch(request) && !FrenchOtherTopicRegex().IsMatch(request))
+            {
+                return chord;
+            }
+        }
+
+        return Match.Empty;
+    }
+
+    private static bool IsFrenchChordNotesRequest(string message) => FrenchChordNotesRequest(message).Success;
+
+    private static string ToSolfege(string note) =>
+        SolfegeNames["CDEFGAB".IndexOf(note[0])] + note[1..];
+
+    private static string FrenchQuality(string quality) => quality.StartsWith("minor", StringComparison.Ordinal) ? "mineur" : "majeur";
+
+    private static string JoinFrench(IReadOnlyList<string> notes) =>
+        $"{string.Join(", ", notes.Take(notes.Count - 1))} et {notes[^1]}";
 
     private static bool NamesAProgression(string message) =>
         KeyIdentificationService.ExtractChords(message).Distinct(StringComparer.Ordinal).Count() >= 3;
@@ -487,6 +570,18 @@ public sealed partial class ChordInfoSkill(ILogger<ChordInfoSkill> logger) : IOr
             2 => $"{notes[0]} and {notes[1]}",
             _ => $"{string.Join(", ", notes.Take(notes.Count - 1))}, and {notes[^1]}"
         };
+
+    [GeneratedRegex(@"[^.?!;]+", RegexOptions.CultureInvariant)]
+    private static partial Regex FrenchSentenceRegex();
+
+    [GeneratedRegex(@"\b(?:notes?|[ée]pel\w*|compos\w*|contient|contiennent)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex FrenchNotesAskedRegex();
+
+    [GeneratedRegex(@"\b(?:gammes?|modes?|doigt[ée]s?|doigtage|positions?|voicings?|renversements?|capo(?:dastre)?|barr[ée]s?)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex FrenchOtherTopicRegex();
+
+    [GeneratedRegex(@"\baccord\s+d(?:e\s+|['’])(?<root>do|ré|re|mi|fa|sol|la|si)(?<acc>\s+(?:dièse|diese|bémol|bemol)|[#b♯♭])?\s+(?<quality>majeur|mineur|maj|min)(?![\p{L}])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex FrenchChordRegex();
 
     [GeneratedRegex(@"\b(?<root>[A-Ga-g][#b]?)\s*(?<quality>major 13|minor 13|dominant 13|major 11|minor 11|dominant 11|major 9|minor 9|dominant 9|major 7|minor 7|dominant 7|major 6|minor 6|half[- ]diminished|altered dominant|major|minor|maj|min|diminished|dim|augmented|aug|sus[24]?|add9|7alt|alt|13|11|9|7|6)?\s*(?:chord|triad)\b", RegexOptions.CultureInvariant)]
     private static partial Regex ChordQuestionRegex();

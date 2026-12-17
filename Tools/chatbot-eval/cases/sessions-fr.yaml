@@ -1,0 +1,65 @@
+# French and mixed-language sessions for the GA chatbot. Same format and checks as
+# sessions.yaml. The answers may name notes with letters (C, Eb) or French syllables
+# (do, mi bémol), so a check accepts both where a French speaker could get either. Chord
+# symbols are letters in both languages. Expected notes and chords were worked out by hand.
+
+- id: session-fr-jazz-ii-v-i
+  kind: session
+  steps:
+    - say: "J'apprends un ii-V-I jazz en do majeur, avec des accords de septième. Quels sont les accords ?"
+      all: [Dm7, G7, Cmaj7]
+    - say: "Montre-moi comment jouer le G7 à la guitare."
+      voicings: require
+    - say: "Quelle est la substitution tritonique de ce G7 ?"
+      any: [Db7, "C#7", "Réb7", "Do#7"]
+    - say: "Maintenant, transpose tout le ii-V-I en fa majeur."
+      all: [Gm7, C7, Fmaj7]
+    - say: "Pardon, je voulais dire si bémol majeur, pas fa. Refais le ii-V-I en si bémol."
+      all: [Cm7, F7, Bbmaj7]
+
+- id: session-fr-c-minor
+  kind: session
+  steps:
+    - say: "Quels sont les accords diatoniques de do mineur ?"
+      all: [Cm, Fm, Gm]
+      any: [Eb, "E♭", "Mib", "Mi♭"]
+      none: ["D#", "G#", "A#"]
+    - say: "Quelle est sa tonalité relative majeure ?"
+      any: ["Eb major", "E♭ major", "Eb majeur", "E♭ majeur", "mi bémol majeur", "Mi bémol majeur", "Mib majeur"]
+      none: ["D# major", "D# majeur", "ré dièse majeur"]
+    - say: "Montre-moi un doigté pour l'accord de Fm."
+      voicings: require
+
+- id: session-fr-capo
+  kind: session
+  steps:
+    - say: "J'ai un capodastre en case 3 et je joue une forme d'accord de sol ouvert. Quel accord on entend ?"
+      any: [Bb, "B♭", "si bémol", "Si bémol", "Sib"]
+      none: ["A#"]
+    - say: "Et avec une forme de mi mineur, toujours capo 3 ?"
+      any: [Gm, "sol mineur", "Sol mineur", "G minor"]
+
+- id: session-fr-scale-notes
+  kind: session
+  steps:
+    - say: "Quelles sont les notes de la gamme de ré majeur ?"
+      any: ["F#", "F♯", "Fa#", "fa dièse", "Fa dièse"]
+      any2: ["C#", "C♯", "Do#", "do dièse", "Do dièse"]
+    - say: "Et celles de la gamme de fa majeur ?"
+      any: [Bb, "B♭", "Sib", "Si♭", "si♭", "si bémol", "Si bémol"]
+      none: ["A#", "la dièse"]
+
+- id: session-mixed-language
+  kind: session
+  steps:
+    # A chord, not the A minor scale (answered "The A minor scale has 7 notes" on 2026-12-07).
+    - say: "What are the notes of an A minor chord?"
+      all: [A, C, E]
+      none: ["7 notes", "scale has"]
+    - say: "Et l'accord de ré mineur, quelles notes ?"
+      any: [D, "ré", "Ré"]
+      any2: [F, "fa", "Fa"]
+      none: ["F#", "fa dièse"]
+    - say: "Now give me a fingering for that D minor chord."
+      voicings: require
+      none: ["7 notes", "scale has"]

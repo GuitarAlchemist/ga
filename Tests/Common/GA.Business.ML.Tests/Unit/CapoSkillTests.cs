@@ -46,6 +46,7 @@ public class CapoSkillTests
     [TestCase("Une forme de la mineur avec un capo en frette 1, ça sonne comment ?", "sounds as **Bbm**")]
     [TestCase("Capodastre à la case 4, forme de do : quel accord ?", "sounds as **E**")]
     [TestCase("forme de si bémol, capo 2", "sounds as **C**")]
+    [TestCase("Une forme de la mineur, capo 3 : quel accord on entend ?", "sounds as **Cm**")]
     [TestCase("forme de fa dièse mineur, capo 1", "sounds as **Gm**")]
     [TestCase("forme de fa#, capo 1", "sounds as **G**")]
     [TestCase("forme de fa♯ capo 1", "sounds as **G**")]
