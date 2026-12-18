@@ -16,7 +16,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      GA_EMBED_ONNX_DIR: ${{ runner.temp }}/bge
       GA_EMBED_ONNX_POOLING: cls
       GA_EMBED_MODEL: bge-large
       GA_ROUTER_MIN_CONFIDENCE: "0.64"
@@ -27,6 +26,9 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
+      - name: Resolve the runner-local model path
+        shell: bash
+        run: echo "GA_EMBED_ONNX_DIR=$RUNNER_TEMP/bge" >> "$GITHUB_ENV"
       - uses: actions/cache@v4
         id: onnx
         with:
