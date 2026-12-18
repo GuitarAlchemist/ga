@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ga-chord-scale-dual-verdict-${{ matrix.label }}
+  group: ga-chord-scale-dual-verdict
   cancel-in-progress: true
 
 jobs:
@@ -52,7 +52,7 @@ jobs:
           source=https://huggingface.co/BAAI/bge-large-en-v1.5/resolve/d4aa6901d3a41ba39fb536a557fa166f842b0e09
           curl -fSL --retry 2 --max-time 240 -o "$GA_EMBED_ONNX_DIR/vocab.txt" "$source/vocab.txt"
           curl -fSL --retry 2 --max-time 240 -o "$GA_EMBED_ONNX_DIR/onnx/model.onnx" "$source/onnx/model.onnx"
-      - name: Run the same six observations on this pinned revision
+      - name: Run the same nine observations on this pinned revision
         shell: bash
         run: |
           set -euo pipefail
@@ -80,6 +80,9 @@ jobs:
                       ("fr-a-minor-scale", "Quelles sont les notes de la gamme de la mineur ?", "skill.scaleinfo", "A B C D E F G"),
                       ("en-a-minor-order", "What are the notes, in order, of the A minor chord?", "skill.chordinfo", "A C E"),
                       ("fr-a-minor-order", "Quelles sont les notes, dans l’ordre, de l’accord de la mineur ?", "skill.chordinfo", "A C E"),
+                      ("en-scale-not-chord", "What are the notes of the A minor scale, not the A minor chord?", "skill.scaleinfo", "A B C D E F G"),
+                      ("en-chord-not-scale", "What are the notes of the A minor chord, not the A minor scale?", "skill.chordinfo", "A C E"),
+                      ("fr-chord-not-scale", "Quelles sont les notes de l’accord de la mineur, pas de la gamme ?", "skill.chordinfo", "A C E"),
                   };
                   var byId = serviceScope.GetServices<IIntent>().ToDictionary(i => i.Id);
                   foreach (var (id, prompt, expected, oracle) in cases)
@@ -90,7 +93,7 @@ jobs:
                       var intended = picked == expected ? selected : await Probe(byId[expected], prompt);
                       TestContext.WriteLine("DUAL_CASE " + JsonSerializer.Serialize(new { id, prompt, expected, oracle, picked, selected = new { selected.Answer, selected.Declined, selected.Error }, intended = new { intended.Answer, intended.Declined, intended.Error } }));
                   }
-                  TestContext.WriteLine($"Executed {cases.Length}/6 matched chord-scale dual-verdict cases");
+                  TestContext.WriteLine($"Executed {cases.Length}/9 matched chord-scale dual-verdict cases");
           
                   static async Task<(string Answer, bool? Declined, string? Error)> Probe(IIntent? intent, string prompt)
                   {
@@ -121,8 +124,8 @@ jobs:
           mv "$harness.new" "$harness"
           mkdir -p qa-observations
           dotnet test Tests/Common/GA.Business.ML.Tests/GA.Business.ML.Tests.csproj --filter 'FullyQualifiedName~ChordScaleMatchedDualVerdict' -p:RunAnalyzers=false -p:NuGetAudit=false --logger 'console;verbosity=detailed' --logger 'trx;LogFileName=qa.trx' --results-directory qa-observations | tee qa-observations/replay.log
-          grep -F 'Executed 6/6 matched chord-scale dual-verdict cases' qa-observations/replay.log
-          test "$(grep -Eo '"id":"[a-z-]+"' qa-observations/replay.log | sort -u | wc -l)" -eq 6
+          grep -F 'Executed 9/9 matched chord-scale dual-verdict cases' qa-observations/replay.log
+          test "$(grep -Eo '"id":"[a-z-]+"' qa-observations/replay.log | sort -u | wc -l)" -eq 9
       - uses: actions/upload-artifact@v4
         if: always()
         with:
