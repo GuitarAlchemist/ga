@@ -158,9 +158,9 @@ public sealed class ScaleInfoSkill(ILogger<ScaleInfoSkill> logger) : IOrchestrat
         var parent = KeyNaming.ResolveKey(prior.Groups["tonic"].Value, isMinor: false);
         var target = command.Groups["tonic"].Value;
         return parent is not null
-            && KeyNaming.ResolveKey(target, isMinor: false) is not null
-            && (!command.Groups["rotation"].Success
-                || parent.Notes.Any(n => string.Equals(n.ToString(), target, StringComparison.OrdinalIgnoreCase)));
+            && (command.Groups["rotation"].Success
+                ? parent.Notes.Any(n => string.Equals(n.ToString(), target, StringComparison.OrdinalIgnoreCase))
+                : KeyNaming.ResolveKey(target, isMinor: false) is not null);
     }
 
     private static Match ReadPriorMajorScaleRequest(IReadOnlyList<ChatHistoryTurn> history) =>
@@ -181,12 +181,8 @@ public sealed class ScaleInfoSkill(ILogger<ScaleInfoSkill> logger) : IOrchestrat
             return Task.FromResult(Decline("no unambiguous preceding major-scale request"));
 
         var target = command.Groups["tonic"].Value;
-        var dest = KeyNaming.ResolveKey(target, isMinor: false);
-        if (dest is null) return Task.FromResult(Decline("no supported spelling for the requested tonic"));
-
-        var notes = dest.Notes.Select(n => n.ToString()).ToArray();
-        var mode = "Major";
-        var tonic = notes[0];
+        string[] notes;
+        string mode;
         if (command.Groups["rotation"].Success)
         {
             var parent = KeyNaming.ResolveKey(parentQuestion.Groups["tonic"].Value, isMinor: false);
@@ -198,9 +194,16 @@ public sealed class ScaleInfoSkill(ILogger<ScaleInfoSkill> logger) : IOrchestrat
                 return Task.FromResult(Decline("the requested written tonic is not a degree of the previous scale"));
             notes = [.. original.Skip(offset), .. original.Take(offset)];
             mode = MajorScaleDegree.FromValue(offset + 1).ToName();
-            tonic = notes[0];
+        }
+        else
+        {
+            var dest = KeyNaming.ResolveKey(target, isMinor: false);
+            if (dest is null) return Task.FromResult(Decline("no supported spelling for the requested tonic"));
+            notes = dest.Notes.Select(n => n.ToString()).ToArray();
+            mode = "Major";
         }
 
+        var tonic = notes[0];
         return Task.FromResult(new AgentResponse
         {
             AgentId = AgentIds.Theory,
