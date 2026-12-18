@@ -1,0 +1,134 @@
+name: GaApi cloud SSE continuity pilot
+on:
+  push:
+    branches: [qa/ga-cloud-sse-continuity-20261218]
+permissions:
+  contents: read
+concurrency:
+  group: ga-cloud-sse-continuity
+  cancel-in-progress: true
+jobs:
+  linux-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 38828d3e526f2a8fc0f4830264b3e3b13eb06d9b
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Publish exact source on Linux and package a non-root runtime image
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/gaapi-build/publish"
+          REV="$(git rev-parse HEAD)"
+          test "$REV" = "38828d3e526f2a8fc0f4830264b3e3b13eb06d9b"
+          echo "$REV" > evidence/source.txt
+          dotnet publish Apps/ga-server/GaApi/GaApi.csproj -c Release -o "$RUNNER_TEMP/gaapi-build/publish" -p:NuGetAudit=false
+          cat > "$RUNNER_TEMP/gaapi-build/Dockerfile" <<'DOCKERFILE'
+          FROM mcr.microsoft.com/dotnet/aspnet:10.0
+          WORKDIR /app
+          COPY --chown=app:app publish/ .
+          USER app
+          ENV ASPNETCORE_ENVIRONMENT=Production
+          ENTRYPOINT ["dotnet", "GaApi.dll"]
+          DOCKERFILE
+          docker build --label "org.opencontainers.image.revision=$REV" -t gaapi-cloud-pilot "$RUNNER_TEMP/gaapi-build"
+          docker image inspect --format '{{.Id}} {{index .Config.Labels "org.opencontainers.image.revision"}} {{.Config.User}}' gaapi-cloud-pilot | tee evidence/image.txt
+      - uses: actions/cache@v4
+        id: onnx
+        with:
+          path: ${{ runner.temp }}/gaapi-models
+          key: ga-cloud-sse-bge-d4aa6901-nomic-e9b67630
+      - name: Fetch the pinned local routing and default embedders
+        if: steps.onnx.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          fetch() {
+            local dst="$RUNNER_TEMP/gaapi-models/$3"
+            local src="https://huggingface.co/$1/resolve/$2"
+            mkdir -p "$dst/onnx"
+            curl -fSL --retry 2 --max-time 240 -o "$dst/vocab.txt" "$src/vocab.txt"
+            curl -fSL --retry 2 --max-time 240 -o "$dst/onnx/model.onnx" "$src/onnx/model.onnx"
+          }
+          fetch BAAI/bge-large-en-v1.5 d4aa6901d3a41ba39fb536a557fa166f842b0e09 bge
+          fetch nomic-ai/nomic-embed-text-v1.5 e9b6763023c676ca8431644204f50c2b100d9aab nomic
+      - name: Run two real SSE turns across a fresh Linux process
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'if docker inspect ga-sse-a >/dev/null 2>&1; then docker logs ga-sse-a > evidence/container-a.log 2>&1 || true; fi; docker logs ga-sse-b > evidence/container-b.log 2>&1 || true; docker rm -f ga-sse-a ga-sse-b >/dev/null 2>&1 || true' EXIT
+          start() {
+            local name="$1" t0
+            t0="$(date +%s%3N)"
+            docker run --detach --name "$name" -p 127.0.0.1:5283:8080 \
+              --mount "type=bind,src=$RUNNER_TEMP/gaapi-models,dst=/models,readonly" \
+              -e ASPNETCORE_URLS=http://0.0.0.0:8080 \
+              -e AI__ChatProvider=ollama -e AI__EmbeddingProvider=onnx \
+              -e Ollama__BaseUrl=http://127.0.0.1:9 -e Ollama__Endpoint=http://127.0.0.1:9 \
+              -e AI__Embedding__Default__OnnxDir=/models/nomic -e AI__Embedding__Default__Pooling=mean -e AI__Embedding__Default__Model=nomic-embed-text \
+              -e AI__Embedding__Routing__OnnxDir=/models/bge -e AI__Embedding__Routing__Pooling=cls -e AI__Embedding__Routing__Model=bge-large \
+              -e VoicingSearch__EnableIndexing=false gaapi-cloud-pilot
+            for i in $(seq 1 120); do
+              if curl -fsS --max-time 1 http://127.0.0.1:5283/chatbot/ -o /dev/null; then
+                echo "$name page_ready_ms=$(( $(date +%s%3N) - t0 ))" | tee -a evidence/timing.txt
+                return
+              fi
+              if [ "$(docker inspect --format '{{.State.Running}}' "$name")" != true ]; then break; fi
+              sleep 1
+            done
+            docker logs --tail 50 "$name"
+            return 1
+          }
+          post() {
+            local case_id="$1" prompt="$2" prior="$3"
+            jq -n --arg prompt "$prompt" --argjson history "$prior" '{message:$prompt,conversationHistory:$history,source:"qa-ci"}' |
+              curl -fsS --max-time 90 --cookie "$RUNNER_TEMP/ga-sse-cookie" --cookie-jar "$RUNNER_TEMP/ga-sse-cookie" \
+                -H 'Content-Type: application/json' --data-binary @- -w "\n${case_id} total_s=%{time_total}\n" \
+                "http://127.0.0.1:5283/chatbot/api/chatbot/chat/stream" \
+                -D "evidence/$case_id.headers" -o "evidence/$case_id.sse" | tee -a evidence/timing.txt
+            # The local cookie is test state only. Exclude all cookie headers from the artifact.
+            sed -i '/^set-cookie:/I d' "evidence/$case_id.headers"
+          }
+          check() {
+            local case_id="$1" expected="$2"
+            grep -iq '^content-type: text/event-stream' "evidence/$case_id.headers"
+            grep -Fxq 'data: [DONE]' "evidence/$case_id.sse"
+            grep '^data: {"type":"routing"' "evidence/$case_id.sse" | sed 's/^data: //' |
+              jq -ec 'select(.agentId=="skill.scaleinfo") | {agentId,routingMethod}'
+            sed -n '/^data: /s/^data: //p' "evidence/$case_id.sse" | grep -v '^{"type":"routing"' |
+              grep -v '^\[DONE\]$' | tr -d '\n' > "evidence/$case_id.answer"
+            grep -Fq -- "$expected" "evidence/$case_id.answer"
+            printf '%s / %s\n' "$case_id" "$(cat "evidence/$case_id.answer")"
+          }
+          root='Spell the C major scale.'
+          rotation='Now start it from D. What mode is that?'
+          start ga-sse-a
+          post first "$root" '[]'
+          check first 'C – D – E – F – G – A – B'
+          prior=$(jq -nc --arg root "$root" --rawfile answer evidence/first.answer '[{role:"user",content:$root},{role:"assistant",content:$answer}]')
+          docker logs ga-sse-a > evidence/container-a.log 2>&1
+          docker rm -f ga-sse-a
+          start ga-sse-b
+          post rotation "$rotation" "$prior"
+          check rotation 'D dorian: D – E – F – G – A – B – C.'
+          post transposition 'Transpose it to D.' "$prior"
+          check transposition 'D major: D – E – F# – G – A – B – C#.'
+          # Treat local provider refusal as an acceptable negative; never infer success from it.
+          post empty "$rotation" '[]'
+          grep -iq '^content-type: text/event-stream' evidence/empty.headers
+          grep -Eq '^data: \[DONE\]$|^event: error$' evidence/empty.sse
+          ! grep -Fqi 'D dorian: D – E – F – G – A – B – C.' evidence/empty.sse
+          echo 'empty_browser_history_no_dorian=true'
+          docker exec ga-sse-b sh -c 'cat /sys/fs/cgroup/memory.peak || true' | tee evidence/cgroup-memory-peak-bytes.txt
+          echo 'Verified 3 local deterministic SSE answers and the empty-history control; no generation credentials.'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ga-cloud-sse-continuity-proof
+          path: evidence
+          if-no-files-found: warn
+          retention-days: 7
