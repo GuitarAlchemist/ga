@@ -391,6 +391,15 @@ public class ProductionOrchestrator(
         string? contextualRoutingMessage,
         CancellationToken ct)
     {
+        if (SemanticIntentRouter.PickExplicitFollowUpResolver(
+                services.GetServices<IIntent>(), turn.Message, turn.AgentHistory) is { } explicitIntent)
+        {
+            var explicitMatch = new IntentMatch(explicitIntent, 1f, "explicit-follow-up");
+            EmitRoutingTrace(explicitMatch);
+            if (await DispatchIntentAsync(turn, explicitIntent, explicitMatch.Confidence, ct) is { } explicitAnswer)
+                return explicitAnswer;
+        }
+
         var match = await intentRouter.RouteAsync(routingMessage, services, ct);
         EmitRoutingTrace(match);
         var readWithPreviousTurn = false;

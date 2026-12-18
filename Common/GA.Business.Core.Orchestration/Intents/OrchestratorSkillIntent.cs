@@ -32,6 +32,9 @@ public sealed class OrchestratorSkillIntent(IOrchestratorSkill skill) : IIntent
 
     public bool AcceptsFollowUp(string message) => skill.AcceptsFollowUp(message);
 
+    public bool ClaimsExplicitFollowUp(string message, IReadOnlyList<ChatHistoryTurn> history) =>
+        skill.ClaimsExplicitFollowUp(message, history);
+
     public Task<IntentResult> ExecuteAsync(string query, CancellationToken cancellationToken = default) =>
         ExecuteAsync(query, [], cancellationToken);
 
