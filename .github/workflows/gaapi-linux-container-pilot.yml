@@ -1,0 +1,70 @@
+name: GaApi Linux package and startup pilot
+on:
+  push:
+    branches: [qa/ga-linux-container-smoke-20261218]
+permissions:
+  contents: read
+concurrency:
+  group: ga-linux-container-pilot
+  cancel-in-progress: true
+jobs:
+  linux-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 38828d3e526f2a8fc0f4830264b3e3b13eb06d9b
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Publish exact source on Linux and package a non-root runtime image
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/gaapi-build/publish"
+          REV="$(git rev-parse HEAD)"
+          test "$REV" = "38828d3e526f2a8fc0f4830264b3e3b13eb06d9b"
+          echo "$REV" > evidence/source.txt
+          dotnet publish Apps/ga-server/GaApi/GaApi.csproj -c Release -o "$RUNNER_TEMP/gaapi-build/publish" -p:NuGetAudit=false
+          cat > "$RUNNER_TEMP/gaapi-build/Dockerfile" <<'DOCKERFILE'
+          FROM mcr.microsoft.com/dotnet/aspnet:10.0
+          WORKDIR /app
+          COPY --chown=app:app publish/ .
+          USER app
+          ENV ASPNETCORE_ENVIRONMENT=Production
+          ENTRYPOINT ["dotnet", "GaApi.dll"]
+          DOCKERFILE
+          docker build --label "org.opencontainers.image.revision=$REV" -t gaapi-cloud-pilot "$RUNNER_TEMP/gaapi-build"
+          docker image inspect --format '{{.Id}} {{index .Config.Labels "org.opencontainers.image.revision"}} {{.Config.User}}' gaapi-cloud-pilot | tee evidence/image.txt
+      - name: Exercise the local production-mode container without model credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'docker logs gaapi-cloud-pilot > evidence/container.log 2>&1 || true; docker rm -f gaapi-cloud-pilot >/dev/null 2>&1 || true' EXIT
+          docker run --detach --name gaapi-cloud-pilot -p 127.0.0.1:5283:8080 \
+            -e ASPNETCORE_URLS=http://0.0.0.0:8080 \
+            -e AI__ChatProvider=ollama -e AI__EmbeddingProvider=ollama \
+            -e VoicingSearch__EnableIndexing=false \
+            gaapi-cloud-pilot
+          BASE=http://127.0.0.1:5283
+          up=false
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 2 "$BASE/chatbot/" -o evidence/chatbot.html; then up=true; break; fi
+            if [ "$(docker inspect --format '{{.State.Running}}' gaapi-cloud-pilot)" != true ]; then break; fi
+            sleep 2
+          done
+          test "$up" = true
+          grep -iq 'GA Chatbot' evidence/chatbot.html
+          curl -fsS --max-time 20 "$BASE/chatbot/api/chatbot/status" -o evidence/status.json
+          jq -e 'has("isAvailable") and (.isAvailable | type == "boolean")' evidence/status.json
+          jq -c '{isAvailable}' evidence/status.json
+          echo "Verified chatbot page and status on pinned Linux image. Availability is intentionally not a success gate; no chat POST or provider credentials."
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gaapi-linux-startup-proof
+          path: evidence
+          if-no-files-found: warn
+          retention-days: 7
