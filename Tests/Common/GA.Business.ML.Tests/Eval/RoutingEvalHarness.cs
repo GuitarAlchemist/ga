@@ -81,6 +81,7 @@ public class RoutingEvalHarness
         ChatHistoryTurn[] stale = [.. scale, new("user", "Spell a G7 chord.")];
         Assert.That(SemanticIntentRouter.PickExplicitFollowUpResolver(intents, command, []), Is.Null);
         Assert.That(SemanticIntentRouter.PickExplicitFollowUpResolver(intents, command, stale), Is.Null);
+        Assert.That(SemanticIntentRouter.PickExplicitFollowUpResolver(intents, "Start it from F#.", scale), Is.Null);
         Assert.That(SemanticIntentRouter.PickExplicitFollowUpResolver([matching, matching], command, scale), Is.Null);
         var ordinary = await router.RouteAsync("What notes are in D major?", services);
         Assert.That(ordinary?.Intent.Id, Is.EqualTo("skill.scaleinfo"), "Regular questions keep normal semantic routing.");
@@ -117,6 +118,7 @@ public class RoutingEvalHarness
                 failures.Add($"{prompt} -> {intentId}: {got}; expected {expected}");
         }
         Assert.That(failures, Is.Empty, "Named routing and rendered ordered notes must both pass.");
+        TestContext.WriteLine("Executed 4/4 production-like mode cases");
     }
 
     // Env-var overrides per PR #162 review F-7 — operators can point at

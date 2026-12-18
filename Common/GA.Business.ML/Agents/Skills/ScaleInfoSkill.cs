@@ -150,8 +150,20 @@ public sealed class ScaleInfoSkill(ILogger<ScaleInfoSkill> logger) : IOrchestrat
     public bool AcceptsFollowUp(string message) =>
         !string.IsNullOrWhiteSpace(message) && ScaleFollowUpPattern.IsMatch(message);
 
-    public bool ClaimsExplicitFollowUp(string message, IReadOnlyList<ChatHistoryTurn> history) =>
-        AcceptsFollowUp(message) && ReadPriorMajorScaleRequest(history).Success;
+    public bool ClaimsExplicitFollowUp(string message, IReadOnlyList<ChatHistoryTurn> history)
+    {
+        if (string.IsNullOrWhiteSpace(message)) return false;
+        var command = ScaleFollowUpPattern.Match(message);
+        if (!command.Success) return false;
+        var prior = ReadPriorMajorScaleRequest(history);
+        if (!prior.Success) return false;
+        var parent = KeyNaming.ResolveKey(prior.Groups["tonic"].Value, isMinor: false);
+        var target = command.Groups["tonic"].Value;
+        return parent is not null
+            && KeyNaming.ResolveKey(target, isMinor: false) is not null
+            && (!command.Groups["rotation"].Success
+                || parent.Notes.Any(n => string.Equals(n.ToString(), target, StringComparison.OrdinalIgnoreCase)));
+    }
 
     private static Match ReadPriorMajorScaleRequest(IReadOnlyList<ChatHistoryTurn> history) =>
         PriorMajorScaleQuestion.Match(history.LastOrDefault(t =>

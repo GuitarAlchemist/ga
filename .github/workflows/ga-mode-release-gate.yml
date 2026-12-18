@@ -43,9 +43,15 @@ jobs:
           source=https://huggingface.co/BAAI/bge-large-en-v1.5/resolve/d4aa6901d3a41ba39fb536a557fa166f842b0e09
           curl -fSL --retry 2 --max-time 240 -o "$GA_EMBED_ONNX_DIR/vocab.txt" "$source/vocab.txt"
           curl -fSL --retry 2 --max-time 240 -o "$GA_EMBED_ONNX_DIR/onnx/model.onnx" "$source/onnx/model.onnx"
-      - name: Grade four production-like routing and answer cases
+      - name: Run the surrounding deterministic tests
         run: |
-          dotnet test Tests/Common/GA.Business.ML.Tests/GA.Business.ML.Tests.csproj --filter 'FullyQualifiedName~ModeFollowUpReleaseGate|FullyQualifiedName~ScaleInfoSkillTests|FullyQualifiedName~ModesSkillTests|FullyQualifiedName~ModeFollowUpPilotTests|FullyQualifiedName~ModeDisplayMutationGuardTests' -p:RunAnalyzers=false -p:NuGetAudit=false --logger "console;verbosity=detailed" --logger "trx;LogFileName=release.trx" --results-directory release-gate-results
+          dotnet test Tests/Common/GA.Business.ML.Tests/GA.Business.ML.Tests.csproj --filter 'FullyQualifiedName~ScaleInfoSkillTests|FullyQualifiedName~ModesSkillTests|FullyQualifiedName~ModeFollowUpPilotTests|FullyQualifiedName~ModeDisplayMutationGuardTests' -p:RunAnalyzers=false -p:NuGetAudit=false --logger "trx;LogFileName=regression.trx" --results-directory release-gate-results
+      - name: Grade four production-like routing cases explicitly
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet test Tests/Common/GA.Business.ML.Tests/GA.Business.ML.Tests.csproj --no-build --no-restore --filter 'FullyQualifiedName~ModeFollowUpReleaseGate' --logger "console;verbosity=detailed" --logger "trx;LogFileName=release.trx" --results-directory release-gate-results | tee release-gate-results/explicit.log
+          grep -Eq 'Executed 4/4 production-like mode cases' release-gate-results/explicit.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
