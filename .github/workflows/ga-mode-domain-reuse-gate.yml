@@ -58,7 +58,44 @@ jobs:
           set -e
           test "${statuses[0]}" -eq 1
           test "${statuses[1]}" -eq 0
-          grep -Eq 'Failed: +1, Passed: +1, Skipped: +0, Total: +2' release-gate-results/prior-fault.log
+          grep -Eq '^[[:space:]]*Passed: 1[[:space:]]*
+      - name: Run the surrounding deterministic tests
+        run: |
+          dotnet test Tests/Common/GA.Business.ML.Tests/GA.Business.ML.Tests.csproj --filter 'FullyQualifiedName~ScaleInfoSkillTests|FullyQualifiedName~ModesSkillTests|FullyQualifiedName~ModeFollowUpPilotTests|FullyQualifiedName~ModeDisplayMutationGuardTests' -p:RunAnalyzers=false -p:NuGetAudit=false --logger "trx;LogFileName=regression.trx" --results-directory release-gate-results
+      - name: Grade four production-like routing cases explicitly
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet test Tests/Common/GA.Business.ML.Tests/GA.Business.ML.Tests.csproj --no-build --no-restore --filter 'FullyQualifiedName~ModeFollowUpReleaseGate' --logger "console;verbosity=detailed" --logger "trx;LogFileName=release.trx" --results-directory release-gate-results | tee release-gate-results/explicit.log
+          grep -Eq 'Executed 4/4 production-like mode cases' release-gate-results/explicit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mode-release-gate
+          path: release-gate-results
+          if-no-files-found: warn
+          retention-days: 7
+ release-gate-results/prior-fault.log
+          grep -Eq '^[[:space:]]*Failed: 1[[:space:]]*
+      - name: Run the surrounding deterministic tests
+        run: |
+          dotnet test Tests/Common/GA.Business.ML.Tests/GA.Business.ML.Tests.csproj --filter 'FullyQualifiedName~ScaleInfoSkillTests|FullyQualifiedName~ModesSkillTests|FullyQualifiedName~ModeFollowUpPilotTests|FullyQualifiedName~ModeDisplayMutationGuardTests' -p:RunAnalyzers=false -p:NuGetAudit=false --logger "trx;LogFileName=regression.trx" --results-directory release-gate-results
+      - name: Grade four production-like routing cases explicitly
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet test Tests/Common/GA.Business.ML.Tests/GA.Business.ML.Tests.csproj --no-build --no-restore --filter 'FullyQualifiedName~ModeFollowUpReleaseGate' --logger "console;verbosity=detailed" --logger "trx;LogFileName=release.trx" --results-directory release-gate-results | tee release-gate-results/explicit.log
+          grep -Eq 'Executed 4/4 production-like mode cases' release-gate-results/explicit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mode-release-gate
+          path: release-gate-results
+          if-no-files-found: warn
+          retention-days: 7
+ release-gate-results/prior-fault.log
+          grep -F 'Failed OnlyTranspositionRequiresAStandardMajorKeyAtTheDestination("Start it from G#.",True)' release-gate-results/prior-fault.log
+          grep -F 'Passed OnlyTranspositionRequiresAStandardMajorKeyAtTheDestination("Transpose it to G#.",False)' release-gate-results/prior-fault.log
       - name: Run the surrounding deterministic tests
         run: |
           dotnet test Tests/Common/GA.Business.ML.Tests/GA.Business.ML.Tests.csproj --filter 'FullyQualifiedName~ScaleInfoSkillTests|FullyQualifiedName~ModesSkillTests|FullyQualifiedName~ModeFollowUpPilotTests|FullyQualifiedName~ModeDisplayMutationGuardTests' -p:RunAnalyzers=false -p:NuGetAudit=false --logger "trx;LogFileName=regression.trx" --results-directory release-gate-results
