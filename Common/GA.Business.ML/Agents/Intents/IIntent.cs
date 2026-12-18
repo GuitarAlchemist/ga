@@ -48,6 +48,10 @@ public interface IIntent
     /// Default: <see cref="ResolvesFollowUps"/>.</summary>
     bool AcceptsFollowUp(string message) => ResolvesFollowUps;
 
+    /// <summary>A deterministic command with unambiguous prior context may precede embeddings.
+    /// A handler must opt in explicitly and decline requests it cannot resolve.</summary>
+    bool ClaimsExplicitFollowUp(string message, IReadOnlyList<ChatHistoryTurn> history) => false;
+
     /// <summary>Run the intent against the user query. Implementations should
     /// return a zero-confidence result rather than throwing for recoverable
     /// errors (e.g. unparseable input) so the chatbot pipeline can degrade

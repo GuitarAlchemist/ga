@@ -75,12 +75,22 @@ public class RoutingEvalHarness
             ("Spell the F major scale.", "Start it from G.", "G dorian: G – A – Bb – C – D – E – F."),
             ("Spell the F major scale.", "Transpose it to G.", "G major: G – A – B – C – D – E – F#.")
         };
+        const string command = "Start it from D.";
+        var matching = intents.Single(i => i.Id == "skill.scaleinfo");
+        ChatHistoryTurn[] scale = [new("user", "Spell the C major scale.")];
+        ChatHistoryTurn[] stale = [.. scale, new("user", "Spell a G7 chord.")];
+        Assert.That(SemanticIntentRouter.PickExplicitFollowUpResolver(intents, command, []), Is.Null);
+        Assert.That(SemanticIntentRouter.PickExplicitFollowUpResolver(intents, command, stale), Is.Null);
+        Assert.That(SemanticIntentRouter.PickExplicitFollowUpResolver([matching, matching], command, scale), Is.Null);
+        var ordinary = await router.RouteAsync("What notes are in D major?", services);
+        Assert.That(ordinary?.Intent.Id, Is.EqualTo("skill.scaleinfo"), "Regular questions keep normal semantic routing.");
+
         var failures = new List<string>();
         foreach (var (prior, prompt, expected) in cases)
         {
             var answers = new Dictionary<string, IntentResult>();
             ChatHistoryTurn[] history = [new("user", prior)];
-            var pick = await RouteFollowUpAsync(q => router.RouteAsync(q, services), async intent =>
+            async Task<bool> Declines(IIntent intent)
             {
                 try
                 {
@@ -93,7 +103,13 @@ public class RoutingEvalHarness
                     TestContext.WriteLine($"Intent {intent.Id} threw {ex.GetType().Name}.");
                     return false;
                 }
-            }, prompt, prior, intents, RouterMinMargin, RouterMinConfidence);
+            }
+
+            var explicitIntent = SemanticIntentRouter.PickExplicitFollowUpResolver(intents, prompt, history);
+            var pick = explicitIntent is not null && !await Declines(explicitIntent)
+                ? new FollowUpRoute(explicitIntent, 1f, "(explicit)", null, [])
+                : await RouteFollowUpAsync(q => router.RouteAsync(q, services), Declines,
+                    prompt, prior, intents, RouterMinMargin, RouterMinConfidence);
             var intentId = pick.Chosen?.Id ?? "(none)";
             var got = answers.TryGetValue(intentId, out var value) ? value.Answer : "(no answer)";
             TestContext.WriteLine($"prompt={prompt} | bare={pick.BareIntentId} | contextual={pick.ContextualIntentId} | selected={intentId} | score={pick.Confidence:F3} | answer={got}");

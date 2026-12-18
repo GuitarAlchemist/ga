@@ -150,6 +150,13 @@ public sealed class ScaleInfoSkill(ILogger<ScaleInfoSkill> logger) : IOrchestrat
     public bool AcceptsFollowUp(string message) =>
         !string.IsNullOrWhiteSpace(message) && ScaleFollowUpPattern.IsMatch(message);
 
+    public bool ClaimsExplicitFollowUp(string message, IReadOnlyList<ChatHistoryTurn> history) =>
+        AcceptsFollowUp(message) && ReadPriorMajorScaleRequest(history).Success;
+
+    private static Match ReadPriorMajorScaleRequest(IReadOnlyList<ChatHistoryTurn> history) =>
+        PriorMajorScaleQuestion.Match(history.LastOrDefault(t =>
+            t.Role.Equals("user", StringComparison.OrdinalIgnoreCase))?.Content ?? string.Empty);
+
     public Task<AgentResponse> ExecuteAsync(
         string message,
         IReadOnlyList<ChatHistoryTurn> history,
@@ -159,8 +166,7 @@ public sealed class ScaleInfoSkill(ILogger<ScaleInfoSkill> logger) : IOrchestrat
         if (!command.Success) return ExecuteAsync(message, cancellationToken);
 
         // Use the latest user turn only. Older scales may already be stale.
-        var prior = history.LastOrDefault(turn => turn.Role.Equals("user", StringComparison.OrdinalIgnoreCase));
-        var parentQuestion = PriorMajorScaleQuestion.Match(prior?.Content ?? string.Empty);
+        var parentQuestion = ReadPriorMajorScaleRequest(history);
         if (!parentQuestion.Success)
             return Task.FromResult(Decline("no unambiguous preceding major-scale request"));
 

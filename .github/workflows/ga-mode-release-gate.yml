@@ -45,7 +45,7 @@ jobs:
           curl -fSL --retry 2 --max-time 240 -o "$GA_EMBED_ONNX_DIR/onnx/model.onnx" "$source/onnx/model.onnx"
       - name: Grade four production-like routing and answer cases
         run: |
-          dotnet test Tests/Common/GA.Business.ML.Tests/GA.Business.ML.Tests.csproj --filter FullyQualifiedName~ModeFollowUpReleaseGate -p:RunAnalyzers=false -p:NuGetAudit=false --logger "console;verbosity=detailed" --logger "trx;LogFileName=release.trx" --results-directory release-gate-results
+          dotnet test Tests/Common/GA.Business.ML.Tests/GA.Business.ML.Tests.csproj --filter 'FullyQualifiedName~ModeFollowUpReleaseGate|FullyQualifiedName~ScaleInfoSkillTests|FullyQualifiedName~ModesSkillTests|FullyQualifiedName~ModeFollowUpPilotTests|FullyQualifiedName~ModeDisplayMutationGuardTests' -p:RunAnalyzers=false -p:NuGetAudit=false --logger "console;verbosity=detailed" --logger "trx;LogFileName=release.trx" --results-directory release-gate-results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
