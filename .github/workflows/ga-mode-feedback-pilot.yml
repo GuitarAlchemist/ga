@@ -1,0 +1,36 @@
+name: GA mode feedback pilot
+
+on:
+  push:
+    branches: [pilot/ga-mode-feedback-20261218]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ga-mode-feedback-pilot
+  cancel-in-progress: true
+
+jobs:
+  feedback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Run the two bounded iterations
+        shell: bash
+        run: bash Scripts/qa/mode-follow-up/run.sh
+      - name: Upload stage receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mode-feedback-receipts
+          path: mode-feedback-results/
+          if-no-files-found: error
+          retention-days: 7

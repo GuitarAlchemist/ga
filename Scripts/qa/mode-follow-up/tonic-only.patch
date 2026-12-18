@@ -1,0 +1,12 @@
+--- a/Common/GA.Business.ML/Agents/Skills/ScaleInfoSkill.cs
++++ b/Common/GA.Business.ML/Agents/Skills/ScaleInfoSkill.cs
+@@ -180,9 +180,6 @@
+             var offset = Array.FindIndex(original, n => n.Equals(target, StringComparison.OrdinalIgnoreCase));
+             if (offset < 0)
+                 return Task.FromResult(Decline("the requested written tonic is not a degree of the previous scale"));
+-            notes = [.. original.Skip(offset), .. original.Take(offset)];
+-            mode = MajorModeNames[offset];
+-            tonic = notes[0];
+         }
+ 
+         return Task.FromResult(new AgentResponse
