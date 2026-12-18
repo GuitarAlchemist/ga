@@ -56,6 +56,12 @@ Record a precise claim, how it could be disproved, the tested revision and evide
 - **Verdict: Refuted in this form.** The rewrite often carried forward the right entity but changed which skill answered. In the D example, the scale skill repeated C major rather than answering the mode question.
 - **Reopen only with new evidence:** On the proposed head, first show model-free controls where the scale skill declines the mode follow-up but still accepts a genuine scale request; distinguish “start from D” (D Dorian) from “transpose to D” (D major). Then repeat the historical matched off/on comparison, or label it a new baseline if the roster or judge changes. Require a gain on follow-ups and no regressions elsewhere. The controls for a new candidate are not measured here.
 
+#### Bounded feedback receipt (2026-12-18 UTC)
+
+- [Feedback run 50199342145](https://github.com/GuitarAlchemist/ga/actions/runs/50199342145), candidate `c6c839c7304f9a5965fd82b4b1a8e0751fa8007e`: the original skill passed 70/77. An intentionally wrong implementation passed 2/2 tonic-only checks but failed both exact rotation checks. The corrected implementation passed 77/77 against the frozen fixture.
+- [Mutation run 50199784027](https://github.com/GuitarAlchemist/ga/actions/runs/50199784027), head `89311c8d418ec6e44964f48641ddf235e7a2d385`: the original fixture caught the wrong mode, wrong note order and stale-context mutants, but all 9 checks passed when the visible answer was wrong and internal evidence stayed correct. Two rendered-answer controls closed that gap: the rotation answer failed under that mutation, and all 79 targeted tests passed after restoration. This is 4/4 selected mutants after strengthening the suite, not a repository-wide score.
+- These are model-free skill tests for explicit English major-scale follow-ups. They do not measure deployed routing or reopen the historical 51-case A/B. The experimental code is on isolated branches, not on `main`.
+
 ## Public demo and snapshot freshness
 
 Public HTTP smoke: [2026-12-11 23:59:18 UTC receipt](https://github.com/GuitarAlchemist/ga/blob/bbd3d3163486467a005958cd554fbb98d755062c/state/quality/e2e/2026-12-11T23-59-18Z.json), intended head `76f3c66442c2cb8bb8239c4cb45f788635dab25f`. The checks did not identify the actual served build.
