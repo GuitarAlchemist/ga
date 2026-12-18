@@ -53,6 +53,9 @@ public interface IOrchestratorSkill
     /// </summary>
     bool AcceptsFollowUp(string message) => ResolvesFollowUps;
 
+    /// <summary>Opt in only for narrow, deterministic commands whose context is explicit.</summary>
+    bool ClaimsExplicitFollowUp(string message, IReadOnlyList<ChatHistoryTurn> history) => false;
+
     /// <summary>
     /// Executes the skill: compute with domain logic, optionally explain via LLM.
     /// </summary>

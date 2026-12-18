@@ -1,5 +1,6 @@
 namespace GA.Business.ML.Agents.Intents;
 
+using GA.Business.ML.Agents;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -390,6 +391,23 @@ public sealed class SemanticIntentRouter(
 
         static bool TakesFollowUp(IIntent intent, string message) =>
             intent.ResolvesFollowUps && intent.AcceptsFollowUp(message);
+    }
+
+    /// <summary>One unambiguous, opted-in deterministic handler may run before scoring.
+    /// Multiple claims deliberately fall through to normal routing.</summary>
+    public static IIntent? PickExplicitFollowUpResolver(
+        IEnumerable<IIntent> intents,
+        string message,
+        IReadOnlyList<ChatHistoryTurn> history)
+    {
+        IIntent? match = null;
+        foreach (var intent in intents)
+        {
+            if (!intent.ClaimsExplicitFollowUp(message, history)) continue;
+            if (match is not null) return null;
+            match = intent;
+        }
+        return match;
     }
 
     /// <summary><see cref="IntentMatch.MatchedExample"/> of a match chosen by the
