@@ -67,6 +67,23 @@ Record a precise claim, how it could be disproved, the tested revision and evide
 - [Original candidate routing run 50200726195](https://github.com/GuitarAlchemist/ga/actions/runs/50200726195): **1/4**, using the production BGE embedder and the production-like registry. Short transposition and rotation requests selected competing skills rather than the verified scale computation.
 - [Corrected release gate 50201534444](https://github.com/GuitarAlchemist/ga/actions/runs/50201534444), exact tested commit `b228bbb2846d99e917944f5705a96316273f102b`: **79/79 targeted tests plus one explicitly executed 4/4 routing fixture**. D and G rotations spell Dorian, transpositions spell major, normal scale lookups retain the semantic route, and missing, stale, ambiguous or incompatible context does not receive explicit priority. The [clean release candidate `fe325435`](https://github.com/GuitarAlchemist/ga/commit/fe325435c692087ff7b5be59b7cc4cd9ed0276ba) matches all nine changed source/test blobs, without experimental workflow files. This is pre-release evidence, not a production result.
 
+## Matched dual verdict: four mode follow-ups
+
+For each case, record **routing** (whether the expected skill was selected) and **musical answer** (whether the user-visible reply contains the expected mode and exact ordered, spelled notes). Score the two axes independently. An error or no musical reply means **Not measured** on musical content, not a correct answer and not a measured wrong spelling. The complete case passes only if both axes pass. Always publish the musical coverage (`graded / attempted`) alongside its verdict.
+
+This first receipt replays the logs, not the chatbot. All four case IDs use the same English prompts, parent scale, expected `skill.scaleinfo`, and pinned BGE ONNX routing scenario; no remote model. Earlier baseline: [run 50200726195](https://github.com/GuitarAlchemist/ga/actions/runs/50200726195/job/154821108619) at `ca1300337c4c7045a7086ef22d1eb469fe558f66`. Current release candidate: [run 50205698329](https://github.com/GuitarAlchemist/ga/actions/runs/50205698329/job/154837545665) at QA head `08e1c640483a972e53fcf899ca145695a6f48a01`, which adds only the isolated workflow on top of PR head `e90e1a1a9d415dbc35609e9515cf5b28110eb249`. The intermediate [50201534444](https://github.com/GuitarAlchemist/ga/actions/runs/50201534444/job/154823840924) has the same four clean dual verdicts.
+
+| Case ID | Musical oracle (exact order) | Baseline: routing / music | Candidate: routing / music |
+| --- | --- | --- | --- |
+| `mode-c-rotate-d` | C major → D dorian: D, E, F, G, A, B, C | Pass (`skill.scaleinfo`) / Pass | Pass (`skill.scaleinfo`) / Pass |
+| `mode-c-transpose-d` | C major → D major: D, E, F#, G, A, B, C# | Fail (`skill.transpose`) / Not measured | Pass (`skill.scaleinfo`) / Pass |
+| `mode-f-rotate-g` | F major → G dorian: G, A, Bb, C, D, E, F | Fail (`skill.progressioncompletion`) / Not measured | Pass (`skill.scaleinfo`) / Pass |
+| `mode-f-transpose-g` | F major → G major: G, A, B, C, D, E, F# | Fail (`skill.transpose`) / Not measured | Pass (`skill.scaleinfo`) / Pass |
+
+- **Routing:** 1/4 → 4/4. **Musical content:** 1/1 measured → 4/4 measured; coverage 1/4 → 4/4. **Complete cases:** 1/4 → 4/4. These are four targeted conversations, not a chatbot-wide or production pass rate.
+- Explicit transposition and rotation remain separate. The latest release gate records **81 targeted tests passed**; reinstating the previous code fails the separate G♯ rotation case while the refusal of unsupported G♯ major transposition still passes. That safeguard is outside the four-case comparison.
+- Synthetic replay controls: D major does not satisfy D Dorian, a changed order with the same note set fails the musical verdict, the correct notes through the wrong tool fail routing only, and an absent answer is ungraded musically. Keep these controls out of the measured case counts.
+
 ## Public demo and snapshot freshness
 
 Public HTTP smoke: [2026-12-11 23:59:18 UTC receipt](https://github.com/GuitarAlchemist/ga/blob/bbd3d3163486467a005958cd554fbb98d755062c/state/quality/e2e/2026-12-11T23-59-18Z.json), intended head `76f3c66442c2cb8bb8239c4cb45f788635dab25f`. The checks did not identify the actual served build.
