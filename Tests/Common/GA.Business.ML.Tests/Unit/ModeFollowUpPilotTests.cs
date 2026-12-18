@@ -36,6 +36,21 @@ public sealed class ModeFollowUpPilotTests
         Assert.That(answer.Evidence, Does.Contain($"Mode: {mode}").And.Contain($"Notes: {notes}"), answer.Result);
     }
 
+    [TestCase("Start it from G#.", true)]
+    [TestCase("Transpose it to G#.", false)]
+    public async Task OnlyTranspositionRequiresAStandardMajorKeyAtTheDestination(string prompt, bool rotation)
+    {
+        ChatHistoryTurn[] history = [new("user", "Spell the B major scale.")];
+        var skill = Skill();
+
+        Assert.That(skill.ClaimsExplicitFollowUp(prompt, history), Is.EqualTo(rotation));
+        var answer = await skill.ExecuteAsync(prompt, history);
+        Assert.That(answer.Declined, Is.EqualTo(!rotation), answer.Result);
+        if (rotation)
+            Assert.That(answer.Evidence, Does.Contain("Mode: Aeolian")
+                .And.Contain("Notes: G#, A#, B, C#, D#, E, F#"), answer.Result);
+    }
+
     [Test]
     public async Task HistoricalRewriteMustNotBeAnsweredAsCmajor()
     {
