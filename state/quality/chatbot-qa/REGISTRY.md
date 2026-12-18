@@ -84,6 +84,26 @@ This first receipt replays the logs, not the chatbot. All four case IDs use the 
 - Explicit transposition and rotation remain separate. The latest release gate records **81 targeted tests passed**; reinstating the previous code fails the separate G♯ rotation case while the refusal of unsupported G♯ major transposition still passes. That safeguard is outside the four-case comparison.
 - Synthetic replay controls: D major does not satisfy D Dorian, a changed order with the same note set fails the musical verdict, the correct notes through the wrong tool fail routing only, and an absent answer is ungraded musically. Keep these controls out of the measured case counts.
 
+## Matched dual verdict: chord versus scale (FR/EN)
+
+**Observed 2026-12-18 UTC.** Same nine literal prompts, expected intent IDs, and exact ordered note lists on [main `e8ab4e6`](https://github.com/GuitarAlchemist/ga/actions/runs/50207008799/job/154841871432) and [PR #991 `f7ec809`](https://github.com/GuitarAlchemist/ga/actions/runs/50207008799/job/154841871903). The fixture runs the production-like intent registry and pinned local BGE ONNX embedder, then executes the primary selected skill. It separately executes the expected skill as a diagnostic. It does **not** exercise the whole orchestrator after a decline or the deployed chatbot. These are pinned snapshots, not a same-base code ablation. Green CI means the nine observations were captured, not that the requests passed.
+
+| Case ID | Expected ordered notes | Main: primary route / musical answer | #991: primary route / musical answer | Expected skill invoked directly (diagnostic): main → #991 |
+| --- | --- | --- | --- | --- |
+| `en-a-minor-chord` | A, C, E | Fail / Fail | Fail / Not measured | Pass → Pass |
+| `en-a-minor-scale` | A, B, C, D, E, F, G | Pass / Pass | Pass / Pass | Pass → Pass |
+| `fr-a-minor-chord` | A, C, E | Fail / Not measured | Fail / Not measured | Not measured → Pass |
+| `fr-a-minor-scale` | A, B, C, D, E, F, G | Fail / Not measured | Fail / Not measured | Not measured → Not measured |
+| `en-a-minor-order` | A, C, E | Fail / Fail | Fail / Not measured | Pass → Pass |
+| `fr-a-minor-order` | A, C, E | Fail / Not measured | Fail / Not measured | Not measured → Not measured |
+| `en-scale-not-chord` | A, B, C, D, E, F, G | Pass / Pass | Pass / Not measured | Pass → Not measured |
+| `en-chord-not-scale` | A, C, E | Fail / Fail | Fail / Not measured | Pass → Pass |
+| `fr-chord-not-scale` | A, C, E | Fail / Not measured | Fail / Not measured | Not measured → Not measured |
+
+- **Primary route:** 2/9 → 2/9, same selected intents. **Complete cases:** 2/9 → 1/9. Main returns 2 correct and 3 wrong musical answers (5/9 coverage); #991 returns 1 correct, 0 wrong (1/9 coverage). Refusals and absent replies are ungraded for musical content but cannot pass the complete case.
+- **The useful separation:** after #991, the expected chord skill answers the plain French prompt with La–Do–Mi if called directly, but it is not selected. It still does not understand the French ordering variant or “pas de la gamme”. The expected scale skill now declines the English “scale, not the chord” prompt even though that exact case returned the correct seven notes on main.
+- **Next candidate:** preserve the English negative contrast that worked on main, make the French plain chord reach its already-working computation, and grade the qualified French prompt independently. Resolve which object was *requested*, not merely whether the words “chord” and “scale” occur. Repeat the same nine cases before claiming improvement; any complete-path test after a decline is a separate receipt.
+
 ## Public demo and snapshot freshness
 
 Public HTTP smoke: [2026-12-11 23:59:18 UTC receipt](https://github.com/GuitarAlchemist/ga/blob/bbd3d3163486467a005958cd554fbb98d755062c/state/quality/e2e/2026-12-11T23-59-18Z.json), intended head `76f3c66442c2cb8bb8239c4cb45f788635dab25f`. The checks did not identify the actual served build.
