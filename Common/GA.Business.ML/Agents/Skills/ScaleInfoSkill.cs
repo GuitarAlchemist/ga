@@ -3,6 +3,7 @@ namespace GA.Business.ML.Agents.Skills;
 using System.Text.RegularExpressions;
 using GA.Domain.Core.Primitives.Notes;
 using GA.Domain.Core.Theory.Tonal;
+using GA.Domain.Core.Theory.Tonal.Primitives.Diatonic;
 
 /// <summary>
 /// Answers "what notes are in X major/minor?" queries using <see cref="Key.Items"/> —
@@ -142,9 +143,6 @@ public sealed class ScaleInfoSkill(ILogger<ScaleInfoSkill> logger) : IOrchestrat
         @"\bstarting\s+(?:from|on)\s+[A-G][#b]?\s*[.!?]?\s*what\s+mode\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-    private static readonly string[] MajorModeNames =
-        ["Ionian", "Dorian", "Phrygian", "Lydian", "Mixolydian", "Aeolian", "Locrian"];
-
     public bool ResolvesFollowUps => true;
 
     public bool AcceptsFollowUp(string message) =>
@@ -199,7 +197,7 @@ public sealed class ScaleInfoSkill(ILogger<ScaleInfoSkill> logger) : IOrchestrat
             if (offset < 0)
                 return Task.FromResult(Decline("the requested written tonic is not a degree of the previous scale"));
             notes = [.. original.Skip(offset), .. original.Take(offset)];
-            mode = MajorModeNames[offset];
+            mode = MajorScaleDegree.FromValue(offset + 1).ToName();
             tonic = notes[0];
         }
 
