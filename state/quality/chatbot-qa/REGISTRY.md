@@ -62,6 +62,11 @@ Record a precise claim, how it could be disproved, the tested revision and evide
 - [Mutation run 50199784027](https://github.com/GuitarAlchemist/ga/actions/runs/50199784027), head `89311c8d418ec6e44964f48641ddf235e7a2d385`: the original fixture caught the wrong mode, wrong note order and stale-context mutants, but all 9 checks passed when the visible answer was wrong and internal evidence stayed correct. Two rendered-answer controls closed that gap: the rotation answer failed under that mutation, and all 79 targeted tests passed after restoration. This is 4/4 selected mutants after strengthening the suite, not a repository-wide score.
 - These are model-free skill tests for explicit English major-scale follow-ups. They do not measure deployed routing or reopen the historical 51-case A/B. The experimental code is on isolated branches, not on `main`.
 
+#### Release validation (2026-12-18 UTC)
+
+- [Original candidate routing run 50200726195](https://github.com/GuitarAlchemist/ga/actions/runs/50200726195): **1/4**, using the production BGE embedder and the production-like registry. Short transposition and rotation requests selected competing skills rather than the verified scale computation.
+- [Corrected release gate 50201534444](https://github.com/GuitarAlchemist/ga/actions/runs/50201534444), exact tested commit `b228bbb2846d99e917944f5705a96316273f102b`: **79/79 targeted tests plus one explicitly executed 4/4 routing fixture**. D and G rotations spell Dorian, transpositions spell major, normal scale lookups retain the semantic route, and missing, stale, ambiguous or incompatible context does not receive explicit priority. The [clean release candidate `fe325435`](https://github.com/GuitarAlchemist/ga/commit/fe325435c692087ff7b5be59b7cc4cd9ed0276ba) matches all nine changed source/test blobs, without experimental workflow files. This is pre-release evidence, not a production result.
+
 ## Public demo and snapshot freshness
 
 Public HTTP smoke: [2026-12-11 23:59:18 UTC receipt](https://github.com/GuitarAlchemist/ga/blob/bbd3d3163486467a005958cd554fbb98d755062c/state/quality/e2e/2026-12-11T23-59-18Z.json), intended head `76f3c66442c2cb8bb8239c4cb45f788635dab25f`. The checks did not identify the actual served build.
