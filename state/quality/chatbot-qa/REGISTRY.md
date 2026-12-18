@@ -44,6 +44,18 @@ Reuse the [FR and mixed-language conversation fixtures](https://github.com/Guita
 | `session-fr-jazz-ii-v-i` / 2 | FR | The verified fingering plays the requested G7 | Not measured with chord-bound diagram validation |
 | `session-fr-capo` / 2 | FR | The Em shape at capo 3 yields sounding Gm | Not measured on the deployed head for this register |
 
+## Hypothesis pilot
+
+Record a precise claim, how it could be disproved, the tested revision and evidence, and a condition for revisiting it. Keep the hypothesis verdict separate from any individual test result or current production score.
+
+### `hyp-ga-925` · Rewrite follow-ups before routing
+
+- **Claim:** Rewriting contextual follow-ups as standalone questions before routing improves follow-up answers without causing regressions elsewhere. One counterexample to guard against: after discussing C major, “Now start it from D. What mode is that?” requires D Dorian, not the original C-major spelling or a transposition to D major.
+- **Falsifier:** No gain on conversation cases, or any regression elsewhere on the matched corpus.
+- **Historical evidence (2026-11-19):** [#925](https://github.com/GuitarAlchemist/ga/issues/925) and its [experiment record](https://github.com/GuitarAlchemist/ga/blob/e8ab4e68629c3e3f89222dbee3032c5f1d9d2c6d/docs/solutions/architecture/2026-11-19-follow-up-rewrite-refuted.md) report the same GaApi binary (base `73593de4e4875577783d8049e911268cccf57c48` plus [prototype `71940f3ecf5c71d995c59bab1969157d76cedab5`](https://github.com/GuitarAlchemist/ga/commit/71940f3ecf5c71d995c59bab1969157d76cedab5)), same 51 `Tools/chatbot-eval` cases, flag off versus on. Overall good cases: **48/51 → 43/51** (six regressions, one improvement). Deterministic checks alone: **48/51 → 46/51**. The historical overall verdict included a model-based judge; this register does not rerun it or treat it as a live score.
+- **Verdict: Refuted in this form.** The rewrite often carried forward the right entity but changed which skill answered. In the D example, the scale skill repeated C major rather than answering the mode question.
+- **Reopen only with new evidence:** On the proposed head, first show model-free controls where the scale skill declines the mode follow-up but still accepts a genuine scale request; distinguish “start from D” (D Dorian) from “transpose to D” (D major). Then repeat the historical matched off/on comparison, or label it a new baseline if the roster or judge changes. Require a gain on follow-ups and no regressions elsewhere. The controls for a new candidate are not measured here.
+
 ## Public demo and snapshot freshness
 
 Public HTTP smoke: [2026-12-11 23:59:18 UTC receipt](https://github.com/GuitarAlchemist/ga/blob/bbd3d3163486467a005958cd554fbb98d755062c/state/quality/e2e/2026-12-11T23-59-18Z.json), intended head `76f3c66442c2cb8bb8239c4cb45f788635dab25f`. The checks did not identify the actual served build.
