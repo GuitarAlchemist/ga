@@ -1,0 +1,35 @@
+name: GA mode mutation checks
+
+on:
+  push:
+    branches: [pilot/ga-mode-mutations-20261218]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ga-mode-mutation-checks
+  cancel-in-progress: true
+
+jobs:
+  mutations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Test the tests
+        shell: bash
+        run: bash Scripts/qa/mode-follow-up/mutations.sh
+      - name: Upload mutation receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mode-mutation-receipts
+          path: mode-mutation-results/
+          if-no-files-found: error
+          retention-days: 7
