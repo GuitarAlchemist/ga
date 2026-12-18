@@ -54,6 +54,55 @@ using ConversationTurn = GA.Business.Core.Orchestration.Models.ConversationTurn;
 [TestFixture]
 public class RoutingEvalHarness
 {
+    [Test]
+    [Explicit("Requires the pinned production routing ONNX model; no chat model is used.")]
+    public async Task ModeFollowUpReleaseGate()
+    {
+        Assert.That(OnnxDir, Is.Not.Null.And.Not.Empty, "Refuse fallback to a live model endpoint.");
+        using var embedder = CreateEmbedder();
+        var router = new SemanticIntentRouter(embedder, new DefaultRoutingHintProvider(), NullLogger<SemanticIntentRouter>.Instance)
+        {
+            MinConfidence = RouterMinConfidence,
+            AmbiguousBelow = RouterAmbiguousBelow,
+            MinMargin = RouterMinMargin,
+        };
+        var services = BuildProductionLikeIntentRegistry();
+        var intents = services.GetServices<IIntent>().ToList();
+        var cases = new[]
+        {
+            ("Spell the C major scale.", "Now start it from D. What mode is that?", "D dorian: D – E – F – G – A – B – C."),
+            ("Spell the C major scale.", "Transpose it to D.", "D major: D – E – F# – G – A – B – C#."),
+            ("Spell the F major scale.", "Start it from G.", "G dorian: G – A – Bb – C – D – E – F."),
+            ("Spell the F major scale.", "Transpose it to G.", "G major: G – A – B – C – D – E – F#.")
+        };
+        var failures = new List<string>();
+        foreach (var (prior, prompt, expected) in cases)
+        {
+            var answers = new Dictionary<string, IntentResult>();
+            ChatHistoryTurn[] history = [new("user", prior)];
+            var pick = await RouteFollowUpAsync(q => router.RouteAsync(q, services), async intent =>
+            {
+                try
+                {
+                    var answer = await intent.ExecuteAsync(prompt, history);
+                    answers[intent.Id] = answer;
+                    return answer.Declined;
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    TestContext.WriteLine($"Intent {intent.Id} threw {ex.GetType().Name}.");
+                    return false;
+                }
+            }, prompt, prior, intents, RouterMinMargin, RouterMinConfidence);
+            var intentId = pick.Chosen?.Id ?? "(none)";
+            var got = answers.TryGetValue(intentId, out var value) ? value.Answer : "(no answer)";
+            TestContext.WriteLine($"prompt={prompt} | bare={pick.BareIntentId} | contextual={pick.ContextualIntentId} | selected={intentId} | score={pick.Confidence:F3} | answer={got}");
+            if (intentId != "skill.scaleinfo" || !string.Equals(got, expected, StringComparison.Ordinal))
+                failures.Add($"{prompt} -> {intentId}: {got}; expected {expected}");
+        }
+        Assert.That(failures, Is.Empty, "Named routing and rendered ordered notes must both pass.");
+    }
+
     // Env-var overrides per PR #162 review F-7 — operators can point at
     // a different embedder (e.g. Docker Model Runner, hosted Ollama)
     // without recompiling the harness.

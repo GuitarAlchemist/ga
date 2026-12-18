@@ -1,0 +1,53 @@
+name: GA mode release gate
+
+on:
+  push:
+    branches: [qa/ga-mode-release-gate-20261218]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ga-mode-release-gate
+  cancel-in-progress: true
+
+jobs:
+  local-onnx:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GA_EMBED_ONNX_DIR: ${{ runner.temp }}/bge
+      GA_EMBED_ONNX_POOLING: cls
+      GA_EMBED_MODEL: bge-large
+      GA_ROUTER_MIN_CONFIDENCE: "0.64"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/cache@v4
+        id: onnx
+        with:
+          path: ${{ runner.temp }}/bge
+          key: ga-release-bge-d4aa6901d3a41ba39fb536a557fa166f842b0e09
+      - name: Download the pinned routing embedder
+        if: steps.onnx.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$GA_EMBED_ONNX_DIR/onnx"
+          source=https://huggingface.co/BAAI/bge-large-en-v1.5/resolve/d4aa6901d3a41ba39fb536a557fa166f842b0e09
+          curl -fSL --retry 2 --max-time 240 -o "$GA_EMBED_ONNX_DIR/vocab.txt" "$source/vocab.txt"
+          curl -fSL --retry 2 --max-time 240 -o "$GA_EMBED_ONNX_DIR/onnx/model.onnx" "$source/onnx/model.onnx"
+      - name: Grade four production-like routing and answer cases
+        run: |
+          dotnet test Tests/Common/GA.Business.ML.Tests/GA.Business.ML.Tests.csproj --filter FullyQualifiedName~ModeFollowUpReleaseGate -p:RunAnalyzers=false -p:NuGetAudit=false --logger "console;verbosity=detailed" --logger "trx;LogFileName=release.trx" --results-directory release-gate-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mode-release-gate
+          path: release-gate-results
+          if-no-files-found: warn
+          retention-days: 7
