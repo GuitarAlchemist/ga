@@ -117,3 +117,9 @@ at layer 4, orchestration at 5; never in lower layers.
 ## Conventions
 
 See `CLAUDE.md` for authoritative build/convention rules and the layer model.
+
+## Musical state vocabulary
+
+- **Musical state vs observation** — a versioned explicit fact or unknown (with provenance) is distinct from an inferred or predicted observation. A **shape** is relative to the capo; **sounded events** are absolute MIDI notes in played order, not necessarily all fretted strings. **Keep shapes** and **keep sounding** are separate capo intentions. #610 defines the proposed state contract; #993 is a draft consumer, not a shipped authority.
+
+For cloud delivery, module seams, review, mutation testing and evidence joins, use the canonical [agentic engineering nomenclature](docs/agents/nomenclature.md).
