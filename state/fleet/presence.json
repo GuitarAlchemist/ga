@@ -1,6 +1,6 @@
 {
   "schema": "presence-snapshot-v0.1.0",
-  "generated_at": "2026-12-18T06:49:01.559696Z",
+  "generated_at": "2026-12-19T08:20:07.279872Z",
   "repo": "GuitarAlchemist/ga",
   "overall": "green",
   "limbs": [
@@ -9,17 +9,17 @@
       "kind": "delegation-lane",
       "workflow": "jules-auto-delegate.yml",
       "status": "green",
-      "last_heartbeat": "2026-12-17T13:47:39Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/50067702053",
-      "detail": "latest completed run: skipped"
+      "last_heartbeat": "2026-12-18T12:48:26Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/50298528246",
+      "detail": "latest completed run: success"
     },
     {
       "id": "lane:claude-mention",
       "kind": "delegation-lane",
       "workflow": "claude.yml",
       "status": "green",
-      "last_heartbeat": "2026-12-18T01:47:39Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/50204095208",
+      "last_heartbeat": "2026-12-18T17:36:49Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/50351287509",
       "detail": "latest completed run: skipped"
     },
     {
@@ -45,8 +45,8 @@
       "kind": "sensor",
       "workflow": "ecosystem-health.yml",
       "status": "green",
-      "last_heartbeat": "2026-12-18T02:32:21Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/50210184404",
+      "last_heartbeat": "2026-12-19T02:38:44Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/50432849894",
       "detail": "latest completed run: success"
     },
     {
@@ -63,8 +63,8 @@
       "kind": "sensor",
       "workflow": "fleet-status.yml",
       "status": "green",
-      "last_heartbeat": "2026-12-18T02:16:46Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/50208081341",
+      "last_heartbeat": "2026-12-18T11:44:21Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/50288359354",
       "detail": "latest completed run: success"
     },
     {
