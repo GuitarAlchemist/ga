@@ -1,0 +1,4 @@
+after_hnsw_build,memory.peak_bytes,1675448320
+after_hnsw_build,memory.current_bytes,613457920
+after_ivfflat_build_post_restart,memory.peak_bytes,1104523264
+after_ivfflat_build_post_restart,memory.current_bytes,707702784
