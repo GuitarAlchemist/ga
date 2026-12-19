@@ -1,0 +1,103 @@
+{
+  "chord_template_audit": {
+    "duplicate_name_extra_rows": 14616,
+    "duplicate_name_groups": 11284,
+    "note_count_ne_pcs_cardinality": 5312,
+    "rows": 25900
+  },
+  "generated_at": "2026-12-02T03:05:30Z",
+  "load_seconds": 85.84,
+  "refresh_token_hygiene": {
+    "active": 0,
+    "expired_not_revoked": 20,
+    "revoked": 1,
+    "total": 21
+  },
+  "tables": [
+    {
+      "table": "instrument",
+      "source": "Instruments.yaml",
+      "read": 122,
+      "inserted": 122,
+      "rejected": 0
+    },
+    {
+      "table": "tuning",
+      "source": "Instruments.yaml",
+      "read": 280,
+      "inserted": 280,
+      "rejected": 0
+    },
+    {
+      "table": "tuning_string",
+      "source": "Instruments.yaml",
+      "read": 2041,
+      "inserted": 2039,
+      "rejected": 2,
+      "rejected_by_rule": {
+        "tuning_string_midi_check": 2
+      }
+    },
+    {
+      "table": "progression",
+      "source": "ChordProgressions.yaml",
+      "read": 81,
+      "inserted": 81,
+      "rejected": 0
+    },
+    {
+      "table": "progression_step",
+      "source": "ChordProgressions.yaml",
+      "read": 291,
+      "inserted": 291,
+      "rejected": 0
+    },
+    {
+      "table": "chord_template",
+      "source": "mongo guitar-alchemist.chords",
+      "read": 25900,
+      "inserted": 8628,
+      "rejected": 17272,
+      "rejected_by_rule": {
+        "chord_template_name_uq": 11960,
+        "chord_template_note_count": 5312
+      }
+    },
+    {
+      "table": "voicing",
+      "source": "mongo guitaralchemist.voicings",
+      "read": 1044,
+      "inserted": 1019,
+      "rejected": 25,
+      "rejected_by_rule": {
+        "voicing_midi_matches_frets": 25
+      }
+    },
+    {
+      "table": "app_user",
+      "source": "mongo guitar-alchemist.users",
+      "read": 1,
+      "inserted": 1,
+      "rejected": 0
+    },
+    {
+      "table": "refresh_token",
+      "source": "mongo guitar-alchemist.refresh_tokens",
+      "read": 21,
+      "inserted": 21,
+      "rejected": 0
+    },
+    {
+      "table": "tab",
+      "source": "mongo guitaralchemist.tabs",
+      "read": 1,
+      "inserted": 1,
+      "rejected": 0
+    }
+  ],
+  "voicing_diagram_orientation_audit": {
+    "both_orders_match": 4,
+    "highest_string_first_only": 1015,
+    "lowest_string_first_only": 25
+  }
+}

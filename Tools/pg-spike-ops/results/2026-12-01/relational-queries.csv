@@ -1,0 +1,9 @@
+query,result_rows,runs,client_p50_ms,client_p95_ms,client_p99_ms,client_max_ms,server_exec_p50_ms,server_exec_p95_ms
+q1_templates_containing_major_third_and_b7,1,50,0.489,0.561,0.611,0.611,0.164,0.187
+q2_progression_steps_ordered,3,50,0.345,0.594,0.631,0.631,0.042,0.049
+q3_ii_V_transitions_any_progression,1,50,0.356,0.473,0.619,0.619,0.056,0.085
+q4_voicings_root_C_low_position_standard,20,50,0.336,0.428,0.481,0.481,0.048,0.055
+q5_progression_chords_with_catalog_template,1,50,0.672,0.872,0.978,0.978,0.374,0.399
+q6_active_refresh_token_lookup_by_hash,0,50,0.265,0.372,0.518,0.518,0.009,0.011
+q7_recursive_variation_tree,2,50,0.324,0.407,0.439,0.439,0.064,0.075
+q8_tunings_with_duplicate_open_notes,137,50,0.852,1.051,1.298,1.298,0.678,0.719

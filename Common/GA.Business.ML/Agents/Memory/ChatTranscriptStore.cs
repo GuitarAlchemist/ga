@@ -39,7 +39,7 @@ using Microsoft.Extensions.Logging;
 /// one row.
 /// </para>
 /// </remarks>
-public sealed class ChatTranscriptStore : IOperatorTranscriptReader
+public sealed class ChatTranscriptStore : IOperatorTranscriptReader, ITranscriptTurnWriter
 {
     /// <summary>Default on-disk location: <c>~/.ga/transcripts.json</c>.</summary>
     public static readonly string DefaultStorePath =
