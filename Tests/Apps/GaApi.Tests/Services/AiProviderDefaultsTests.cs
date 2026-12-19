@@ -12,9 +12,9 @@ using Moq;
 #pragma warning disable SKEXP0001 // GA.Business.ML is an [Experimental] assembly; GaApi suppresses it the same way
 
 /// <summary>
-///     Ollama is being phased out: unset, <c>AI:ChatProvider</c> is <c>claude</c> and
-///     <c>AI:EmbeddingProvider</c> is <c>onnx</c>. A missing prerequisite stops the host and names
-///     the key to set and the Ollama rollback.
+///     Unset, <c>AI:ChatProvider</c> is <c>claude</c> and <c>AI:EmbeddingProvider</c> is <c>onnx</c>.
+///     A missing prerequisite stops the host and names the key to set and the alternative. GaApi has
+///     no Ollama chat provider; <c>ollama</c> remains only as an embedding provider.
 /// </summary>
 [TestFixture]
 public class AiProviderDefaultsTests
@@ -34,7 +34,7 @@ public class AiProviderDefaultsTests
 
     [Test]
     public void ExplicitOllamaEmbeddings_HaveNoOnnxStartupCheck() =>
-        Assert.That(HasOnnxCheck(Registrations(new() { ["AI:ChatProvider"] = "ollama", ["AI:EmbeddingProvider"] = "ollama" })),
+        Assert.That(HasOnnxCheck(Registrations(new() { ["AI:ChatProvider"] = "docker", ["AI:EmbeddingProvider"] = "ollama" })),
             Is.False);
 
     private static bool HasOnnxCheck(IServiceCollection services) =>
@@ -43,7 +43,7 @@ public class AiProviderDefaultsTests
     [Test]
     public void DefaultOnnx_WithoutDefaultOnnxDir_StartupFailsNamingTheKey()
     {
-        using var container = Register(new() { ["AI:ChatProvider"] = "ollama" });
+        using var container = Register(new() { ["AI:ChatProvider"] = "docker" });
 
         var error = Assert.ThrowsAsync<InvalidOperationException>(() => StartOnnxCheckAsync(container));
 
@@ -59,7 +59,7 @@ public class AiProviderDefaultsTests
         using var container = Register(
             new()
             {
-                ["AI:ChatProvider"] = "ollama",
+                ["AI:ChatProvider"] = "docker",
                 ["AI:EmbeddingProvider"] = "onnx",
                 ["AI:Embedding:Routing:Model"] = "bge-large",
             },
@@ -79,7 +79,7 @@ public class AiProviderDefaultsTests
     public void DefaultOnnx_WithMissingModelFiles_StartupFailsNamingTheDirectory()
     {
         var dir = Path.Combine(Path.GetTempPath(), $"onnx-missing-{Guid.NewGuid():N}");
-        using var container = Register(new() { ["AI:ChatProvider"] = "ollama", ["AI:Embedding:Default:OnnxDir"] = dir });
+        using var container = Register(new() { ["AI:ChatProvider"] = "docker", ["AI:Embedding:Default:OnnxDir"] = dir });
 
         var error = Assert.ThrowsAsync<InvalidOperationException>(() => StartOnnxCheckAsync(container));
 
@@ -99,7 +99,16 @@ public class AiProviderDefaultsTests
         Assert.That(error!.Message, Does.Contain("defaults to claude")
             .And.Contain("ANTHROPIC_API_KEY")
             .And.Contain("Anthropic:ApiKey")
-            .And.Contain("AI:ChatProvider=ollama"));
+            .And.Contain("AI:ChatProvider=docker"));
+    }
+
+    [Test]
+    public void OllamaChatProvider_FailsAtStartup()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            Register(new() { ["AI:ChatProvider"] = "ollama", ["AI:EmbeddingProvider"] = "ollama" }));
+
+        Assert.That(error!.Message, Does.Contain("AI:ChatProvider 'ollama' is not supported by GaApi"));
     }
 
     private static Task StartOnnxCheckAsync(IServiceProvider container) =>

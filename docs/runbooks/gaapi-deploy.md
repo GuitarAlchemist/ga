@@ -56,7 +56,7 @@ GaApi normally runs under Aspire, which injects `ConnectionStrings__guitar-alche
 | `ASPNETCORE_URLS` | `http://localhost:5262` | loopback only; cloudflared is the public edge |
 | `--contentRoot` | `.deploy\current` | `appsettings.json` and `wwwroot` come from the release |
 | working directory | `.deploy\work` | GaApi writes `cache\`, `musical-knowledge.db` and similar relative to it; under the worktree root they would be untracked files that fail the next deploy's clean check |
-| `AI__ChatProvider` | `claude` | Ollama is phased out. Query understanding and narration go through the same chat client (`AI__Generate__Provider=ollama` would send them back to Ollama) |
+| `AI__ChatProvider` | `claude` | GaApi has no Ollama chat provider (`ollama` fails at startup). Query understanding and narration go through the same chat client |
 | `AI__CascadeProvider` | `mistral` | the chat client is wrapped in the Mistral cascade, which answers when the primary provider times out or is unreachable. `MISTRAL_API_KEY` comes from the user environment |
 | `AI__EmbeddingProvider` | `onnx` | embeddings run in process; the host needs no Ollama. `-EmbeddingProvider ollama` writes no embedding lines, which keeps the Ollama embedders |
 | `AI__Embedding__Default__OnnxDir`, `__Pooling`, `__Model` | `<models>\nomic-embed-text-v1.5`, `mean`, `nomic-embed-text` | default embedder |
@@ -77,13 +77,11 @@ Secrets are never written by the script. `ANTHROPIC_API_KEY`, `MISTRAL_API_KEY` 
 Optional `set` lines the launcher calls before the first start, never generated or overwritten by the script, never secrets. On the demos host it holds:
 
 ```bat
-set Ollama__ChatModel=gpt-oss:120b-cloud
-set Chatbot__Model=gpt-oss:120b-cloud
 set GA_ROUTER_JEV_SHADOW=1
 set Logging__LogLevel__Microsoft.AspNetCore.Hosting.Diagnostics=Information
 ```
 
-Without it GaApi uses `llama3.2:3b` from `appsettings.json`. The routing shadows live in the shared `SemanticIntentRouter`, so they work in GaApi too: `GA_ROUTER_JEV_SHADOW` (see [router-jev-shadow.md](router-jev-shadow.md)) spends `TYPESAFE_API_KEY` budget on each routed prompt, and `GA_ROUTER_SHADOW` / `GA_LEARNED_HEAD_PATH` are user-level variables the task inherits.
+Older copies also set `Ollama__ChatModel` and `Chatbot__Model`; GaApi no longer reads them, so those lines can be deleted. The routing shadows live in the shared `SemanticIntentRouter`, so they work in GaApi too: `GA_ROUTER_JEV_SHADOW` (see [router-jev-shadow.md](router-jev-shadow.md)) spends `TYPESAFE_API_KEY` budget on each routed prompt, and `GA_ROUTER_SHADOW` / `GA_LEARNED_HEAD_PATH` are user-level variables the task inherits.
 
 After editing it, run `Stop-ScheduledTask GA-GaApi-5262` then `Start-ScheduledTask GA-GaApi-5262`, or redeploy.
 

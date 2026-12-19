@@ -247,7 +247,7 @@ public sealed class PipelineExecutionService(
 
     /// <summary>
     ///     Answers <paramref name="prompt"/> when no Claude Code CLI is installed, through the configured
-    ///     generator (the chat client; Ollama only with <c>AI:Generate:Provider=ollama</c>).
+    ///     generator (the chat client).
     /// </summary>
     internal async Task<string> GenerateWithoutCliAsync(string prompt, CancellationToken ct)
     {

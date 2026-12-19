@@ -8,16 +8,6 @@ public sealed class GuitarAgentOptions
     public const string SectionName = "GuitarAgents";
 
     /// <summary>
-    ///     Optional base URL for the agent chat client (defaults to Ollama:BaseUrl if not specified).
-    /// </summary>
-    public string? BaseUrl { get; set; }
-
-    /// <summary>
-    ///     Optional model identifier (defaults to Ollama:ChatModel if not provided).
-    /// </summary>
-    public string? Model { get; set; }
-
-    /// <summary>
     ///     Sampling temperature used when invoking the agent.
     /// </summary>
     public float Temperature { get; set; } = 0.65f;

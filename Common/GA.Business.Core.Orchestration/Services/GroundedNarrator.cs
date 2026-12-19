@@ -7,14 +7,13 @@ using GA.Business.ML.Notation;
 using Microsoft.Extensions.Logging;
 
 /// <summary>
-/// Narrator that uses a local Ollama LLM for natural language responses.
-/// Falls back to simple formatting if Ollama is unavailable.
+/// Narrator that writes natural language responses through <see cref="ITextGenerator"/> (the chat client).
+/// Falls back to simple formatting if generation fails.
 /// </summary>
-public class OllamaGroundedNarrator(
-    GroundedPromptBuilder promptBuilder,
+public class GroundedNarrator(
     ResponseValidator validator,
     ITextGenerator generator,
-    ILogger<OllamaGroundedNarrator> logger) : IGroundedNarrator
+    ILogger<GroundedNarrator> logger) : IGroundedNarrator
 {
     public async Task<string> NarrateAsync(string query, IReadOnlyList<CandidateVoicing> candidates)
     {
@@ -32,7 +31,7 @@ public class OllamaGroundedNarrator(
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "[Ollama] Connection failed, using fallback formatting");
+            logger.LogWarning(ex, "[Narrator] Generation failed, using fallback formatting");
             return FormatFallback(query, candidates);
         }
     }
