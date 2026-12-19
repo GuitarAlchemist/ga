@@ -61,11 +61,26 @@ public class GrothendieckServiceTests
         [Test]
         public void ShouldComputeDelta_FromCMajorToCMinor()
         {
-            var cMajor = PitchClassSet.Parse("024579E");
-            var cMinor = PitchClassSet.Parse("0235789");
+            // C major and C natural minor are different sets that share one interval-class vector
+            // (the diatonic <2,5,4,3,6,1>), so the delta is exactly zero (issue #776).
+            // Set identity is compared on the sets, not on the delta.
+            var cMajor = new PitchClassSet([0, 2, 4, 5, 7, 9, 11]);
+            var cMinor = new PitchClassSet([0, 2, 3, 5, 7, 8, 10]);
             var delta = _service.ComputeDelta(cMajor.IntervalClassVector, cMinor.IntervalClassVector);
-            // Moves between modes should show minimal but non-zero deltas with explanatory text.
-            Assert.That(delta.L1Norm, Is.GreaterThan(0));
+            Assert.That(delta.L1Norm, Is.Zero);
+            Assert.That(delta.Explain(), Is.EqualTo("No change"));
+            Assert.That(cMajor.Equals(cMinor), Is.False);
+            Assert.That(cMajor.PitchClassMask, Is.Not.EqualTo(cMinor.PitchClassMask));
+        }
+
+        [Test]
+        public void ShouldComputeDelta_FromCMajorToDorianLikeSetWithNinth_IsRealNonZero()
+        {
+            // "0235789" (7 and 9 present, no minor 7th) is NOT natural minor; its vector really differs.
+            var cMajor = PitchClassSet.Parse("024579E");
+            var other = PitchClassSet.Parse("0235789");
+            var delta = _service.ComputeDelta(cMajor.IntervalClassVector, other.IntervalClassVector);
+            Assert.That(delta.L1Norm, Is.EqualTo(4));
             Assert.That(delta.Explain(), Does.Contain("ic"));
         }
 
