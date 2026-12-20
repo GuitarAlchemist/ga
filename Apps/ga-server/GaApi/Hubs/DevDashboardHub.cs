@@ -109,7 +109,7 @@ public sealed class DevDashboardHub(
 
     /// <summary>
     ///     Broadcast a Refresh command. When endpoint is null, clients refresh
-    ///     everything. Otherwise just the named fetcher (e.g. "/dev-data/sentrux/health").
+    ///     everything. Otherwise just the named fetcher (e.g. "/dev-data/harness").
     /// </summary>
     public static async Task<int> BroadcastRefresh(IHubContext<DevDashboardHub> hubContext, string? endpoint)
     {

@@ -41,13 +41,13 @@ public sealed class DashboardControllerTests
     public async Task Navigate_with_valid_subTab_returns_ok_and_clients_notified_count()
     {
         var response = await _client!.PostAsJsonAsync("/api/dashboard/navigate",
-            new { subTab = "sentrux" });
+            new { subTab = "harness" });
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
 
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.That(body.GetProperty("ok").GetBoolean(), Is.True);
-        Assert.That(body.GetProperty("tab").GetString(), Is.EqualTo("sentrux"));
+        Assert.That(body.GetProperty("tab").GetString(), Is.EqualTo("harness"));
         // No SPA connected during tests, so clients_notified is 0 — but the
         // field must be present so the MCP tool's caller can branch on it.
         Assert.That(body.GetProperty("clients_notified").GetInt32(), Is.GreaterThanOrEqualTo(0));
@@ -64,19 +64,19 @@ public sealed class DashboardControllerTests
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         var error = body.GetProperty("error").GetString() ?? string.Empty;
         Assert.That(error, Does.Contain("summary"), "Error message should advertise the valid tab names");
-        Assert.That(error, Does.Contain("sentrux"));
+        Assert.That(error, Does.Contain("harness"));
     }
 
     [Test]
     public async Task Navigate_case_insensitive()
     {
         var response = await _client!.PostAsJsonAsync("/api/dashboard/navigate",
-            new { subTab = "SENTRUX" });
+            new { subTab = "HARNESS" });
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.That(body.GetProperty("tab").GetString(), Is.EqualTo("sentrux"),
+        Assert.That(body.GetProperty("tab").GetString(), Is.EqualTo("harness"),
             "Tab name should be normalized to lowercase before broadcast");
     }
 
@@ -141,13 +141,13 @@ public sealed class DashboardControllerTests
     public async Task Refresh_with_named_endpoint_broadcasts_that_endpoint()
     {
         var response = await _client!.PostAsJsonAsync("/api/dashboard/refresh",
-            new { endpoint = "/dev-data/sentrux/health" });
+            new { endpoint = "/dev-data/harness" });
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         var refreshed = body.GetProperty("refreshed");
-        Assert.That(refreshed[0].GetString(), Is.EqualTo("/dev-data/sentrux/health"));
+        Assert.That(refreshed[0].GetString(), Is.EqualTo("/dev-data/harness"));
     }
 
     [Test]
@@ -159,7 +159,7 @@ public sealed class DashboardControllerTests
         var expected = new[]
         {
             "summary", "architecture", "product", "project",
-            "qa", "sentrux", "harness", "annotations",
+            "qa", "harness", "annotations",
         };
 
         foreach (var tab in expected)
