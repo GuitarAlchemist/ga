@@ -76,10 +76,10 @@
     }
   ],
   "meta": {
-    "commitSha": "c486d1fe8d2ef4dfef94fd43ca19324e792480eb",
-    "generatedAt": "2026-12-20T16:58:13.734200+00:00",
+    "commitSha": "2e480ff359598817a97eee38aff05058cfd44de4",
+    "generatedAt": "2026-12-20T17:01:07.169731+00:00",
     "repoCount": 5,
-    "totalPRs": 51
+    "totalPRs": 46
   },
   "repos": [
     {
@@ -113,16 +113,16 @@
         "verdict": "warn"
       },
       "name": "ga",
-      "prCount": 30,
+      "prCount": 25,
       "prs": [
         {
           "ageDays": 0,
           "author": "spareilleux",
           "createdAt": "2026-12-20T16:53:11Z",
-          "failingChecks": 0,
+          "failingChecks": 1,
           "headRef": "chore/group-experiments",
           "isDraft": false,
-          "mergeable": "MERGEABLE",
+          "mergeable": "UNKNOWN",
           "number": 1014,
           "title": "chore(repo): group root experiments, archive notebooks, document the demos",
           "url": "https://github.com/GuitarAlchemist/ga/pull/1014"
@@ -210,66 +210,6 @@
           "number": 991,
           "title": "fix(chat): scale skill declines chord questions; add FR/EN sessions",
           "url": "https://github.com/GuitarAlchemist/ga/pull/991"
-        },
-        {
-          "ageDays": 12,
-          "author": "spareilleux",
-          "createdAt": "2026-12-08T01:26:03Z",
-          "failingChecks": 0,
-          "headRef": "fix/dsl-transpose-spelling",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 990,
-          "title": "fix(dsl): transpose a slash bass and spell the new root conventionally",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/990"
-        },
-        {
-          "ageDays": 13,
-          "author": "spareilleux",
-          "createdAt": "2026-12-07T05:45:24Z",
-          "failingChecks": 0,
-          "headRef": "fix/dsl-eval-optional-args",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 988,
-          "title": "fix(dsl): honour optional closure args in ga_dsl_eval",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/988"
-        },
-        {
-          "ageDays": 13,
-          "author": "spareilleux",
-          "createdAt": "2026-12-07T05:39:12Z",
-          "failingChecks": 0,
-          "headRef": "fix/gaapi-api-key-value",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 987,
-          "title": "fix(api): check the X-Api-Key value on keyed chatbot routes",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/987"
-        },
-        {
-          "ageDays": 13,
-          "author": "spareilleux",
-          "createdAt": "2026-12-07T05:34:49Z",
-          "failingChecks": 0,
-          "headRef": "fix/gaapi-chatbot-mount-scope",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 986,
-          "title": "fix(api): limit the /chatbot mount to the public page",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/986"
-        },
-        {
-          "ageDays": 13,
-          "author": "spareilleux",
-          "createdAt": "2026-12-07T05:30:23Z",
-          "failingChecks": 0,
-          "headRef": "fix/gaapi-pipeline-admin",
-          "isDraft": false,
-          "mergeable": "UNKNOWN",
-          "number": 985,
-          "title": "fix(api): do not treat tunnelled requests as pipeline admins",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/985"
         },
         {
           "ageDays": 14,
@@ -416,7 +356,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/851"
         },
         {
-          "ageDays": 59,
+          "ageDays": 60,
           "author": "spareilleux",
           "createdAt": "2026-10-21T16:58:52Z",
           "failingChecks": 0,
