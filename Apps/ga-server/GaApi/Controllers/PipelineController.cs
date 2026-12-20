@@ -69,13 +69,10 @@ public class PipelineController(
         }));
 
     /// <summary>
-    ///     Admin check: OAuth JWT role 'admin' OR localhost (dev convenience).
-    ///     Old X-Admin-Token hardcode removed in favor of the OAuth flow.
+    ///     Admin check: OAuth JWT role 'admin' OR a caller on this machine (dev convenience).
+    ///     The tunnel also arrives over loopback, so a loopback peer alone is not enough
+    ///     (<see cref="LocalCaller.IsDirect" />).
     /// </summary>
-    private bool IsAdmin()
-    {
-        if (User?.IsInRole("admin") == true) return true;
-        var remoteIp = HttpContext.Connection.RemoteIpAddress?.ToString();
-        return remoteIp is "127.0.0.1" or "::1" or "localhost";
-    }
+    private bool IsAdmin() =>
+        User?.IsInRole("admin") == true || LocalCaller.IsDirect(HttpContext);
 }
