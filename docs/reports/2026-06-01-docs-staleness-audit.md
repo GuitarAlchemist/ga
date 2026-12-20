@@ -44,7 +44,7 @@ the remediation applied in the same PR. Re-runnable via `Scripts/audit-doc-links
 | `docs/References/MUSIC_THEORY_DSL_PROPOSAL.md` | 0.88 | Line 176-179: References 'TARS fractal grammar system' at C:/Users/spare/source/repos/tars - repo exists at stated path (verified) |
 | `docs/archive/Roadmap/QUARTERLY_ROADMAP_2026.md` | 0.88 | Plans Q1-Q4 2026 with milestones dated (Week 2 for Vision Agents, Week 4 for WebRTC) |
 | `docs/archive/conductor/tracks/core-maintenance/plan.md` | 0.88 | Phase 1 claims .NET 10 compilation check for GA.Business.ML — but tech-stack.md says .NET 9; actual codebase uses net10.0 |
-| `docs/superpowers/specs/2026-03-27-weather-clouds-design.md` | 0.88 | Refs CloudTextureProvider.tsx component at 'src/components/PrimeRadiant/CloudTextureProvider.tsx' — component does NOT exist; Grep search for 'CloudTextureProvi |
+| `docs/archive/2026-03-27-weather-clouds-design.md` | 0.88 | Refs CloudTextureProvider.tsx component at 'src/components/PrimeRadiant/CloudTextureProvider.tsx' — component does NOT exist; Grep search for 'CloudTextureProvi |
 | `docs/API_DOCUMENTATION.md` | 0.85 | References endpoints like 'GET /api/chords', 'GET /api/scales', 'GET /api/fretboard/positions' — generic API contracts not verified as current |
 | `docs/Configuration/DATA_LAYER_UNIFICATION_STRATEGY.md` | 0.85 | Refs 'GA.Data.MongoDB' project — does NOT exist; only GA.Data.EntityFramework exists |
 | `docs/Features/GUITAR_TAB_CONVERSION_ROADMAP.md` | 0.85 | Doc references 'GA.TabConversion.Api project' and 'REST API endpoints' (POST /api/TabConversion/convert) — NOT FOUND in current codebase; only test project exis |

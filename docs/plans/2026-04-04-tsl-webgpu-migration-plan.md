@@ -1,7 +1,5 @@
 # TSL + WebGPURenderer Migration Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** Migrate Prime Radiant from GLSL ShaderMaterial + WebGLRenderer to TSL NodeMaterial + WebGPURenderer, activating all 22 existing TSL shader files.
 
 **Status (2026-04-04 update):** Partial execution done via `/octo:embrace`. Foundation fix (TSL imports) committed at `8a4627d4`. ProceduralMoonTSL.ts library committed at `7b116ad3`. See **Discovery Findings** and **CRITICAL: Sequencing Correction** sections below before resuming execution.
