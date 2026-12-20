@@ -76,10 +76,10 @@
     }
   ],
   "meta": {
-    "commitSha": "36c3e9e3f6b5cf2cb3fb49de92c56ed231dc9ac7",
-    "generatedAt": "2026-12-20T16:41:37.569106+00:00",
+    "commitSha": "c486d1fe8d2ef4dfef94fd43ca19324e792480eb",
+    "generatedAt": "2026-12-20T16:58:13.734200+00:00",
     "repoCount": 5,
-    "totalPRs": 48
+    "totalPRs": 51
   },
   "repos": [
     {
@@ -113,19 +113,55 @@
         "verdict": "warn"
       },
       "name": "ga",
-      "prCount": 27,
+      "prCount": 30,
       "prs": [
         {
           "ageDays": 0,
           "author": "spareilleux",
-          "createdAt": "2026-12-20T16:36:21Z",
+          "createdAt": "2026-12-20T16:53:11Z",
           "failingChecks": 0,
-          "headRef": "chore/root-cleanup",
-          "isDraft": true,
-          "mergeable": "UNKNOWN",
-          "number": 1010,
-          "title": "chore(repo): remove screenshots, logs and generated output from the repo root",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/1010"
+          "headRef": "chore/group-experiments",
+          "isDraft": false,
+          "mergeable": "MERGEABLE",
+          "number": 1014,
+          "title": "chore(repo): group root experiments, archive notebooks, document the demos",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/1014"
+        },
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-12-20T16:48:07Z",
+          "failingChecks": 0,
+          "headRef": "chore/root-cleanup-2",
+          "isDraft": false,
+          "mergeable": "MERGEABLE",
+          "number": 1013,
+          "title": "chore(repo): clear stray code, samples and binaries from the repo root",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/1013"
+        },
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-12-20T16:46:03Z",
+          "failingChecks": 0,
+          "headRef": "chore/retire-unused-tooling",
+          "isDraft": false,
+          "mergeable": "MERGEABLE",
+          "number": 1012,
+          "title": "chore: retire Speckit, Superpowers and Qodana",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/1012"
+        },
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-12-20T16:45:02Z",
+          "failingChecks": 1,
+          "headRef": "chore/remove-sentrux",
+          "isDraft": false,
+          "mergeable": "MERGEABLE",
+          "number": 1011,
+          "title": "chore: remove Sentrux",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/1011"
         },
         {
           "ageDays": 8,
@@ -462,7 +498,7 @@
           "failingChecks": 0,
           "headRef": "claude/issue-570-20261210-0446",
           "isDraft": true,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 572,
           "title": "feat(ixctl): explicit cloud assignment selection and evidence display (#570 slice 1)",
           "url": "https://github.com/GuitarAlchemist/ix/pull/572"
@@ -474,7 +510,7 @@
           "failingChecks": 0,
           "headRef": "docs/cloud-qa-glossary-20261210",
           "isDraft": true,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 571,
           "title": "Draft: clarify cloud delivery and QA terminology",
           "url": "https://github.com/GuitarAlchemist/ix/pull/571"
@@ -486,7 +522,7 @@
           "failingChecks": 0,
           "headRef": "fix/ixforge-544-p2",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 569,
           "title": "fix(workshop): stop a timed-out terminal command with its children; keep checklist text typed during an add",
           "url": "https://github.com/GuitarAlchemist/ix/pull/569"
@@ -498,7 +534,7 @@
           "failingChecks": 0,
           "headRef": "feat/ix-origami-cp-reader",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 567,
           "title": "feat(ix-origami): read the .cp crease-pattern format",
           "url": "https://github.com/GuitarAlchemist/ix/pull/567"
@@ -510,7 +546,7 @@
           "failingChecks": 1,
           "headRef": "feat/ixforge-ladybug",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 565,
           "title": "feat(ixforge): queries on the Desktop, automatic updates, LadybugDB graph (stacked on #544)",
           "url": "https://github.com/GuitarAlchemist/ix/pull/565"
@@ -522,7 +558,7 @@
           "failingChecks": 0,
           "headRef": "refactor/origami-verdict-check",
           "isDraft": true,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 563,
           "title": "refactor(ix-origami): assess() applies the verdict rules; Context private (5 slices)",
           "url": "https://github.com/GuitarAlchemist/ix/pull/563"
@@ -534,7 +570,7 @@
           "failingChecks": 3,
           "headRef": "feat/ixforge-mobile-catalog",
           "isDraft": true,
-          "mergeable": "UNKNOWN",
+          "mergeable": "CONFLICTING",
           "number": 546,
           "title": "feat(ixforge): mobile catalog, tool states, pinning, optional names and widget traits (stacked on #544)",
           "url": "https://github.com/GuitarAlchemist/ix/pull/546"
@@ -546,7 +582,7 @@
           "failingChecks": 0,
           "headRef": "codex/ixforge-counter-access-r1-create-shared-counter",
           "isDraft": true,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 543,
           "title": "Document authorized remote path for IX Forge shared counter creation (no code/data mutation)",
           "url": "https://github.com/GuitarAlchemist/ix/pull/543"
@@ -558,7 +594,7 @@
           "failingChecks": 0,
           "headRef": "claude/ixforge-counter-access-r1-create-shared-counter",
           "isDraft": true,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 542,
           "title": "IXFORGE-COUNTER-ACCESS-R1: investigation \u2014 no authorized non-Desktop path to create the shared \u00ab Lectures \u00bb counter",
           "url": "https://github.com/GuitarAlchemist/ix/pull/542"
@@ -570,7 +606,7 @@
           "failingChecks": 0,
           "headRef": "docs/learnings-wasi-validator",
           "isDraft": true,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 538,
           "title": "docs(solutions): two learnings from the IXQL WASI validator prototype",
           "url": "https://github.com/GuitarAlchemist/ix/pull/538"
@@ -598,7 +634,7 @@
           "failingChecks": 0,
           "headRef": "feat/evolve-constraint-check",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 392,
           "title": "feat: check the constraints that name code against the code",
           "url": "https://github.com/GuitarAlchemist/tars/pull/392"
@@ -610,7 +646,7 @@
           "failingChecks": 0,
           "headRef": "feat/evolve-api-teacher",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 381,
           "title": "feat: let evolve's teacher run on a paid API with openai:, gemini: or anthropic:",
           "url": "https://github.com/GuitarAlchemist/tars/pull/381"
@@ -622,7 +658,7 @@
           "failingChecks": 0,
           "headRef": "docs/fsproj-not-a-one-way-door",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 346,
           "title": "docs: stop calling a project file a one-way door",
           "url": "https://github.com/GuitarAlchemist/tars/pull/346"
@@ -634,7 +670,7 @@
           "failingChecks": 0,
           "headRef": "fix/required-check-runs-on-stacked-prs",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 337,
           "title": "fix: let the required check run on a pull request that is not based on main",
           "url": "https://github.com/GuitarAlchemist/tars/pull/337"
@@ -646,7 +682,7 @@
           "failingChecks": 0,
           "headRef": "ci/merge-queue-deploy-key",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 319,
           "title": "ci: push to main over the deploy key, and run CI under the merge queue",
           "url": "https://github.com/GuitarAlchemist/tars/pull/319"
@@ -676,7 +712,7 @@
           "failingChecks": 1,
           "headRef": "ci/merge-queue",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 1126,
           "title": "ci: run under the merge queue",
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/1126"
@@ -688,7 +724,7 @@
           "failingChecks": 1,
           "headRef": "codex/gaia76-continuity-consumer-r0",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 1114,
           "title": "feat(contracts): validate Gaia continuity receipts",
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/1114"
@@ -700,7 +736,7 @@
           "failingChecks": 1,
           "headRef": "feat/596-pr-lifecycle-markov",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 1088,
           "title": "feat(seldon): first PR-lifecycle Markov transitions artifact + schema binding (#596)",
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/1088"
@@ -712,7 +748,7 @@
           "failingChecks": 1,
           "headRef": "ci/registry-check-gate",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 1084,
           "title": "ci(registry-check): gate capability-registry breaking changes with ix-registry-check",
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/1084"
@@ -724,7 +760,7 @@
           "failingChecks": 1,
           "headRef": "codex/epistemic-research-governance",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 994,
           "title": "feat: govern Gaia epistemic research proposals",
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/994"
@@ -736,7 +772,7 @@
           "failingChecks": 3,
           "headRef": "feat/comfyui-slice0-asset-pipeline",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 734,
           "title": "feat(assets): ComfyUI Slice 0 \u2014 governed generative-asset pipeline (scaffolding)",
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/734"
