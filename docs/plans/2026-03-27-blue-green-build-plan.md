@@ -1,7 +1,5 @@
 # Blue/Green Binary Swap Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** Implement a blue/green binary slot system using NTFS junctions so that `dotnet build` never overwrites trusted SAC binaries, with automatic swap and rollback.
 
 **Architecture:** Two physical build output directories (`bin/blue/`, `bin/green/`) per opted-in project. An NTFS junction `bin/active` points to the live slot. MSBuild reads a `.slot-target` text file to direct output to the inactive slot. PowerShell scripts manage the lifecycle. Build events emit algedonic signals and update belief states in the governance graph.
@@ -10,7 +8,7 @@
 
 **Deferred to Phase 2:** IXQL queries for build slot visualization, governance graph node registration (`build-slot-blue`, `build-slot-green`, `build-junction`), SignalR live broadcast of slot events
 
-**Spec:** `docs/superpowers/specs/2026-03-27-blue-green-build-design.md`
+**Spec:** `docs/plans/2026-03-27-blue-green-build-design.md`
 
 ---
 
