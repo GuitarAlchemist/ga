@@ -378,3 +378,7 @@ state/research-cache/
 
 # Stryker.NET mutation testing output
 StrykerOutput/
+
+# Downloaded by Tools/LocalEmbedding when run from the repo root
+/all-MiniLM-L6-v2.onnx
+/tokenizer.json

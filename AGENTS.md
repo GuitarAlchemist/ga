@@ -116,10 +116,10 @@ Progressive-disclosure map for fresh agents. Look here before grepping — most 
 | Adding a chat / agent endpoint | `docs/architecture/chat-surfaces.md` — which path is canonical, which are dead |
 | Touching OPTIC-K embeddings | `Common/GA.Business.ML/Embeddings/EmbeddingSchema.cs` (constants, never hardcode); rebuild runbook: `.claude/skills/optic-k-rebuild/SKILL.md` |
 | Writing language-standard code (C# / F# / TS) | `.agent/skills/` (per-language standards), `.claude/skills/` (slash commands) |
-| Coordinating with a sibling repo | `docs/contracts/*.contract.md` + `docs/contracts/*.schema.json`; sibling repos at `../ix/`, `../tars/`, `../Demerzel/`, `../sentrux/`, `../hari/` |
+| Coordinating with a sibling repo | `docs/contracts/*.contract.md` + `docs/contracts/*.schema.json`; sibling repos at `../ix/`, `../tars/`, `../Demerzel/`, `../hari/` |
 | Handing off to / from another agent | `state/handoffs/` via [`Scripts/antigravity-bridge.ps1`](Scripts/antigravity-bridge.ps1) (actor / branch / goal / write scope / tests / evidence / next ask) |
 | Checking quality baselines | `state/quality/` (daily snapshots: chatbot-qa, voicing-analysis, readme-drift). Aggregated trend: `docs/quality/README.md` |
-| Looking up an MCP / federation peer | `.mcp.json` (ix, demerzel, chrome-devtools, context7, ga, tars, notebooklm, sentrux, hari). Capability registry: `../Demerzel/schemas/capability-registry.json` |
+| Looking up an MCP / federation peer | `.mcp.json` (ix, demerzel, chrome-devtools, context7, ga, tars, notebooklm, hari). Capability registry: `../Demerzel/schemas/capability-registry.json` |
 | Updating UI tokens / colors | `DESIGN.md` (canonical YAML frontmatter) → `npm run gen:theme` in `ReactComponents/ga-react-components` → `src/theme.ts`. Pre-commit hook verifies sync. |
 | Running anything | `Scripts/` (`start-all.ps1`, `install-ga-service.ps1`, `run-all-tests.ps1`); Claude Code hooks in `go/claudehooks/` (`ga-hooks`); runbooks in `docs/runbooks/` (`gaapi-deploy.md`) |
 | Reading governance / Galactic Protocol | `../Demerzel/` constitutions + IXQL pipelines; `demerzel-*` skills locally |

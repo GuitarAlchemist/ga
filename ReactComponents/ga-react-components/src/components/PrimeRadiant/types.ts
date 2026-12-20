@@ -70,7 +70,7 @@ export const HEXAVALENT_COLORS: Record<HexavalentTruth, string> = {
 
 // ---------------------------------------------------------------------------
 // Dashboard augmentation — joined from dev-data endpoints
-// (AI annotations, sentrux test-gaps, algedonic signals) and merged onto
+// (AI annotations, algedonic signals) and merged onto
 // governance nodes by suffix-matching filePath. All fields are optional;
 // any failing fetch leaves its channel undefined on every node.
 // ---------------------------------------------------------------------------
@@ -87,11 +87,6 @@ export interface NodeAugmentation {
       line_start: number;
       line_end: number;
     }>;
-  };
-  testGap?: {
-    risk_score: number;       // 0..1
-    churn: number;
-    complexity: number;
   };
   algedonic?: {
     recent: Array<{ id: string; signal: string; type: 'pain' | 'pleasure'; severity: string; timestamp: string }>;
@@ -119,7 +114,7 @@ export interface GovernanceNode {
   scale?: number;                // LOD depth — 0=root, 1=constitution-articles, 2=clauses...
   metadata?: Record<string, unknown>;
   fileTree?: FileTreeNode[];
-  augmentation?: NodeAugmentation; // dev-dashboard channels (annotations / test-gaps / algedonic)
+  augmentation?: NodeAugmentation; // dev-dashboard channels (annotations / algedonic)
 }
 
 export interface GovernanceEdge {

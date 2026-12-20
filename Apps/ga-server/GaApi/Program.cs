@@ -428,6 +428,25 @@ app.Use(async (ctx, next) =>
 });
 app.UsePathBase(chatbotMount);
 
+// The mount exists for the public page: its own API calls (api/chatbot/*, still behind the
+// X-Api-Key gate below except the anonymous ones), A2A and the page's files. Every other
+// endpoint UsePathBase re-routes under the mount (MCP, GraphQL, hubs, pipeline, health
+// diagnostics, ...) answers 404 there, so the mount cannot re-expose the rest of GaApi.
+app.Use(async (ctx, next) =>
+{
+    var path = ctx.Request.Path;
+    if (ctx.Request.PathBase.Equals(chatbotMount)
+        && ctx.GetEndpoint() is not null
+        && !path.StartsWithSegments("/api/chatbot")
+        && !path.Equals("/a2a")
+        && !path.Equals("/.well-known/agent-card.json"))
+    {
+        ctx.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+    await next();
+});
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -455,14 +474,16 @@ app.UseAuthorization();
 // while full bearer auth is designed. Replace with [Authorize] + AddAuthentication once a
 // token/key issuance strategy is in place (see todo 036).
 // The chatbot calls the retired GaChatbot.Api served anonymously (the public page and the
-// JSON chat, AnonymousChatbotApi) pass without a key; every other /api/chatbot route keeps the gate.
+// JSON chat, AnonymousChatbotApi) pass without a key; every other /api/chatbot route needs
+// X-Api-Key equal to Chatbot:ApiKey, and refuses every caller when no key is configured.
 if (!app.Environment.IsDevelopment())
 {
+    var chatbotApiKey = app.Configuration["Chatbot:ApiKey"];
     app.Use(async (ctx, next) =>
     {
         if (ctx.Request.Path.StartsWithSegments("/api/chatbot")
             && !AnonymousChatbotApi.AllowsAnonymous(ctx.Request)
-            && !ctx.Request.Headers.ContainsKey("X-Api-Key"))
+            && !ChatbotApiKey.Matches(chatbotApiKey, ctx.Request.Headers["X-Api-Key"]))
         {
             ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return;

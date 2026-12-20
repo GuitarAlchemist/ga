@@ -28,9 +28,9 @@ Gemini. Setting `GEMINI_API_KEY` only **silences the triage noise**; it does
 
 ## 2. 🤝 Commit the local-only MCP sources — kills the desktop SPOF
 
-`.mcp.json` points `hari`/`sentrux` at built binaries that live only on this
-machine, and **`hari-mcp` has no source in the hari repo**. Commit + push those
-sources so any host (cloud, CI, a teammate) can build them — then the portable
+`.mcp.json` points `hari` at a built binary that lives only on this
+machine, and **`hari-mcp` has no source in the hari repo**. Commit + push that
+source so any host (cloud, CI, a teammate) can build it — then the portable
 `.mcp.json` migration in cloud-dev-onboarding.md §2 becomes possible. Until
 then, no cloud host can reach those peers.
 

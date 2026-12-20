@@ -230,7 +230,7 @@
         <File Path="Scripts\test-ilgpu-performance.ps1" />
     </Folder>
     <Folder Name="/Solution Items/">
-        <File Path="DevNotes.txt" />
+        <File Path="docs/history/DevNotes.txt" />
         <File Path="README.md" />
     </Folder>
     <Folder Name="/Tests/">

@@ -16,7 +16,7 @@
     "**/SCHEMA.json, _schema.json, _fixtures/** — schema definitions / fixtures",
     "optick-sae/** — own contract (optick-sae-artifact.schema.json), not the dashboard envelope",
     "optick-retrieval/, routing-diagnostic/, ga-ix-settheory/, domain-invariants/, query-embeddings/ — lens sidecars (plain arrays / per-row data)",
-    "ai-costs/, council/, test-plans/, sentrux-next-steps/ — config / schema dirs",
+    "ai-costs/, council/, test-plans/ — config / schema dirs",
     "loose state/quality/*-2026-*.json one-offs and routing-eval-*.json — not dashboard tiles"
   ]
 }
