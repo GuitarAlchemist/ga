@@ -76,8 +76,8 @@
     }
   ],
   "meta": {
-    "commitSha": "09cec29fb06eff148ed3a69862028c4841c4f568",
-    "generatedAt": "2026-12-20T11:21:36.665453+00:00",
+    "commitSha": "36c3e9e3f6b5cf2cb3fb49de92c56ed231dc9ac7",
+    "generatedAt": "2026-12-20T16:41:37.569106+00:00",
     "repoCount": 5,
     "totalPRs": 48
   },
@@ -118,14 +118,14 @@
         {
           "ageDays": 0,
           "author": "spareilleux",
-          "createdAt": "2026-12-20T01:36:32Z",
+          "createdAt": "2026-12-20T16:36:21Z",
           "failingChecks": 0,
-          "headRef": "fix/1007-clear-history",
-          "isDraft": false,
-          "mergeable": "MERGEABLE",
-          "number": 1008,
-          "title": "fix(chat): keep cleared turns out of the agent prompt and intent routing",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/1008"
+          "headRef": "chore/root-cleanup",
+          "isDraft": true,
+          "mergeable": "UNKNOWN",
+          "number": 1010,
+          "title": "chore(repo): remove screenshots, logs and generated output from the repo root",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/1010"
         },
         {
           "ageDays": 8,
@@ -320,7 +320,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/909"
         },
         {
-          "ageDays": 34,
+          "ageDays": 35,
           "author": "spareilleux",
           "createdAt": "2026-11-15T15:34:57Z",
           "failingChecks": 0,
@@ -428,7 +428,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/779"
         },
         {
-          "ageDays": 85,
+          "ageDays": 86,
           "author": "spareilleux",
           "createdAt": "2026-09-25T13:36:46Z",
           "failingChecks": 2,
@@ -504,7 +504,7 @@
           "url": "https://github.com/GuitarAlchemist/ix/pull/567"
         },
         {
-          "ageDays": 32,
+          "ageDays": 33,
           "author": "spareilleux",
           "createdAt": "2026-11-17T13:48:41Z",
           "failingChecks": 1,
@@ -528,7 +528,7 @@
           "url": "https://github.com/GuitarAlchemist/ix/pull/563"
         },
         {
-          "ageDays": 34,
+          "ageDays": 35,
           "author": "spareilleux",
           "createdAt": "2026-11-15T15:29:51Z",
           "failingChecks": 3,
@@ -598,7 +598,7 @@
           "failingChecks": 0,
           "headRef": "feat/evolve-constraint-check",
           "isDraft": false,
-          "mergeable": "MERGEABLE",
+          "mergeable": "UNKNOWN",
           "number": 392,
           "title": "feat: check the constraints that name code against the code",
           "url": "https://github.com/GuitarAlchemist/tars/pull/392"
@@ -610,7 +610,7 @@
           "failingChecks": 0,
           "headRef": "feat/evolve-api-teacher",
           "isDraft": false,
-          "mergeable": "MERGEABLE",
+          "mergeable": "UNKNOWN",
           "number": 381,
           "title": "feat: let evolve's teacher run on a paid API with openai:, gemini: or anthropic:",
           "url": "https://github.com/GuitarAlchemist/tars/pull/381"
@@ -622,7 +622,7 @@
           "failingChecks": 0,
           "headRef": "docs/fsproj-not-a-one-way-door",
           "isDraft": false,
-          "mergeable": "MERGEABLE",
+          "mergeable": "UNKNOWN",
           "number": 346,
           "title": "docs: stop calling a project file a one-way door",
           "url": "https://github.com/GuitarAlchemist/tars/pull/346"
@@ -634,19 +634,19 @@
           "failingChecks": 0,
           "headRef": "fix/required-check-runs-on-stacked-prs",
           "isDraft": false,
-          "mergeable": "MERGEABLE",
+          "mergeable": "UNKNOWN",
           "number": 337,
           "title": "fix: let the required check run on a pull request that is not based on main",
           "url": "https://github.com/GuitarAlchemist/tars/pull/337"
         },
         {
-          "ageDays": 85,
+          "ageDays": 86,
           "author": "spareilleux",
           "createdAt": "2026-09-25T13:36:49Z",
           "failingChecks": 0,
           "headRef": "ci/merge-queue-deploy-key",
           "isDraft": false,
-          "mergeable": "MERGEABLE",
+          "mergeable": "UNKNOWN",
           "number": 319,
           "title": "ci: push to main over the deploy key, and run CI under the merge queue",
           "url": "https://github.com/GuitarAlchemist/tars/pull/319"
@@ -670,7 +670,7 @@
       "prCount": 6,
       "prs": [
         {
-          "ageDays": 85,
+          "ageDays": 86,
           "author": "spareilleux",
           "createdAt": "2026-09-25T12:30:30Z",
           "failingChecks": 1,
@@ -688,7 +688,7 @@
           "failingChecks": 1,
           "headRef": "codex/gaia76-continuity-consumer-r0",
           "isDraft": false,
-          "mergeable": "MERGEABLE",
+          "mergeable": "UNKNOWN",
           "number": 1114,
           "title": "feat(contracts): validate Gaia continuity receipts",
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/1114"
@@ -706,7 +706,7 @@
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/1088"
         },
         {
-          "ageDays": 96,
+          "ageDays": 97,
           "author": "spareilleux",
           "createdAt": "2026-09-14T13:05:50Z",
           "failingChecks": 1,
