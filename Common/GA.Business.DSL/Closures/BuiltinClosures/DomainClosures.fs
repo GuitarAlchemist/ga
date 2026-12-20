@@ -633,7 +633,7 @@ let chordSubstitutions : GaClosure =
       InputSchema = Map.ofList
           [ "symbol", "string — chord to substitute (e.g. 'Am', 'G7')"
             "key",    "string? — key root (e.g. 'C', 'G'). Defaults to chord root."
-            "scale",  "string? — 'major' or 'minor'. Defaults to 'major'." ]
+            "scale",  "string? — 'major' or 'minor'. Defaults to 'major', or to 'minor' for a minor chord given no key." ]
       OutputType  = "string (ranked substitution suggestions)"
       Exec        = fun inputs ->
           async {
@@ -647,9 +647,12 @@ let chordSubstitutions : GaClosure =
                   | Result.Ok targetAst ->
                       let targetRootPc = (noteToSemitone targetAst.Root + accToSemitone targetAst.RootAccidental + 120) % 12
                       let targetPcs    = chordPitchClasses targetAst
-                      // Determine key (default: chord root, major scale)
-                      let keyStr   = inputs.TryFind "key"   |> Option.map (fun v -> v :?> string) |> Option.defaultValue targetAst.Root
-                      let scaleStr = inputs.TryFind "scale" |> Option.map (fun v -> v :?> string) |> Option.defaultValue "major"
+                      // Determine key. With no key, the chord's own: its root, and the minor scale
+                      // for a minor chord. A key given without a scale stays major.
+                      let keyArg   = inputs.TryFind "key" |> Option.map (fun v -> v :?> string)
+                      let keyStr   = keyArg |> Option.defaultValue (targetAst.Root + accStr targetAst.RootAccidental)
+                      let defaultScale = if keyArg.IsNone && targetAst.Quality = Some Minor then "minor" else "major"
+                      let scaleStr = inputs.TryFind "scale" |> Option.map (fun v -> v :?> string) |> Option.defaultValue defaultScale
                       let keyNote, keyAcc = splitNoteAcc (normalizeRoot keyStr)
                       let keyPc    = (noteToSemitone keyNote + accToSemitone keyAcc + 120) % 12
                       let pattern  =

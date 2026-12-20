@@ -121,7 +121,7 @@ For v0.1, the LLM sends `args` as a flat `Dictionary<string, string>`. The MCP t
 
 Coercion failure (e.g. `"semitones": "high"`) returns an `Error` with code `arg-coerce-failed` and a message naming the offending argument.
 
-Missing required args (per `InputSchema.Keys`) return an `Error` with code `missing-required-arg`.
+An argument whose declared type's leading token ends in `?` (`"string? — Roman numeral to select"`) is optional and may be absent; the closure applies its own default. Every other `InputSchema` key is required: a missing one returns an `Error` with code `missing-required-arg`. (Until 2026-12-07 the bridge required optional arguments too, so `domain.queryChords` could not list a whole key.)
 
 Extra args not in `InputSchema` are passed through (the closure decides whether to ignore or error).
 
@@ -155,7 +155,7 @@ Extra args not in `InputSchema` are passed through (the closure decides whether 
 |---|---|
 | `closure-not-found` | No closure with that name in the registry |
 | `closure-not-exposed` | Closure exists but its `Category` isn't in the exposed set |
-| `missing-required-arg` | An argument named in `InputSchema` is absent from `args` |
+| `missing-required-arg` | A required argument (declared type not ending in `?`) named in `InputSchema` is absent from `args` |
 | `arg-coerce-failed` | An argument couldn't be coerced from string to the declared type |
 | `closure-runtime-error` | Closure executed and returned `Error` (`GaError.DomainError` / `ParseError` / `IoError` / `AgentError` / `Cancelled`); the `Message` contains `GaError.ToString()` |
 | `closure-timeout` | Closure exceeded the per-invocation timeout (default: 30 s; see §5) |
