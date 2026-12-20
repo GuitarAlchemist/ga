@@ -550,9 +550,6 @@ interface AnnotationRecord {
 }
 interface AnnotationsResponse { annotations?: AnnotationRecord[] }
 
-interface TestGapRecord { path: string; risk_score: number; churn: number; complexity: number }
-interface TestGapsResponse { data?: { files?: TestGapRecord[] }; files?: TestGapRecord[] }
-
 interface AlgedonicRecord {
   id?: string;
   signal?: string;
@@ -606,13 +603,12 @@ function dominantTruth(counts: Partial<Record<HexavalentTruth, number>>): Hexava
 /**
  * Fetch dev-dashboard sidecars and merge into governance nodes.
  * Tolerant: any failing fetch leaves that channel undefined on all nodes.
- * Path matching is suffix-based: an annotation/test-gap path matches a node
+ * Path matching is suffix-based: an annotation path matches a node
  * if the annotation path ends with the node's filePath (or vice versa).
  */
 export async function enrichNodesWithDevData(graph: GovernanceGraph): Promise<GovernanceGraph> {
-  const [annotationsResult, testGapsResult, algedonicResult] = await Promise.allSettled([
+  const [annotationsResult, algedonicResult] = await Promise.allSettled([
     fetch('/dev-data/ai-annotations').then(r => r.ok ? r.json() as Promise<AnnotationsResponse> : null),
-    fetch('/dev-data/sentrux/test-gaps').then(r => r.ok ? r.json() as Promise<TestGapsResponse> : null),
     fetch('/dev-data/algedonic').then(r => r.ok ? r.json() as Promise<AlgedonicResponse> : null),
   ]);
 
@@ -625,16 +621,6 @@ export async function enrichNodesWithDevData(graph: GovernanceGraph): Promise<Go
       const list = annotationsByPath.get(key) ?? [];
       list.push(ann);
       annotationsByPath.set(key, list);
-    }
-  }
-
-  // ── Group test-gaps by path ──
-  const testGapsByPath = new Map<string, TestGapRecord>();
-  if (testGapsResult.status === 'fulfilled' && testGapsResult.value) {
-    const files = testGapsResult.value.data?.files ?? testGapsResult.value.files ?? [];
-    for (const gap of files) {
-      if (!gap.path) continue;
-      testGapsByPath.set(normalizePath(gap.path), gap);
     }
   }
 
@@ -699,23 +685,6 @@ export async function enrichNodesWithDevData(graph: GovernanceGraph): Promise<Go
       }
     }
 
-    if (filePath && testGapsByPath.size > 0) {
-      const nKey = normalizePath(filePath);
-      let gap = testGapsByPath.get(nKey);
-      if (!gap) {
-        for (const [key, g] of testGapsByPath) {
-          if (pathsMatch(key, filePath)) { gap = g; break; }
-        }
-      }
-      if (gap) {
-        aug.testGap = {
-          risk_score: Math.max(0, Math.min(1, gap.risk_score)),
-          churn: gap.churn,
-          complexity: gap.complexity,
-        };
-      }
-    }
-
     if (algedonicRecords.length > 0) {
       const recentSignals: NonNullable<NodeAugmentation['algedonic']>['recent'] = [];
       for (const s of algedonicRecords) {
@@ -741,7 +710,7 @@ export async function enrichNodesWithDevData(graph: GovernanceGraph): Promise<Go
     }
 
     // Only attach augmentation if at least one channel populated
-    if (aug.annotations || aug.testGap || aug.algedonic) {
+    if (aug.annotations || aug.algedonic) {
       return { ...node, augmentation: aug };
     }
     return node;

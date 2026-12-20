@@ -54,12 +54,6 @@
         "notebooklm-mcp@latest"
       ]
     },
-    "sentrux": {
-      "command": "C:/Users/spare/bin/sentrux.exe",
-      "args": [
-        "mcp"
-      ]
-    },
     "hari": {
       "command": "C:/Users/spare/source/repos/hari/target/release/hari-mcp.exe",
       "args": [],

@@ -11,7 +11,7 @@ Legend: ✅ done in-repo · 🤝 delegatable (Jules/agent) · 👤 operator-only
 
 - ✅ **Devcontainer covers the family.** `.devcontainer/devcontainer.json` now
   installs dotnet 10 + node LTS + **Rust** + pwsh + gh + the Claude Code
-  extension. One container builds ga *and* the Rust peers (ix / hari / sentrux)
+  extension. One container builds ga *and* the Rust peers (ix / hari)
   when they're cloned as sibling peers. No system duckdb needed — the invariant
   sweep uses DuckDB.NET (bundled native lib), so dotnet suffices.
 - ✅ **Bootstrap is executable and shared.** `Scripts/cloud-bootstrap.sh`
@@ -42,8 +42,8 @@ Legend: ✅ done in-repo · 🤝 delegatable (Jules/agent) · 👤 operator-only
 
 ## 2. MCP portability — kill the "one Windows desktop" single point of failure
 
-Today `.mcp.json` hard-codes `C:/Users/spare/...` for **5 servers**; three of
-them (`tars`, `sentrux`, `hari`) point at *built binaries* that live only on the
+Today `.mcp.json` hard-codes `C:/Users/spare/...` for **4 servers**; two of
+them (`tars`, `hari`) point at *built binaries* that live only on the
 operator's desktop, so no cloud session can reach those peers. This is pure
 hygiene worth doing regardless of layer 2.
 
@@ -58,9 +58,9 @@ migration, safe swaps first:
   peers" convention). Both work unchanged on Windows *and* any cloud clone.
 - 👤 **Built-binary servers need their source committed first.** `hari-mcp` has
   **no source in the hari repo** (workspace lists only 4 crates — the binary is
-  local/uncommitted); `sentrux.exe` lives outside repo scope; `tars` points at
-  a `Release` build output. Step 1 is to **commit the `hari-mcp` and `sentrux`
-  sources**, then switch each entry to a build-on-run form
+  local/uncommitted); `tars` points at
+  a `Release` build output. Step 1 is to **commit the `hari-mcp`
+  source**, then switch each entry to a build-on-run form
   (`cargo run -p hari-mcp` / `dotnet run --project ../tars/...`) or an env var
   (`${HARI_MCP_BIN}`) with the value set per host. Until the source is
   committed, no cloud host can build these.

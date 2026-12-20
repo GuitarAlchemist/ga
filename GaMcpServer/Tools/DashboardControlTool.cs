@@ -19,7 +19,7 @@ using ModelContextProtocol.Server;
 ///
 ///     Sub-tabs (keep in sync with DashboardController.ValidSubTabs and the
 ///     DevelopmentSection.tsx DEV_SUB_TABS array):
-///         summary, architecture, product, project, qa, sentrux, harness, annotations
+///         summary, architecture, product, project, qa, harness, annotations
 /// </summary>
 [McpServerToolType]
 public static class DashboardControlTool
@@ -38,9 +38,9 @@ public static class DashboardControlTool
     }
 
     [McpServerTool]
-    [Description("Navigate the /test#dev dashboard to a sub-tab (summary|architecture|product|project|qa|sentrux|harness|annotations). All connected SPA clients switch the tab. Returns the tab and count of clients notified.")]
+    [Description("Navigate the /test#dev dashboard to a sub-tab (summary|architecture|product|project|qa|harness|annotations). All connected SPA clients switch the tab. Returns the tab and count of clients notified.")]
     public static async Task<string> GaDashboardNavigate(
-        [Description("One of: summary | architecture | product | project | qa | sentrux | harness | annotations")] string subTab)
+        [Description("One of: summary | architecture | product | project | qa | harness | annotations")] string subTab)
     {
         try
         {
@@ -100,7 +100,7 @@ public static class DashboardControlTool
     [McpServerTool]
     [Description("Capture a screenshot of the /test#dev dashboard. If subTab is provided, navigate there first (700ms settle) then capture. Returns { base64_png, captured_at, format, sub_tab }.")]
     public static async Task<string> GaDashboardScreenshot(
-        [Description("Optional sub-tab to navigate to before capturing (summary|architecture|product|project|qa|sentrux|harness|annotations)")] string? subTab = null,
+        [Description("Optional sub-tab to navigate to before capturing (summary|architecture|product|project|qa|harness|annotations)")] string? subTab = null,
         [Description("Capture the full scrollable page instead of just the viewport (default false)")] bool fullPage = false)
     {
         try
@@ -129,9 +129,9 @@ public static class DashboardControlTool
     }
 
     [McpServerTool]
-    [Description("Tell the /test#dev dashboard to refresh its data. If endpoint is null, refreshes everything; otherwise just the named fetcher (e.g. '/dev-data/sentrux/health'). Use after a backend state change so the agent observes fresh data.")]
+    [Description("Tell the /test#dev dashboard to refresh its data. If endpoint is null, refreshes everything; otherwise just the named fetcher (e.g. '/dev-data/harness'). Use after a backend state change so the agent observes fresh data.")]
     public static async Task<string> GaDashboardRefresh(
-        [Description("Optional fetcher path (e.g. /dev-data/sentrux/health). Null = refresh all.")] string? endpoint = null)
+        [Description("Optional fetcher path (e.g. /dev-data/harness). Null = refresh all.")] string? endpoint = null)
     {
         try
         {

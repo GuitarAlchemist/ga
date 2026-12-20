@@ -38,6 +38,36 @@ public class ClosureSubstitutionsTests
         Assert.That(result, Contains.Substring("F"));
     }
 
+    // Without a key the closure uses the chord's own key: its root, accidental included (F#m is
+    // not in F), and the minor scale for a minor chord (F#m is not in F# major).
+    [TestCase("F#m", "in key of F# minor")]
+    [TestCase("Bbmaj7", "in key of Bb major")]
+    [TestCase("Ebm", "in key of Eb minor")]
+    [TestCase("G7", "in key of G major")]
+    public async Task WithoutAKey_TheDefaultIsTheChordsOwnKey(string symbol, string expected)
+    {
+        var result = await Invoke("domain.chordSubstitutions", ("symbol", symbol));
+
+        Assert.That(result, Contains.Substring(expected));
+    }
+
+    [Test]
+    public async Task WithoutAKey_AMinorChordGetsItsRelativeMajor()
+    {
+        var result = await Invoke("domain.chordSubstitutions", ("symbol", "F#m"));
+
+        Assert.That(result, Does.Match(@"★+\s+A\s"), "A major is F#m's relative major and shares two tones");
+    }
+
+    // A key given without a scale keeps the documented major default.
+    [Test]
+    public async Task AKeyWithoutAScale_StaysMajor()
+    {
+        var result = await Invoke("domain.chordSubstitutions", ("symbol", "Am"), ("key", "C"));
+
+        Assert.That(result, Contains.Substring("in key of C major"));
+    }
+
     [Test]
     public async Task Am_InCMajor_DoesNotReturnAmItself()
     {

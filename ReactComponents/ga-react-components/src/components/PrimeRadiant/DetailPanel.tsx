@@ -102,46 +102,6 @@ const AnnotationsSection: React.FC<{ augmentation?: NodeAugmentation }> = ({ aug
   );
 };
 
-const TestCoverageSection: React.FC<{ augmentation?: NodeAugmentation }> = ({ augmentation }) => {
-  const gap = augmentation?.testGap;
-  return (
-    <details style={sectionStyle}>
-      <summary style={summaryStyle}>Test Coverage</summary>
-      <div style={{ padding: '6px 0 10px' }}>
-        {!gap ? (
-          <div style={{ fontSize: 11, color: '#484f58' }}>No test-gap data for this node.</div>
-        ) : (() => {
-          const riskPct = Math.round(gap.risk_score * 100);
-          const barColor = riskPct < 33 ? '#33CC66' : riskPct < 66 ? '#FFB300' : '#FF4444';
-          return (
-            <>
-              <div style={{
-                height: 6,
-                background: '#161b22',
-                borderRadius: 3,
-                overflow: 'hidden',
-                marginBottom: 4,
-              }}>
-                <div style={{
-                  width: `${riskPct}%`,
-                  height: '100%',
-                  background: barColor,
-                  transition: 'width 0.3s ease',
-                }} />
-              </div>
-              <div style={{ display: 'flex', gap: 12, fontSize: 11, color: '#8b949e' }}>
-                <span>risk <span style={{ color: barColor, fontWeight: 600 }}>{riskPct}%</span></span>
-                <span>churn <span style={{ color: '#e6edf3' }}>{gap.churn}</span></span>
-                <span>cx <span style={{ color: '#e6edf3' }}>{gap.complexity}</span></span>
-              </div>
-            </>
-          );
-        })()}
-      </div>
-    </details>
-  );
-};
-
 function formatAge(ts: string): string {
   if (!ts) return '';
   const ms = Date.now() - new Date(ts).getTime();
@@ -624,7 +584,6 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({
 
             {/* Dashboard channels — AI annotations / test coverage / algedonic */}
             <AnnotationsSection augmentation={node.augmentation} />
-            <TestCoverageSection augmentation={node.augmentation} />
             <RecentAlgedonicSection augmentation={node.augmentation} />
           </div>
         </>

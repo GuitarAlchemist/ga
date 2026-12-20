@@ -75,7 +75,7 @@ So: **cloud notebook ↔ IDE via Git**, not “notebook inside the IDE”.
    - the visualization/reporting artifact
 
 ### Repo placement (pragmatic)
-- Keep notebooks in `Notebooks/` (current convention) or a clearly-non-prod folder such as `Experiments/`.
+- Keep notebooks in a clearly-non-prod folder such as `Experiments/` (the former .NET notebooks are in `archive/notebooks/`).
 - When the work becomes product code:
   - Put AI/ML functionality into the repo’s AI/ML layer (per architecture rules).
   - Keep domain primitives in the Core/Domain projects (pure, deterministic).

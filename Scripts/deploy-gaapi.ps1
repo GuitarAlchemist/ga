@@ -80,8 +80,9 @@ $workDir = Join-Path $deployDir 'work'
 $logDir = Join-Path $deployDir 'logs'
 $launcher = Join-Path $deployDir 'run-gaapi.cmd'
 $localBase = "http://localhost:$Port"
-# Outside Development, GaApi answers 401 on /api/chatbot/* unless an X-Api-Key header is
-# present (any value; see Program.cs). The smoke test is a direct local caller, so it sends one.
+# Outside Development, GaApi answers 401 on the keyed /api/chatbot/* routes. The status probe and
+# the JSON chat are anonymous in current builds; builds before the public page checked only that
+# an X-Api-Key header was present, so the smoke test sends one to deploy such a ref too.
 $smokeHeaders = @{ 'X-Api-Key' = 'deploy-gaapi-smoke' }
 if (-not $OnnxModelsDir) { $OnnxModelsDir = Join-Path $deployDir 'models' }
 # The launcher runs from .deploy\work, so a relative path given here would point elsewhere there.

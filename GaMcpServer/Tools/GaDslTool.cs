@@ -213,7 +213,7 @@ public static class GaDslTool
     public static Task<string> GaChordSubstitutions(
         [Description("Chord symbol to find substitutions for, e.g. 'Am', 'G7', 'Cmaj7'")] string symbol,
         [Description("Key root, e.g. 'C', 'G'. Defaults to chord root if omitted.")] string key = "",
-        [Description("Scale type: 'major' or 'minor'. Defaults to 'major'.")] string scale = "major")
+        [Description("Scale type: 'major' or 'minor'. Defaults to 'major', or to 'minor' for a minor chord when no key is given.")] string scale = "")
     {
         var inputs = new List<(string, object)> { ("symbol", symbol) };
         if (!string.IsNullOrEmpty(key)) inputs.Add(("key", key));

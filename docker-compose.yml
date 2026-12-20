@@ -85,7 +85,6 @@ services:
       mongodb:
         condition: service_healthy
     volumes:
-      - ./Notebooks:/app/Notebooks:ro
       - ./Common/GA.Business.ML/Documentation:/app/Documentation:ro
       - ./Scripts/integration:/app/Scripts/integration:ro
     networks:

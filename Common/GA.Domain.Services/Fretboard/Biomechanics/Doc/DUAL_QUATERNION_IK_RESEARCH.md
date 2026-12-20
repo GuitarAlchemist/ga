@@ -153,7 +153,7 @@ Where each `Tᵢ` is a dual quaternion transformation.
 2. **Global Search**: Avoids local minima (unlike gradient descent)
 3. **Constraint Handling**: Naturally handles joint limits
 4. **Robustness**: Works even with complex, non-linear fitness functions
-5. **Existing Implementation**: Already have GA code in `GuitarChordProgressionMCTS/GeneticAlgorithm.cs`
+5. **Existing Implementation**: Already have GA code in `Experiments/GuitarChordProgressionMCTS/GeneticAlgorithm.cs`
 
 ### GA Chromosome Encoding
 
@@ -319,7 +319,7 @@ public class BiomechanicalAnalyzer
     - 3D hand model with skeletal rig
     - Can be used for visualization
 
-2. **Genetic Algorithm**: `GuitarChordProgressionMCTS/GeneticAlgorithm.cs`
+2. **Genetic Algorithm**: `Experiments/GuitarChordProgressionMCTS/GeneticAlgorithm.cs`
     - Tournament selection
     - Crossover and mutation
     - Fitness evaluation framework
@@ -398,7 +398,7 @@ public class BiomechanicalAnalyzer
 
 ### Existing Code
 
-1. `GuitarChordProgressionMCTS/GeneticAlgorithm.cs` - GA framework
+1. `Experiments/GuitarChordProgressionMCTS/GeneticAlgorithm.cs` - GA framework
 2. `Experiments/React/reactapp1.client/src/RiggedHand.tsx` - 3D hand model
 3. `Common/GA.Business.Core/Fretboard/Analysis/PhysicalFretboardCalculator.cs` - Current system
 

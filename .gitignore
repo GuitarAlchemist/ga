@@ -142,7 +142,7 @@ paket-files/
 
 # Ignore cache indexes
 Apps/ga-server/GaApi/cache/
-jetbrains-plugin/.gradle/
+Experiments/jetbrains-plugin/.gradle/
 
 # Claude Code local settings and working directories (not shared)
 .claude/settings.local.json
@@ -378,3 +378,7 @@ state/research-cache/
 
 # Stryker.NET mutation testing output
 StrykerOutput/
+
+# Downloaded by Tools/LocalEmbedding when run from the repo root
+/all-MiniLM-L6-v2.onnx
+/tokenizer.json

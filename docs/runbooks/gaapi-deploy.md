@@ -44,7 +44,7 @@ The scheduled task `GA-GaApi-5262` runs `conhost.exe --headless cmd.exe /c <Depl
 3. Only when the build contains `wwwroot/chatbot/index.html` (the public page, PR #881): `GET /chatbot/` returns 200 `text/html`, and the page's own status call `GET /chatbot/api/chatbot/status` succeeds **without** an API key.
 4. With `-PublicProbe`: the same GET probes as 1 and 3, through `https://demos.guitaralchemist.com`.
 
-The status probe and the chat send `X-Api-Key: deploy-gaapi-smoke`. Outside Development, `Program.cs` answers 401 on `/api/chatbot/*` when that header is absent (it checks presence only), and only builds that ship the page exempt the page's own calls. With the key, the status probe passes on either kind of build. The probes come from `Get-GaApiProbes` in the script; `Tests/Apps/GaApi.Tests/Deploy/DeployGaApiProbeTests.cs` runs that function and replays its probes against GaApi in Production, so a probe the gate would reject (and the rollback it would cause) fails CI instead.
+The status probe and the chat send `X-Api-Key: deploy-gaapi-smoke`. Outside Development, `Program.cs` answers 401 on `/api/chatbot/*` except the page's own calls and the JSON chat (`AnonymousChatbotApi`); the other routes (AG-UI, skills) need `X-Api-Key` equal to `Chatbot:ApiKey`. Builds that predate the page checked only that the header was present, so the smoke header lets an older ref deploy too. The probes come from `Get-GaApiProbes` in the script; `Tests/Apps/GaApi.Tests/Deploy/DeployGaApiProbeTests.cs` runs that function and replays its probes against GaApi in Production, so a probe the gate would reject (and the rollback it would cause) fails CI instead.
 
 ## Configuration
 
@@ -70,7 +70,7 @@ GaApi normally runs under Aspire, which injects `ConnectionStrings__guitar-alche
 
 `<models>` is `.deploy\models` unless `-OnnxModelsDir` names another folder. Before stopping the running host, the script downloads `vocab.txt` and `onnx/model.onnx` of each model from Hugging Face at the revisions pinned in the script, the same ones `.github/workflows/chatbot-eval.yml` evaluates. That is about 1.9 GB the first time. A `REVISION` file per model makes later deploys skip the download.
 
-Secrets are never written by the script. `ANTHROPIC_API_KEY`, `MISTRAL_API_KEY` and the other user-level variables reach GaApi through the scheduled task's environment. The `Authentication:*` values (JWT signing key, Google OAuth) live in the dev user secrets, which Production does not load, so `/api/auth/*` sign-in is not configured on :5262.
+Secrets are never written by the script. `ANTHROPIC_API_KEY`, `MISTRAL_API_KEY` and the other user-level variables reach GaApi through the scheduled task's environment. The `Authentication:*` values (JWT signing key, Google OAuth) live in the dev user secrets, which Production does not load, so `/api/auth/*` sign-in is not configured on :5262. `Chatbot__ApiKey`, a user-level variable when set, is the key the AG-UI and skills routes accept; unset, they refuse every caller, which suits the public host (the tunnel does not route them).
 
 ### Operator settings: `.deploy\local-env.cmd`
 
@@ -125,7 +125,7 @@ GaChatbot.Api was retired after the flip had been verified, so there is no :5252
 | Symptom | Most likely cause | Fix |
 |---|---|---|
 | `GaApi did not answer .../status within 180 s` | startup crash | read `.deploy\logs\gaapi.err.log` and `restarts.log` |
-| 401 on `/api/chatbot/*` | no `X-Api-Key` header; expected outside Development | send one, or use the page's exempt calls |
+| 401 on `/api/chatbot/*` | a keyed route (AG-UI, skills) without `X-Api-Key` equal to `Chatbot:ApiKey`; expected outside Development | send the configured key, or use the page's anonymous calls |
 | `/chatbot/` 404 | the build predates the public page (PR #881) | deploy a commit that contains it |
 | `Port 5262 is held by <process>` | another program on :5262 | the script only stops GaApi on its own port; stop the other program yourself |
 | `Deploy worktree has local changes or untracked files` | someone edited or added files in `ga-deploy-gaapi` | clean them (`git -C ..\ga-deploy-gaapi status`); only `.deploy` may differ |

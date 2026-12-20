@@ -24,11 +24,11 @@ import html2canvas from 'html2canvas';
 
 type DevSubTab =
   | 'summary' | 'architecture' | 'product' | 'project'
-  | 'qa' | 'sentrux' | 'harness' | 'annotations';
+  | 'qa' | 'harness' | 'annotations';
 
 const VALID_TABS: ReadonlySet<DevSubTab> = new Set([
   'summary', 'architecture', 'product', 'project',
-  'qa', 'sentrux', 'harness', 'annotations',
+  'qa', 'harness', 'annotations',
 ]);
 
 /**

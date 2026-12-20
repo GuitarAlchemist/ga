@@ -255,10 +255,11 @@ public sealed class DslEvalMcpTools
 
     private static CoerceOutcome CoerceArgs(GaClosure closure, Dictionary<string, string> rawArgs)
     {
-        // 1) Detect missing required args (everything in InputSchema is required for v0.1).
+        // 1) Detect missing required args. An InputSchema type whose leading token ends in '?'
+        //    (`string? — ...`) declares an optional argument; every other one is required.
         foreach (var declared in closure.InputSchema)
         {
-            if (!rawArgs.ContainsKey(declared.Key))
+            if (!rawArgs.ContainsKey(declared.Key) && !IsOptional(declared.Value))
             {
                 return new CoerceOutcome(null, new DslEvalError
                 {
@@ -297,6 +298,13 @@ public sealed class DslEvalMcpTools
 
         var fsMap = MapModule.OfSeq<string, object>(coerced);
         return new CoerceOutcome(fsMap, null);
+    }
+
+    private static bool IsOptional(string declaredType)
+    {
+        var trimmed = declaredType.TrimStart();
+        var end = trimmed.IndexOfAny([' ', '\t']);
+        return (end < 0 ? trimmed : trimmed[..end]).EndsWith('?');
     }
 
     private static bool TryCoerce(string raw, string declaredType, out object value)

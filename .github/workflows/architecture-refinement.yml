@@ -10,8 +10,8 @@
 # review always lands where the architecture is being stressed, not on a
 # fixed rotation.
 #
-# PROPOSES, never auto-refactors (same doctrine as backlog-groom and
-# sentrux-next-steps): output is a durable report under
+# PROPOSES, never auto-refactors (same doctrine as backlog-groom):
+# output is a durable report under
 # state/quality/architecture-refinement/ plus one `needs-triage` issue listing
 # the deepening candidates. A human (or /feature) picks what to act on. The
 # skill's interactive grilling loop stays interactive — this job only runs its

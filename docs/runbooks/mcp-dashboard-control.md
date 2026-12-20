@@ -21,7 +21,7 @@ With MCP control, the agent can:
 
 1. Open `/test#dev/*` in a local browser tab (or use the one the operator
    already has open).
-2. Call `ga_dashboard_navigate({subTab: "sentrux"})`.
+2. Call `ga_dashboard_navigate({subTab: "harness"})`.
 3. Call `ga_dashboard_screenshot()` and inspect the returned PNG.
 4. Call `ga_dashboard_state()` to read structured state (visible
    components, algedonic-unack count, in-flight PR count).
@@ -72,11 +72,11 @@ Switch the dashboard to a sub-tab on every connected client.
 
 ```jsonc
 // Args
-{ "subTab": "sentrux" }      // one of: summary | architecture | product |
-                             // project | qa | sentrux | harness | annotations
+{ "subTab": "harness" }      // one of: summary | architecture | product |
+                             // project | qa | harness | annotations
 
 // Returns
-{ "ok": true, "tab": "sentrux", "clients_notified": 1 }
+{ "ok": true, "tab": "harness", "clients_notified": 1 }
 ```
 
 Returns `400` with a list of valid tabs on a typo. Returns `200` with
@@ -92,8 +92,8 @@ Ask the connected SPA for a structured snapshot of what's on screen.
 
 // Returns (200)
 {
-  "current_tab": "sentrux",
-  "visible_components": ["Sentrux", "Rule violations", "Test gaps", ...],
+  "current_tab": "harness",
+  "visible_components": ["Loops & goals", "Harness", ...],
   "algedonic_unacked_count": 0,
   "in_flight_pr_count": 3,
   "scroll_position": { "x": 0, "y": 412 },
@@ -133,10 +133,10 @@ sees fresh values. Fire-and-forget — no waiting for a reply.
 
 ```jsonc
 // Args
-{ "endpoint": "/dev-data/sentrux/health" }  // or null to refresh everything
+{ "endpoint": "/dev-data/harness" }  // or null to refresh everything
 
 // Returns
-{ "refreshed": ["/dev-data/sentrux/health"], "clients_notified": 1 }
+{ "refreshed": ["/dev-data/harness"], "clients_notified": 1 }
 ```
 
 Fetcher hooks subscribe to the `mcp:dashboard:refresh` window event:
@@ -196,17 +196,17 @@ The Phase 2 expansion (writes) should:
 ### "Agent runs a backend action, watch dashboard update"
 
 ```
-1. ga_dashboard_navigate({subTab: "sentrux"})
-2. (backend: run sentrux rescan)
-3. ga_dashboard_refresh({endpoint: "/dev-data/sentrux/health"})
-4. ga_dashboard_state()                            → assert new quality_signal
-5. ga_dashboard_screenshot({subTab: "sentrux"})    → keep PNG for the PR body
+1. ga_dashboard_navigate({subTab: "harness"})
+2. (backend: run the action)
+3. ga_dashboard_refresh({endpoint: "/dev-data/harness"})
+4. ga_dashboard_state()                            → assert the new state
+5. ga_dashboard_screenshot({subTab: "harness"})    → keep PNG for the PR body
 ```
 
 ### "Smoke test before merging"
 
 ```
-for tab in [summary, architecture, product, project, qa, sentrux, harness, annotations]:
+for tab in [summary, architecture, product, project, qa, harness, annotations]:
     ga_dashboard_navigate({subTab: tab})
     state = ga_dashboard_state()
     assert state.visible_components contains at_least(1)
@@ -222,7 +222,6 @@ simplified as agents adopt MCP control:
 | Spec | Retire / keep |
 |---|---|
 | `dashboard-loads.spec.ts` | **keep** — outside-in 500/blank-page check needs to stay |
-| `sentrux-tab.spec.ts` | **simplify** — tab visibility check can become `ga_dashboard_state` assertion |
 | `harness-tab.spec.ts` | **simplify** — same |
 | `ai-annotations-tab.spec.ts` | **simplify** — same |
 | `epic-drilldown.spec.ts` | **simplify** — same |
@@ -244,7 +243,7 @@ auth flows, off-`#dev` pages).
 |---|---|---|
 | `ga_dashboard_navigate` returns 200 with `clients_notified: 0` | No browser tab open on `/test#dev/*` | Open one. |
 | `ga_dashboard_state` returns 404 with hint | Same | Same. |
-| `ga_dashboard_screenshot` returns 504 | SPA is rendering a slow tab (e.g. Sentrux fetching a slow rescan) | Retry in a few seconds, or call `ga_dashboard_refresh` first. |
+| `ga_dashboard_screenshot` returns 504 | SPA is rendering a slow tab (e.g. a slow fetch) | Retry in a few seconds, or call `ga_dashboard_refresh` first. |
 | Could not reach GaApi server | GaApi is not running | `pwsh Scripts/start-all.ps1` |
 | GAAPI_BASE_URL env var overrides | The MCP tool resolves `GAAPI_BASE_URL` before falling back to `https://localhost:7001` | Set it explicitly if your GaApi is on a non-default port. |
 

@@ -45,17 +45,9 @@ import InventoryIcon from '@mui/icons-material/Inventory';
 import VerifiedIcon from '@mui/icons-material/Verified';
 import LayersIcon from '@mui/icons-material/Layers';
 import ConstructionIcon from '@mui/icons-material/Construction';
-import SensorsIcon from '@mui/icons-material/Sensors';
 import RuleIcon from '@mui/icons-material/Rule';
 import { HarnessTab } from '../components/Harness';
 import { deriveTileStatus, type QualitySnapshotLike } from '../utils/qualityStatus';
-import {
-  SentruxHealthCard,
-  SentruxRulesCard,
-  SentruxTestGapsCard,
-  SentruxDsmCard,
-  SentruxNextStepsCard,
-} from '../components/Sentrux';
 import { AuthChip } from '../components/Auth';
 import { TestPlansCard } from '../components/TestPlans';
 import { AiAnnotationsCard, ValueComplexityHeatmap } from '../components/AiAnnotations';
@@ -1080,8 +1072,8 @@ const LayerMapCard: React.FC = () => {
 };
 
 
-type DevSubTab = 'summary' | 'architecture' | 'product' | 'project' | 'qa' | 'sentrux' | 'harness' | 'annotations';
-const DEV_SUB_TABS: DevSubTab[] = ['summary', 'architecture', 'product', 'project', 'qa', 'sentrux', 'harness', 'annotations'];
+type DevSubTab = 'summary' | 'architecture' | 'product' | 'project' | 'qa' | 'harness' | 'annotations';
+const DEV_SUB_TABS: DevSubTab[] = ['summary', 'architecture', 'product', 'project', 'qa', 'harness', 'annotations'];
 
 const readSubTabFromHash = (): DevSubTab => {
   if (typeof window === 'undefined') return 'summary';
@@ -1145,7 +1137,6 @@ export const DevelopmentSection: React.FC = () => {
           <Tab value="product"      label="Product"      icon={<InventoryIcon fontSize="small" />}   iconPosition="start" sx={{ minHeight: 44 }} />
           <Tab value="project"      label="Project"      icon={<GroupsIcon fontSize="small" />}      iconPosition="start" sx={{ minHeight: 44 }} />
           <Tab value="qa"           label="QA"           icon={<VerifiedIcon fontSize="small" />}    iconPosition="start" sx={{ minHeight: 44 }} />
-          <Tab value="sentrux"      label="Sentrux"      icon={<SensorsIcon fontSize="small" />}     iconPosition="start" sx={{ minHeight: 44 }} />
           <Tab value="harness"      label="Harness"      icon={<ConstructionIcon fontSize="small" />} iconPosition="start" sx={{ minHeight: 44 }} />
           <Tab value="annotations"  label="Annotations"  icon={<RuleIcon fontSize="small" />}         iconPosition="start" sx={{ minHeight: 44 }} />
         </Tabs>
@@ -1204,18 +1195,6 @@ export const DevelopmentSection: React.FC = () => {
           <TestPlansCard />
           <QualityCard />
           <ProcessHealthCard />
-        </Stack>
-      )}
-
-      {subTab === 'sentrux' && (
-        <Stack spacing={2}>
-          {/* Next Steps lives FIRST — actionable prescriptions outrank
-              raw measurements when answering "what do I do next?" */}
-          <SentruxNextStepsCard />
-          <SentruxHealthCard />
-          <SentruxRulesCard />
-          <SentruxTestGapsCard />
-          <SentruxDsmCard />
         </Stack>
       )}
 
