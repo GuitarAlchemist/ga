@@ -30,7 +30,6 @@ import {
   Public as PublicIcon,
   NavigateNext as NavigateNextIcon,
   PanTool as PanToolIcon,
-  GraphicEq as GraphicEqIcon,
   Storage as StorageIcon,
   Search as SearchIcon,
   Explore as ExploreIcon,
@@ -75,7 +74,6 @@ const demoItems: NavItem[] = [
   { path: '/demos/embedding', label: 'Embedding Generator', icon: <StorageIcon />, description: 'Vector embeddings for music data' },
   { path: '/demos/vector-search', label: 'Vector Search', icon: <SearchIcon />, description: 'Semantic search benchmarks' },
   { path: '/demos/floor-manager', label: 'Floor Manager', icon: <TuneIcon />, description: 'BSP floor generation' },
-  { path: '/demos/graphiti', label: 'Graphiti Knowledge Graph', icon: <GraphicEqIcon />, description: 'Temporal knowledge graph' },
 ];
 
 const Layout = ({ children }: LayoutProps) => {

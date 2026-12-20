@@ -34,7 +34,7 @@ Ports listed are the development defaults from `Properties/launchSettings.json` 
 | **GA.Knowledge.Service** | `Apps/ga-server/GA.Knowledge.Service` | ASP.NET Core microservice | http 6004 / https 7004 | Knowledge graph queries. Aspire registration commented out (`AllProjects.AppHost/Program.cs:92-96`). | HALF half-built |
 | **GA.Fretboard.Service** | `Apps/ga-server/GA.Fretboard.Service` | ASP.NET Core microservice | http 6005 / https 7005 | Fretboard/voicing analysis. Referenced as a *project* by `GaApi.csproj` but Aspire registration commented out (`AllProjects.AppHost/Program.cs:99-103`). | HALF half-built (in-process via project ref; not running standalone) |
 | **GA.Analytics.Service** | `Apps/ga-server/GA.Analytics.Service` | ASP.NET Core microservice | http 6006 / https 7006 | Analytics surface. Aspire registration commented out (`AllProjects.AppHost/Program.cs:106-110`). | HALF half-built |
-| **AllProjects.AppHost** | `AllProjects.AppHost` | .NET Aspire orchestrator (`Aspire.Hosting.AppHost`) | Aspire dashboard (random) | Single entry point that boots Redis, MongoDB, FalkorDB, Graphiti, hand-pose, sound-bank, GaApi, MusicTheory service, chatbot, ScenesService, FloorManager, GaMcpServer, ga-client. | OK live |
+| **AllProjects.AppHost** | `AllProjects.AppHost` | .NET Aspire orchestrator (`Aspire.Hosting.AppHost`) | Aspire dashboard (random) | Single entry point that boots Redis, MongoDB, hand-pose, sound-bank, GaApi, MusicTheory service, chatbot, ScenesService, FloorManager, GaMcpServer, ga-client. | OK live |
 | **GuitarAlchemistChatbot** | Apps/GuitarAlchemistChatbot | (was Blazor) | docker-compose: 7002 → 8080 | **Source folder is empty except for `obj/`.** Apps/GuitarAlchemistChatbot/Dockerfile and `docker-compose.yml:104-133` still reference it; `AllProjects.AppHost/Program.cs:135` still calls `builder.AddProject("chatbot", ...)`. The `.csproj` is missing — the Aspire/Docker references will fail. | DEAD deprecated (source removed; references stale) |
 | **GaChatbotCli** | `Apps/GaChatbotCli` | .NET console (`OutputType=Exe`, `Microsoft.Extensions.Hosting`) | none | One-shot/interactive CLI for `ProductionOrchestrator`. Reads ANTHROPIC_API_KEY for SKILL.md skills. Usage: `dotnet run --project Apps/GaChatbotCli -- "parse Am7"`. | ? unknown (compiles; no telemetry on actual invocations) |
 | **GaCli** | `Apps/GaCli` | F# console (`OutputType=Exe`) | none | Closure-runtime CLI: invokes `GaClosureRegistry.Global` — Domain, Pipeline, Agent, IO, Tab closures. Reads stdin when piped. | ? unknown |
@@ -51,7 +51,6 @@ Ports listed are the development defaults from `Properties/launchSettings.json` 
 | App | Path | Type | Default port(s) | Purpose | Status |
 |---|---|---|---|---|---|
 | **demerzel-agent** | `Apps/demerzel-agent` | Python ACP agent (FastAPI/uvicorn, `acp-sdk`) | http 8200 | Governance / pipeline / epistemic / what's-next agents over ACP. All run endpoints require `Authorization: Bearer ${DEMERZEL_API_KEY}`. | OK live (running paired with DemerzelBridge MCP) |
-| **ga-graphiti-service** | `Apps/ga-graphiti-service` | Python FastAPI | http 8000 | Temporal knowledge graph (Graphiti) on top of FalkorDB + MongoDB. Aspire boots it as a Docker container with Dockerfile build. | OK live (port 8000 listening; Aspire-registered) |
 | **hand-pose-service** | `Apps/hand-pose-service` | Python FastAPI (MediaPipe Hands) | http 8081 → container 8080 | Guitar hand-pose detection from images/video frames. Aspire-registered as `hand-pose-service`. | ? unknown (registered in Aspire; runtime not verified this session) |
 | **sound-bank-service** | `Apps/sound-bank-service` | Python FastAPI (MusicGen) | http 8082 → container 8080 | AI-powered guitar sound-sample generation. Aspire-registered with Redis + MongoDB references. | ? unknown |
 
@@ -72,12 +71,10 @@ External processes the solution depends on. Aspire-managed = `AllProjects.AppHos
 |---|---|---|---|---|
 | **MongoDB** | 27017 | Aspire (`builder.AddMongoDB("mongodb")`) + `docker-compose.yml:7` (`mongo:7.0.5-alpine`) | Primary document store; database `guitar-alchemist`. | OK live (27017 LISTENING) |
 | **Mongo Express** | 8081 (compose) | Aspire (`.WithMongoExpress()`) + `docker-compose.yml:33` | Mongo admin UI. | OK live |
-| **Redis** | 6379 (default; falkordb shares via remap below) | Aspire (`builder.AddRedis("redis").WithRedisCommander().WithDataVolume(...)`) | Distributed cache (`Aspire.StackExchange.Redis.DistributedCaching`); shared LLM concurrency gate, hybrid cache. | OK live (port 6379 LISTENING) |
-| **FalkorDB** | 6380 (host) → 6379 (container) | Aspire (`builder.AddContainer("falkordb", "falkordb/falkordb", "edge")`) + `docker-compose.yml:194` (4.0.0) | Redis-compatible graph DB used by Graphiti. Aspire remaps to 6380 to avoid clash with stock Redis. | OK live (containers running; FalkorDB UI at compose port 3000 if compose-launched) |
+| **Redis** | 6379 (default) | Aspire (`builder.AddRedis("redis").WithRedisCommander().WithDataVolume(...)`) | Distributed cache (`Aspire.StackExchange.Redis.DistributedCaching`); shared LLM concurrency gate, hybrid cache. | OK live (port 6379 LISTENING) |
 | **Qdrant** | 6333 (HTTP), 6334 (gRPC) | `docker-compose.yml:278` (`qdrant/qdrant:v1.10.1`); **not in Aspire host** | Vector DB for legacy/Phase-15 RAG (the console host that referenced it, Apps/GaChatbot, was deleted 2026-11-28). | OK live (port 6333 LISTENING) |
 | **Ollama** | 11434 | `docker-compose.yml:301` (`ollama/ollama:0.1.32`); also runs natively on host | Local LLM runner; default model `qwen:0.5b` per compose; production uses larger Ollama models for chat. | OK live (port 11434 LISTENING; ~97s latency on CPU verified through GaApi) |
 | **Jaeger** | 16686 (UI), 4317/4318 (OTLP) | `docker-compose.yml:256` (`jaegertracing/all-in-one:1.51.0`); **not in Aspire host** (Aspire dashboard handles tracing locally) | Distributed tracing UI for OTLP exports. | ? unknown (compose-only; not running this session) |
-| **Graphiti service** | 8000 | Aspire container build from `Apps/ga-graphiti-service` + `docker-compose.yml:217` | Temporal knowledge graph API (Python FastAPI). Depends on FalkorDB + MongoDB. | OK live (port 8000 LISTENING) |
 | **MCP Gateway (Docker AI)** | 8811 | `docker-compose.yml:322` (`docker/mcp-gateway:latest`) | Docker MCP gateway (SSE) bridging mongodb/redis/memory MCP servers. | ? unknown (compose-only) |
 | **Meshy AI MCP** | n/a (idle container) | `docker-compose.yml:339` builds from mcp-servers/meshy-ai (since deleted); also referenced from `.mcp.json:8` as a stdio Node process | Meshy AI 3D-model generation MCP server. Compose runs it idle (`tail -f /dev/null`); active usage is via stdio per `.mcp.json`. | OK live (stdio invocation when Claude Code uses it) |
 | **Mistral API** | (cloud HTTPS) | External — `MISTRAL_API_KEY` env var; Voxtral TTS (`voxtral-mini-tts-2603`) and `guitar-alchemist` agent on Mistral Medium | Cloud LLM/TTS provider (theory tribunal cross-validator + Demerzel "Oliver" voice). | OK live (per memory: `MISTRAL_API_KEY` set) |
@@ -117,7 +114,6 @@ flowchart LR
     end
 
     subgraph Python_Services
-        gph[ga-graphiti-service :8000]
         hps[hand-pose-service :8081]
         sbs[sound-bank-service :8082]
         dem[demerzel-agent ACP :8200]
@@ -126,7 +122,6 @@ flowchart LR
     subgraph Data
         mongo[(MongoDB :27017)]
         redis[(Redis :6379)]
-        falkor[(FalkorDB :6380)]
         qdrant[(Qdrant :6333)]
         optick[/optick.index<br/>mmap state/voicings//]
     end
@@ -166,9 +161,6 @@ flowchart LR
     api -.OPTIC-K mmap.-> optick
 
 
-    gph --> falkor
-    gph --> mongo
-    gph --> oll
 
     dem --> api
 

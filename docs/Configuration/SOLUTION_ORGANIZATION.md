@@ -29,7 +29,6 @@ Apps/
 
 ├─ VectorSearchBenchmark
 ├─ ga-client (Production)
-├─ ga-graphiti-service (Production)
 ├─ ga-server (Production)
 ├─ GuitarAlchemistChatbot (Production)
 └─ ... (other production apps)
@@ -73,8 +72,7 @@ Apps/
 ├─ FloorManager
 ├─ ScenesService
 ├─ GA.TabConversion.Api
-├─ GaMusicTheoryLsp
-└─ ga-graphiti-service
+└─ GaMusicTheoryLsp
 ```
 
 ## Project Categories
@@ -136,7 +134,6 @@ Apps/
 | **ScenesService** | Scene management service |
 | **GA.TabConversion.Api** | Guitar tab format conversion API |
 | **GaMusicTheoryLsp** | Music theory language server |
-| **ga-graphiti-service** | Graphiti knowledge graph service |
 
 ## How to Reorganize
 

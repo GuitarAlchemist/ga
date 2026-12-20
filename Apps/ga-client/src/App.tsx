@@ -186,12 +186,6 @@ const App = () => {
                     <Typography color="text.secondary">Coming soon...</Typography>
                   </Container>
                 } />
-                <Route path="/demos/graphiti" element={
-                  <Container maxWidth="lg" sx={{ py: 4 }}>
-                    <Typography variant="h4">Graphiti Knowledge Graph</Typography>
-                    <Typography color="text.secondary">Coming soon...</Typography>
-                  </Container>
-                } />
                 <Route path="/demos/prime-radiant" element={
                   <Container maxWidth={false} disableGutters sx={{ height: 'calc(100vh - 64px)', overflow: 'hidden' }}>
                     <PrimeRadiantDemo />

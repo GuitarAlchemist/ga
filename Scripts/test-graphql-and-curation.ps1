@@ -288,6 +288,5 @@ Write-Host "╚═════════════════════�
 Write-Host "Next steps:" -ForegroundColor Cyan
 Write-Host "  1. Explore GraphQL API at: $GraphQLUrl" -ForegroundColor Gray
 Write-Host "  2. View processed documents in MongoDB" -ForegroundColor Gray
-Write-Host "  3. Check Graphiti knowledge graph" -ForegroundColor Gray
-Write-Host "  4. Review curation decisions" -ForegroundColor Gray
+Write-Host "  3. Review curation decisions" -ForegroundColor Gray
 

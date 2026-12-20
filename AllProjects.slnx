@@ -83,7 +83,6 @@
         <Project Path="Common/GA.Business.Assets/GA.Business.Assets.csproj" />
         <Project Path="Common/GA.Business.Core.Generated/GA.Business.Core.Generated.fsproj" />
         <Project Path="Common/GA.Business.DSL.SourceGen/GA.Business.DSL.SourceGen.csproj" />
-        <Project Path="Common/GA.Business.Graphiti/GA.Business.Graphiti.csproj" />
     </Folder>
     <Folder Name="/Data &amp; Integration/">
         <Project Path="Common/GA.Testing.Semantic/GA.Testing.Semantic.csproj" />
@@ -237,8 +236,6 @@
         <File Path="Scripts\complete-all-microservices.ps1" />
         <File Path="Scripts\add-microservice-references.ps1" />
         <File Path="Scripts\copy-missing-models.ps1" />
-        <File Path="Scripts\test-autonomous-curation.ps1" />
-        <File Path="Scripts\test-autonomous-curation-full.ps1" />
         <File Path="Scripts\test-graphql-and-curation.ps1" />
         <File Path="Scripts\quick-graphql-test.ps1" />
         <File Path="Scripts\replace-newtonsoft-with-systemtextjson.ps1" />
@@ -262,7 +259,6 @@
     </Folder>
     <Folder Name="/Tests/Common/">
         <Project Path="Tests/Common/GA.Business.ML.Tests/GA.Business.ML.Tests.csproj" />
-        <Project Path="Tests/Common/GA.Business.Core.Graphiti.Tests/GA.Business.Core.Graphiti.Tests.csproj" />
         <Project Path="Tests/Common/GA.Business.ProbabilisticGrammar.Tests/GA.Business.ProbabilisticGrammar.Tests.csproj" />
     </Folder>
     <Folder Name="/Notebooks/Local NuGet Tests/">
