@@ -76,10 +76,10 @@
     }
   ],
   "meta": {
-    "commitSha": "2e480ff359598817a97eee38aff05058cfd44de4",
-    "generatedAt": "2026-12-20T17:01:07.169731+00:00",
+    "commitSha": "b6d200e9417edf2f8eef04b909120c3568468478",
+    "generatedAt": "2026-12-20T17:09:47.297009+00:00",
     "repoCount": 5,
-    "totalPRs": 46
+    "totalPRs": 43
   },
   "repos": [
     {
@@ -113,7 +113,7 @@
         "verdict": "warn"
       },
       "name": "ga",
-      "prCount": 25,
+      "prCount": 22,
       "prs": [
         {
           "ageDays": 0,
@@ -126,42 +126,6 @@
           "number": 1014,
           "title": "chore(repo): group root experiments, archive notebooks, document the demos",
           "url": "https://github.com/GuitarAlchemist/ga/pull/1014"
-        },
-        {
-          "ageDays": 0,
-          "author": "spareilleux",
-          "createdAt": "2026-12-20T16:48:07Z",
-          "failingChecks": 0,
-          "headRef": "chore/root-cleanup-2",
-          "isDraft": false,
-          "mergeable": "MERGEABLE",
-          "number": 1013,
-          "title": "chore(repo): clear stray code, samples and binaries from the repo root",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/1013"
-        },
-        {
-          "ageDays": 0,
-          "author": "spareilleux",
-          "createdAt": "2026-12-20T16:46:03Z",
-          "failingChecks": 0,
-          "headRef": "chore/retire-unused-tooling",
-          "isDraft": false,
-          "mergeable": "MERGEABLE",
-          "number": 1012,
-          "title": "chore: retire Speckit, Superpowers and Qodana",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/1012"
-        },
-        {
-          "ageDays": 0,
-          "author": "spareilleux",
-          "createdAt": "2026-12-20T16:45:02Z",
-          "failingChecks": 1,
-          "headRef": "chore/remove-sentrux",
-          "isDraft": false,
-          "mergeable": "MERGEABLE",
-          "number": 1011,
-          "title": "chore: remove Sentrux",
-          "url": "https://github.com/GuitarAlchemist/ga/pull/1011"
         },
         {
           "ageDays": 8,
