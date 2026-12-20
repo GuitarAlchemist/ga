@@ -8,6 +8,7 @@ using GA.Domain.Core.Theory.Harmony.Progressions;
 /// <param name="Message">The raw natural language query.</param>
 /// <param name="SessionId">Optional session identifier for history.</param>
 /// <param name="KeyContext">Optional key context (e.g., "C Major") to ground phases/functions.</param>
+/// <param name="History">Prior turns, without the current message. A list, even empty, is the whole history; null uses the session's stored turns.</param>
 public sealed record ChatRequest(
     string Message,
     string? SessionId = null,

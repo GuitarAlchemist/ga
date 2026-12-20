@@ -94,22 +94,13 @@ public sealed class RoutingContextEnricher(ConversationHistoryStore historyStore
         if (string.IsNullOrWhiteSpace(message)) return null;
         if (message.Length > FollowUpMaxLength) return null;
 
-        // Look in two places. (1) Session-scoped store — the just-added user
-        // turn is the last entry; we want the most recent EARLIER user turn.
-        // (2) Request-supplied history — the React frontend posts the prior
-        // turns per request without a stable sessionId, so the store can be
-        // empty even mid-conversation. We fall through to requestHistory in
-        // that case.
-        ConversationTurn? priorUser = FindMostRecentPriorUserTurn(
-            historyStore.GetHistory(sessionId),
-            skipLast: true);
-
-        if (priorUser is null && requestHistory is { Count: > 0 })
-        {
-            // requestHistory does NOT include the just-arrived turn, so don't
-            // skip the last entry — the last "user" entry IS the prior turn.
-            priorUser = FindMostRecentPriorUserTurn(requestHistory, skipLast: false);
-        }
+        // A supplied history is the whole history, even when empty (the user
+        // cleared the conversation), and excludes the just-arrived turn. Only
+        // null falls back to the session store, whose last entry is the
+        // just-added turn. The agent prompt follows the same rule (#1007).
+        var priorUser = requestHistory is not null
+            ? FindMostRecentPriorUserTurn(requestHistory, skipLast: false)
+            : FindMostRecentPriorUserTurn(historyStore.GetHistory(sessionId), skipLast: true);
 
         if (priorUser is null) return null;
 

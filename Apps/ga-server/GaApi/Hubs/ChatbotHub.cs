@@ -255,11 +255,10 @@ public sealed class ChatbotHub(
         await base.OnDisconnectedAsync(exception);
     }
 
-    // Snapshot the stored turns (already normalized on write); null keeps first-message requests unchanged.
-    private static List<ConversationTurn>? ToConversationTurns(List<ChatMessage> history) =>
-        history.Count == 0
-            ? null
-            : [.. history.Select(message => new ConversationTurn(message.Role, message.Content, DateTimeOffset.UtcNow))];
+    // Snapshot the stored turns (already normalized on write). Never null: null would make the
+    // orchestrator fall back to its own session store, which still holds cleared turns (#1007).
+    private static List<ConversationTurn> ToConversationTurns(List<ChatMessage> history) =>
+        [.. history.Select(message => new ConversationTurn(message.Role, message.Content, DateTimeOffset.UtcNow))];
 
     // Normalise and store history; cap at MaxStoredMessages to bound per-session memory.
     private void RecordTurn(string connectionId, List<ChatMessage> history, string message, string answer)
