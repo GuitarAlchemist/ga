@@ -145,7 +145,7 @@ export const PrimeRadiant: React.FC<PrimeRadiantProps> = ({
       setGraphData(graph);
       setGraphIndex(buildGraphIndex(graph));
 
-      // Augment with dev-dashboard channels (annotations / test-gaps / algedonic).
+      // Augment with dev-dashboard channels (annotations / algedonic).
       // Fault-tolerant: any failure is logged and the base graph stays rendered.
       enrichNodesWithDevData(graph)
         .then(enriched => {
