@@ -10,13 +10,13 @@ This repository uses a **hybrid workflow**:
 
 Project context, architecture decisions, and track tracking.
 
-**[→ Conductor Index](conductor/index.md)**
+**[→ Conductor Index](docs/archive/conductor/index.md)**
 
 ### Quick Links
-- [Track Registry](conductor/tracks.md)
-- [Tech Stack](conductor/tech-stack.md)
-- [Product Definition](conductor/product.md)
-- [Dev Workflow & Commands](conductor/workflow.md)
+- [Track Registry](docs/archive/conductor/tracks.md)
+- [Tech Stack](docs/archive/conductor/tech-stack.md)
+- [Product Definition](docs/archive/conductor/product.md)
+- [Dev Workflow & Commands](docs/archive/conductor/workflow.md)
 
 ---
 
@@ -24,7 +24,7 @@ Project context, architecture decisions, and track tracking.
 
 Day-to-day execution workflow. Use these commands to drive work on any track.
 
-**[→ Compound Engineering Config](compound-engineering.local.md)**
+**[→ Compound Engineering Config](docs/history/compound-engineering.local.md)**
 
 ### Workflow
 ```

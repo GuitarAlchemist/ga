@@ -218,7 +218,7 @@ All FK computations verified:
 ### Phase 2: IK Solver (2-3 weeks)
 
 1. **Adapt Genetic Algorithm** for IK optimization
-    - Use existing `GuitarChordProgressionMCTS/GeneticAlgorithm.cs`
+    - Use existing `Experiments/GuitarChordProgressionMCTS/GeneticAlgorithm.cs`
     - Create chromosome representation for hand poses
     - Implement multi-objective fitness function
 
