@@ -30,8 +30,8 @@ Write-Host "==================================================================" 
 Write-Host ""
 
 # Get repository root
-$repoRoot = Split-Path -Parent $PSScriptRoot
-$lspServerPath = Join-Path $repoRoot "Apps\GaMusicTheoryLsp\bin\Debug\net9.0\ga-music-theory-lsp.dll"
+$repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$lspServerPath = Join-Path $repoRoot "Apps\GaMusicTheoryLsp\bin\Debug\net10.0\ga-music-theory-lsp.dll"
 
 # Check if LSP server is built
 if (-not (Test-Path $lspServerPath)) {
