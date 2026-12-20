@@ -110,11 +110,8 @@
         <File Path="docs/architecture/DOMAIN_SCHEMA.md" />
         <File Path="docs/AGENTS.md" />
         <File Path="docs/API_DOCUMENTATION.md" />
-        <File Path="docs/ARCHITECTURE.md" />
         <File Path="docs/BUILD_STATUS_2025.md" />
         <File Path="docs/DEPLOYMENT_GUIDE.md" />
-        <File Path="docs/MODULAR_RESTRUCTURING_PLAN.md" />
-        <File Path="docs/MODULAR_RESTRUCTURING_PROGRESS.md" />
         <File Path="docs/QUICK_START.md" />
         <File Path="docs/TESTING_GUIDE.md" />
     </Folder>
@@ -251,7 +248,6 @@
     <Folder Name="/Solution Items/">
         <File Path="DevNotes.txt" />
         <File Path="README.md" />
-        <File Path="RemoveBinObj.ps1" />
     </Folder>
     <Folder Name="/Tests/">
         <Project Path="Tests/Apps/GaApi.Tests/GaApi.Tests.csproj" />

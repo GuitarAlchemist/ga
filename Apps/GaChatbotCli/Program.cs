@@ -168,14 +168,14 @@ static async Task<int> RunInteractiveAsync(IHarmonicChatOrchestrator orchestrato
         if (input is null or "exit" or "quit") break;
         if (string.IsNullOrWhiteSpace(input)) continue;
 
-        history.Add(new ConversationTurn("user", input, DateTimeOffset.UtcNow));
-
         Console.Write("[GA]: ");
         var response = await orchestrator.AnswerStreamingAsync(
             new ChatRequest(input, sessionId, History: history),
             async token => { Console.Write(token); await Task.CompletedTask; });
         Console.WriteLine();
 
+        // Recorded after the answer: ChatRequest.History excludes the current message.
+        history.Add(new ConversationTurn("user", input, DateTimeOffset.UtcNow));
         history.Add(new ConversationTurn("assistant", response.NaturalLanguageAnswer, DateTimeOffset.UtcNow));
 
         // Keep history bounded

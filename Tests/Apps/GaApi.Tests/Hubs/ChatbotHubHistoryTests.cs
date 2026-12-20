@@ -30,7 +30,7 @@ public class ChatbotHubHistoryTests
         await hub.SendMessage("Now transpose it up a tone");
 
         Assert.That(received, Has.Count.EqualTo(2));
-        Assert.That(received[0].History, Is.Null, "first message has no prior turns");
+        Assert.That(received[0].History, Is.Not.Null.And.Empty, "first message has no prior turns");
         Assert.That(received[1].SessionId, Is.EqualTo(received[0].SessionId));
         Assert.That(received[1].Message, Is.EqualTo("Now transpose it up a tone"));
         Assert.That(received[1].History, Is.Not.Null, "second message must carry prior turns");
@@ -50,7 +50,7 @@ public class ChatbotHubHistoryTests
         await hub.SendMessage("And G7?");
 
         Assert.That(received, Has.Count.EqualTo(2));
-        Assert.That(received[1].History, Is.Null);
+        Assert.That(received[1].History, Is.Not.Null.And.Empty);
     }
 
     [Test]
@@ -63,7 +63,7 @@ public class ChatbotHubHistoryTests
         await hub.SendMessage("And G7?");
 
         Assert.That(received, Has.Count.EqualTo(2));
-        Assert.That(received[1].History, Is.Null);
+        Assert.That(received[1].History, Is.Not.Null.And.Empty);
     }
 
     private static ChatbotHub CreateHub(List<ChatIntakeRequest> received, string connectionId, int? busyOnCall = null)
