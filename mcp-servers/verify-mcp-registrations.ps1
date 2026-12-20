@@ -11,7 +11,7 @@ Write-Host "========================================" -ForegroundColor Cyan
 Write-Host ""
 
 # Expected MCP servers
-$ExpectedServers = @("mongodb", "redis", "blender", "meshy-ai")
+$ExpectedServers = @("mongodb", "redis", "blender")
 
 # Configuration paths
 $RiderConfigPath = "$env:APPDATA\JetBrains\Rider2025.2\options\llm.mcpServers.xml"

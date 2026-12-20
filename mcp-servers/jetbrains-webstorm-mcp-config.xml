@@ -2,26 +2,6 @@
   <component name="McpToolsStoreService">
     <mcpServers>
       <mcpServer>
-        <option name="name" value="meshy-ai" />
-        <option name="command" value="docker" />
-        <option name="args">
-          <list>
-            <option value="run" />
-            <option value="-i" />
-            <option value="--rm" />
-            <option value="-e" />
-            <option value="MESHY_API_KEY=msy_ntI4R9Qk4x4c9v7BDvH6wJ7cwcyUUvMAMr0S" />
-            <option value="ga-meshy-mcp" />
-            <option value="npm" />
-            <option value="start" />
-          </list>
-        </option>
-        <option name="env">
-          <map />
-        </option>
-        <option name="disabled" value="false" />
-      </mcpServer>
-      <mcpServer>
         <option name="name" value="mongodb" />
         <option name="command" value="docker" />
         <option name="args">

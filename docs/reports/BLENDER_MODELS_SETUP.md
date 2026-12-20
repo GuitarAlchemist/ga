@@ -48,9 +48,6 @@ ReactComponents/ga-react-components/public/models/
 └── BLENDER_MODELS_README.md    ✅ Complete documentation
 
 mcp-servers/
-├── meshy-ai/                   ✅ Meshy AI MCP server (cloned)
-├── MESHY_AI_SETUP.md          ✅ Setup guide for AI model generation
-└── AUGMENT_SETTINGS_TEMPLATE.json  ✅ Augment configuration template
 ```
 
 ---
@@ -95,38 +92,6 @@ blender --background --python create_scarab.py
 blender --background --python create_pyramid.py
 blender --background --python create_lotus.py
 ```
-
-### Option 2: Use Meshy AI for AI-Generated Models
-
-If you prefer AI-generated models or don't want to install Blender:
-
-1. **Get Meshy AI API Key**:
-   - Sign up at https://www.meshy.ai/
-   - Get your API key from dashboard
-
-2. **Configure Meshy AI MCP Server**:
-   ```powershell
-   cd mcp-servers/meshy-ai
-   python -m venv .venv
-   .\.venv\Scripts\activate
-   pip install mcp
-   pip install -r requirements.txt
-   ```
-
-3. **Create `.env` file**:
-   ```env
-   MESHY_API_KEY=your_api_key_here
-   MCP_PORT=8081
-   TASK_TIMEOUT=300
-   ```
-
-4. **Configure Augment** (see `mcp-servers/MESHY_AI_SETUP.md`)
-
-5. **Generate Models with AI**:
-   ```
-   "Using Meshy AI, create a detailed Egyptian ankh with gold metallic texture"
-   "Using Meshy AI, create an ancient Egyptian stone stele with hieroglyphics"
-   ```
 
 ---
 
@@ -287,11 +252,6 @@ Subsurface: 0.3                        # Translucent petals
 - Add to PATH
 - Run `generate_all_models.ps1`
 
-### 2. OR Setup Meshy AI (if using Option 2)
-- Get API key from https://www.meshy.ai/
-- Follow `mcp-servers/MESHY_AI_SETUP.md`
-- Generate models with AI prompts
-
 ### 3. Update React Components
 - Add new models to `Models3DTest.tsx`
 - Add new models to `BSPDoomExplorer.tsx`
@@ -312,8 +272,6 @@ Navigate to:
 ## 📚 Documentation
 
 - **Blender Models README**: `ReactComponents/ga-react-components/public/models/BLENDER_MODELS_README.md`
-- **Meshy AI Setup**: `mcp-servers/MESHY_AI_SETUP.md`
-- **Augment Settings Template**: `mcp-servers/AUGMENT_SETTINGS_TEMPLATE.json`
 
 ---
 
@@ -323,12 +281,10 @@ Navigate to:
 - 5 Blender Python scripts for Egyptian-themed models
 - PowerShell automation script
 - Comprehensive documentation
-- Meshy AI MCP server integration
 - Augment configuration templates
 
 ### 🎯 Ready to Use:
 - Generate models with Blender (local)
-- OR generate models with Meshy AI (cloud)
 - Integrate into React 3D gallery
 - Use in BSP DOOM Explorer
 

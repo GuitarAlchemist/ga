@@ -269,24 +269,6 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - ga-network
-  # ============================================
-  # MESHY AI MCP SERVER (Custom Python Server)
-  # ============================================
-  meshy-mcp:
-    build:
-      context: ./mcp-servers/meshy-ai
-      dockerfile: Dockerfile
-    container_name: ga-meshy-mcp
-    restart: unless-stopped
-    environment:
-      - MESHY_API_KEY=${MESHY_API_KEY:-msy_ntI4R9Qk4x4c9v7BDvH6wJ7cwcyUUvMAMr0S}
-    # Command to run over SSE instead of standard IO if supported, 
-    # but the script may only support stdio by default.
-    # In stdio mode, Docker MCP Gateway can connect to it by executing docker run.
-    # We will keep the container running so it can be mapped or executed into.
-    command: ["tail", "-f", "/dev/null"] # Idle container for easy IDE stdio proxy
-    networks:
-      - ga-network
 
 volumes:
   mongodb-data:

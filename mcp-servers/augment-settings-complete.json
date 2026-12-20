@@ -29,23 +29,6 @@
       "autoApprove": [],
       "alwaysAllow": []
     },
-    "meshy-ai": {
-      "command": "docker",
-      "args": [
-        "run",
-        "-i",
-        "--rm",
-        "-e",
-        "MESHY_API_KEY=msy_ntI4R9Qk4x4c9v7BDvH6wJ7cwcyUUvMAMr0S",
-        "ga-meshy-mcp",
-        "npm",
-        "start"
-      ],
-      "env": {},
-      "disabled": false,
-      "autoApprove": [],
-      "alwaysAllow": []
-    },
     "memory": {
       "command": "docker",
       "args": [

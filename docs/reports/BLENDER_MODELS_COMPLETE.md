@@ -250,7 +250,6 @@ cd ReactComponents/ga-react-components/public/models
 
 - **Setup Guide**: `BLENDER_MODELS_SETUP.md`
 - **Complete Guide**: `ReactComponents/ga-react-components/public/models/BLENDER_MODELS_README.md`
-- **Meshy AI Setup**: `mcp-servers/MESHY_AI_SETUP.md`
 - **This Document**: `BLENDER_MODELS_COMPLETE.md`
 
 ---

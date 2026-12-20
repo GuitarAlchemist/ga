@@ -408,7 +408,7 @@ rooms.forEach(room => {
 
 ## 🎯 Next Steps
 
-1. **Integrate with Meshy AI**:
+1. **Add 3D models**:
    - Generate unique 3D models for each room type
    - Create Egyptian-themed decorations
    - Generate custom door designs
