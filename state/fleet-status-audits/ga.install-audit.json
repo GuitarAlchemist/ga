@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T17:09:41.690778+00:00",
+  "generatedAt": "2026-12-21T13:46:42.018847+00:00",
   "recommendations": [
     "Emit harness-audit, response-quality, overseer, and quality baseline artifacts for durable review evidence."
   ],
@@ -77,7 +77,7 @@
           "evidence": [
             "harness-audit workflow step",
             "response-quality documented in docs/harness-observability.md",
-            "state/quality/embeddings/baseline.json",
+            "state/quality/chatbot-qa/baseline.json",
             "state/quality/ga-harness/baseline.json",
             "state/quality/ga-retrieval/baseline.json"
           ],
@@ -92,7 +92,7 @@
           "evidence": [
             "Scripts/supervised-loop-preflight.ps1",
             ".claude/skills/supervised-loop/SKILL.md",
-            "state/quality/embeddings/baseline.json",
+            "state/quality/chatbot-qa/baseline.json",
             "state/quality/ga-harness/baseline.json",
             "state/quality/ga-retrieval/baseline.json"
           ],
