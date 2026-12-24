@@ -1,6 +1,6 @@
 # Context decay report
 
-_Generated: 2026-12-23T15:37:32Z_
+_Generated: 2026-12-24T15:31:50Z_
 
 - `Common/GA.Business.Core.Orchestration/Plugins/CONTEXT.md` → missing: `../../../docs/plans/2026-05-03-chatbot-agent-framework-migration-recommendation.md`
 - `Common/GA.Business.Core.Orchestration/Plugins/CONTEXT.md` → missing: `.cs`
