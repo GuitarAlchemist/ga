@@ -13,6 +13,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { InstrumentConfig, FretboardPosition } from '../../types/InstrumentConfig';
 import { InstrumentGeometryFactory } from './InstrumentGeometryFactory';
 import { InstrumentMaterialFactory } from './InstrumentMaterialFactory';
+import { pickMarker, pointerToNdc } from './markerPicking';
 import { loadCapoModel } from '../../utils/capoModelLoader';
 
 export interface MinimalThreeInstrumentProps {
@@ -642,21 +643,15 @@ export const MinimalThreeInstrument: React.FC<MinimalThreeInstrumentProps> = ({
   const handleCanvasClick = useCallback((event: React.MouseEvent<HTMLCanvasElement>) => {
     if (!onPositionClick || !cameraRef.current || !sceneRef.current) return;
 
-    const canvas = canvasRef.current!;
-    const rect = canvas.getBoundingClientRect();
-    const x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-    const y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-
-    const raycaster = new THREE.Raycaster();
-    raycaster.setFromCamera(new THREE.Vector2(x, y), cameraRef.current);
-
-    const intersects = raycaster.intersectObjects(
+    const marker = pickMarker(
       positionMarkersRef.current?.children || [],
-      true
+      instrumentGroupRef.current,
+      cameraRef.current,
+      pointerToNdc(canvasRef.current!, event)
     );
 
-    if (intersects.length > 0) {
-      const userData = intersects[0].object.userData;
+    if (marker) {
+      const { userData } = marker;
       if (userData.string !== undefined && userData.fret !== undefined) {
         onPositionClick(userData.string, userData.fret);
       }
@@ -668,23 +663,18 @@ export const MinimalThreeInstrument: React.FC<MinimalThreeInstrumentProps> = ({
     if (!cameraRef.current || !sceneRef.current) return;
 
     const canvas = canvasRef.current!;
-    const rect = canvas.getBoundingClientRect();
-    const x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-    const y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-
-    const raycaster = new THREE.Raycaster();
-    raycaster.setFromCamera(new THREE.Vector2(x, y), cameraRef.current);
-
-    const intersects = raycaster.intersectObjects(
+    const marker = pickMarker(
       positionMarkersRef.current?.children || [],
-      true
+      instrumentGroupRef.current,
+      cameraRef.current,
+      pointerToNdc(canvas, event)
     );
 
-    if (intersects.length > 0) {
-      const userData = intersects[0].object.userData;
+    if (marker) {
+      const { userData } = marker;
       if (userData.string !== undefined && userData.fret !== undefined) {
         // Update hovered object for visual feedback
-        if (hoveredObjectRef.current !== intersects[0].object) {
+        if (hoveredObjectRef.current !== marker) {
           // Reset previous hovered object
           if (hoveredObjectRef.current && hoveredObjectRef.current instanceof THREE.Mesh) {
             const material = hoveredObjectRef.current.material as THREE.MeshStandardMaterial;
@@ -693,7 +683,7 @@ export const MinimalThreeInstrument: React.FC<MinimalThreeInstrumentProps> = ({
           }
 
           // Highlight new hovered object
-          hoveredObjectRef.current = intersects[0].object;
+          hoveredObjectRef.current = marker;
           if (hoveredObjectRef.current instanceof THREE.Mesh) {
             const material = hoveredObjectRef.current.material as THREE.MeshStandardMaterial;
             material.emissive.setHex(0xffffff);
