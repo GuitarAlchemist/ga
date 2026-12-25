@@ -105,10 +105,20 @@ public class RoutingEvalHarness
     // Production's ambiguity rule, with the keys and 0 (= off) fallbacks it binds: a middling top
     // score that barely leads the runner-up claims nothing, and a follow-up's near tie goes to the
     // intent that resolves follow-ups. Without them the harness measured a router prod never ran.
+    // GA_ROUTER_AMBIGUOUS_BELOW / GA_ROUTER_MIN_MARGIN override them for a bake-off; 0 turns the
+    // rule off, so a run at GA_ROUTER_MIN_CONFIDENCE=0.0001 records every prompt's raw winner and
+    // lead for an offline threshold sweep.
     private static readonly float RouterAmbiguousBelow =
-        ProductionConfig?.GetValue<float?>("AI:Routing:AmbiguousBelow") ?? 0f;
+        ResolveRoutingSetting(Environment.GetEnvironmentVariable("GA_ROUTER_AMBIGUOUS_BELOW"), ProductionConfig, "AI:Routing:AmbiguousBelow");
     private static readonly float RouterMinMargin =
-        ProductionConfig?.GetValue<float?>("AI:Routing:MinMargin") ?? 0f;
+        ResolveRoutingSetting(Environment.GetEnvironmentVariable("GA_ROUTER_MIN_MARGIN"), ProductionConfig, "AI:Routing:MinMargin");
+
+    /// <summary>An explicit override in [0, 1] wins; otherwise production's value; otherwise 0 (off).</summary>
+    internal static float ResolveRoutingSetting(string? raw, IConfiguration? production, string key) =>
+        float.TryParse(raw, System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture, out var v) && v is >= 0f and <= 1f
+            ? v
+            : production?.GetValue<float?>(key) ?? 0f;
 
     /// <summary>
     /// Loads <see cref="ProductionAppsettings"/> by walking up from the test bin
@@ -263,6 +273,8 @@ public class RoutingEvalHarness
             {
                 ["AI:Embedding:routing:Model"] = "prod-embedder",
                 ["AI:Routing:MinConfidence"] = "0.64",
+                ["AI:Routing:AmbiguousBelow"] = "0.75",
+                ["AI:Routing:MinMargin"] = "0.03",
             })
             .Build();
         var unset = new ConfigurationBuilder().Build();
@@ -294,6 +306,15 @@ public class RoutingEvalHarness
                 "a valid override is honoured (a recalibrated candidate threshold).");
             Assert.That(ResolveRouterMinConfidence(null, unset), Is.EqualTo(SemanticIntentRouter.DefaultMinConfidence),
                 "no threshold in config → the const, as in production.");
+
+            Assert.That(ResolveRoutingSetting(null, production, "AI:Routing:AmbiguousBelow"), Is.EqualTo(0.75f).Within(1e-6f),
+                "no override → harness must measure production's ambiguity ceiling.");
+            Assert.That(ResolveRoutingSetting("0", production, "AI:Routing:MinMargin"), Is.EqualTo(0f),
+                "0 turns the ambiguity rule off for a raw bake-off run.");
+            Assert.That(ResolveRoutingSetting("1.5", production, "AI:Routing:MinMargin"), Is.EqualTo(0.03f).Within(1e-6f),
+                "an out-of-range override falls back to production's margin.");
+            Assert.That(ResolveRoutingSetting(null, unset, "AI:Routing:MinMargin"), Is.EqualTo(0f),
+                "no margin in config → off, as in production.");
         });
     }
 
