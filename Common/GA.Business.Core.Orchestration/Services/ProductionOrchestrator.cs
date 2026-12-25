@@ -320,13 +320,11 @@ public class ProductionOrchestrator(
         // message stays clean (the LLM gets the real message plus full
         // history separately).
         //
-        // The history lookup checks BOTH (a) the in-memory historyStore
-        // (session-scoped, populated by the just-added user turn plus any
-        // earlier turns from this session) AND (b) req.History (the
-        // controller may forward client-supplied prior turns even when
-        // sessionId is null — the React frontend posts conversationHistory
-        // per request without a stable sessionId). Without (b), the very
-        // first follow-up after a page reload would miss enrichment.
+        // The history lookup uses req.History when the caller supplies it, even
+        // empty, else the in-memory historyStore (session-scoped) — the same rule
+        // as the agent history above. The React frontend posts conversationHistory
+        // per request without a stable sessionId; without it, the very first
+        // follow-up after a page reload would miss enrichment.
         //
         // Live found 2026-05-14 via demos.guitaralchemist.com/chatbot — see
         // task #168.
@@ -391,6 +389,15 @@ public class ProductionOrchestrator(
         string? contextualRoutingMessage,
         CancellationToken ct)
     {
+        if (SemanticIntentRouter.PickExplicitFollowUpResolver(
+                services.GetServices<IIntent>(), turn.Message, turn.AgentHistory) is { } explicitIntent)
+        {
+            var explicitMatch = new IntentMatch(explicitIntent, 1f, "explicit-follow-up");
+            EmitRoutingTrace(explicitMatch);
+            if (await DispatchIntentAsync(turn, explicitIntent, explicitMatch.Confidence, ct) is { } explicitAnswer)
+                return explicitAnswer;
+        }
+
         var match = await intentRouter.RouteAsync(routingMessage, services, ct);
         EmitRoutingTrace(match);
         var readWithPreviousTurn = false;

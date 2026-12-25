@@ -21,13 +21,13 @@ public class DashboardController(
     : ControllerBase
 {
     /// <summary>
-    ///     The 8 sub-tabs the SPA's DevelopmentSection.tsx exposes.
+    ///     The 7 sub-tabs the SPA's DevelopmentSection.tsx exposes.
     ///     Kept in sync with DEV_SUB_TABS in that file.
     /// </summary>
     public static readonly HashSet<string> ValidSubTabs = new(StringComparer.OrdinalIgnoreCase)
     {
         "summary", "architecture", "product", "project", "qa",
-        "sentrux", "harness", "annotations",
+        "harness", "annotations",
     };
 
     [HttpPost("navigate")]

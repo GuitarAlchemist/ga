@@ -64,7 +64,7 @@ which one belongs at which stage. This stack is unusually well-equipped:
 
 **Code-as-object-of-study**
 - `ix_code_analyze`, `ix_code_smells`, `ix_git_churn`, `ix_git_log`,
-  `ix_ast_query`; **sentrux** (structural quality); **tars** (symbol extraction,
+  `ix_ast_query`; **tars** (symbol extraction,
   F# grammar validation, complexity).
 
 **Literature / prior art** (do this *before* stage 2 — check we're not

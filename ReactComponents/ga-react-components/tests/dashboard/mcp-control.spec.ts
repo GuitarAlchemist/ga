@@ -73,7 +73,7 @@ test.describe('MCP dashboard control (Phase 1, read-only)', () => {
   test('hub endpoint is reachable on backend (crossover-skip)', async ({ request }) => {
     // The SignalR negotiate POST is the canonical "is the hub there?" check.
     // Skip the test when GaApi isn't reachable (typical for a Pages-only
-    // build) instead of failing — same idiom as sentrux-tab.spec.ts.
+    // build) instead of failing — same idiom as harness-tab.spec.ts.
     const resp = await request.post('/hubs/dev-dashboard/negotiate?negotiateVersion=1', {
       failOnStatusCode: false,
       timeout: 5_000,

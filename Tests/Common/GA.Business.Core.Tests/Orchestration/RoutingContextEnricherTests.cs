@@ -162,6 +162,27 @@ public class RoutingContextEnricherTests
     }
 
     [Test]
+    public void SuppliedHistory_ReplacesTheSessionStore()
+    {
+        // A supplied list is the whole history, so an empty one means "cleared" (#1007).
+        _store.AddTurn("s1", "user", "Stored question");
+        _store.AddTurn("s1", "assistant", "Stored answer");
+        _store.AddTurn("s1", "user", "what about minor?");
+        List<ConversationTurn> supplied = [new("user", "Supplied question", DateTimeOffset.UnixEpoch)];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_enricher.WithPriorUserTurn("what about minor?", "s1", requestHistory: null),
+                Is.EqualTo("Stored question what about minor?"));
+            Assert.That(_enricher.WithPriorUserTurn("what about minor?", "s1", supplied),
+                Is.EqualTo("Supplied question what about minor?"));
+            Assert.That(_enricher.WithPriorUserTurn("what about minor?", "s1", requestHistory: []), Is.Null);
+            Assert.That(_enricher.EnrichIfFollowUp("what about minor?", "s1", requestHistory: []),
+                Is.EqualTo("what about minor?"));
+        });
+    }
+
+    [Test]
     public void TruncatePreservingSurrogates_PreservesEmojiPair()
     {
         // "ABC" + 🎸 (high+low surrogate pair) = 5 UTF-16 units total.

@@ -233,7 +233,13 @@
     { "id": "oos-5", "prompt": "convert 50 US dollars to euros",                          "expectedIntentId": "__none__", "tags": ["v0.6-oos", "non-music"] },
     { "id": "oos-6", "prompt": "summarize the plot of Hamlet",                            "expectedIntentId": "__none__", "tags": ["v0.6-oos", "non-music"] },
     { "id": "oos-7", "prompt": "what time is it in Tokyo right now",                      "expectedIntentId": "__none__", "tags": ["v0.6-oos", "non-music"] },
-    { "id": "oos-8", "prompt": "recommend a good science fiction novel",                  "expectedIntentId": "__none__", "tags": ["v0.6-oos", "non-music"] }
+    { "id": "oos-8", "prompt": "recommend a good science fiction novel",                  "expectedIntentId": "__none__", "tags": ["v0.6-oos", "non-music"] },
+    {"id": "i993-en-shapes-capo2", "prompt": "I play the shapes G Em C D with a capo on fret 2. What chords actually sound?", "expectedIntentId": "skill.capo", "tags": ["i993", "capo", "three-turn"]},
+    {"id": "i993-en-replace-shapes", "prompt": "Replace the shapes with G Am C D.", "expectedIntentId": "skill.capo", "tags": ["i993", "capo", "three-turn"]},
+    {"id": "i993-en-capo-correction", "prompt": "Correction: the capo is on fret 3, not 2. Same shapes. What sounds now?", "expectedIntentId": "skill.capo", "tags": ["i993", "capo", "three-turn"]},
+    {"id": "i993-fr-shapes-capo2", "prompt": "Je joue les formes G Em C D avec un capo à la case 2. Quels accords sonnent ?", "expectedIntentId": "skill.capo", "tags": ["i993", "capo", "three-turn", "fr"]},
+    {"id": "i993-fr-replace-shapes", "prompt": "Remplace les formes par G Am C D.", "expectedIntentId": "skill.capo", "tags": ["i993", "capo", "three-turn", "fr"]},
+    {"id": "i993-fr-capo-correction", "prompt": "Correction : le capo est à la case 3, pas 2. Mêmes formes. Que sonne-t-on maintenant ?", "expectedIntentId": "skill.capo", "tags": ["i993", "capo", "three-turn", "fr"]}
   ],
   "followUps": [
     { "id": "fu-capo-shape",        "previousUserTurn": "With a capo on fret 2, what key does a G shape sound in?", "message": "And a C shape?",                                                                        "expectedIntentId": "skill.capo",              "tags": ["v0.10-followup", "capo"] },
@@ -247,6 +253,10 @@
     { "id": "fu-diatonic-in-d",     "previousUserTurn": "What are the diatonic chords in C major?",                  "message": "And in D?",                                                                             "expectedIntentId": "skill.diatonicchords",    "tags": ["v0.10-followup", "diatonic"] },
     { "id": "fu-neg-vibrato-key",   "previousUserTurn": "What key is Am F C G in?",                                  "message": "How do I improve my vibrato?",                                                          "notIntentId": "skill.keyidentification",      "tags": ["v0.10-followup", "negative"] },
     { "id": "fu-neg-vibrato-diat",  "previousUserTurn": "What are the diatonic chords in C major?",                  "message": "How do I develop a good finger vibrato?",                                               "notIntentId": "skill.diatonicchords",         "tags": ["v0.10-followup", "negative"] },
-    { "id": "fu-neg-thanks-diat",   "previousUserTurn": "What are the diatonic chords in C major?",                  "message": "Thanks!",                                                                               "expectedIntentId": "__none__",                "tags": ["v0.10-followup", "negative"] }
+    { "id": "fu-neg-thanks-diat",   "previousUserTurn": "What are the diatonic chords in C major?",                  "message": "Thanks!",                                                                               "expectedIntentId": "__none__",                "tags": ["v0.10-followup", "negative"] },
+    {"id": "fu-i993-en-replace", "previousUserTurn": "I play the shapes G Em C D with a capo on fret 2. What chords actually sound?", "message": "Replace the shapes with G Am C D.", "expectedIntentId": "skill.capo", "tags": ["v0.10-followup", "capo", "i993"]},
+    {"id": "fu-i993-en-correct", "previousUserTurn": "Replace the shapes with G Am C D.", "message": "Correction: the capo is on fret 3, not 2. Same shapes. What sounds now?", "expectedIntentId": "skill.capo", "tags": ["v0.10-followup", "capo", "i993"]},
+    {"id": "fu-i993-fr-replace", "previousUserTurn": "Je joue les formes G Em C D avec un capo à la case 2. Quels accords sonnent ?", "message": "Remplace les formes par G Am C D.", "expectedIntentId": "skill.capo", "tags": ["v0.10-followup", "capo", "i993", "fr"]},
+    {"id": "fu-i993-fr-correct", "previousUserTurn": "Remplace les formes par G Am C D.", "message": "Correction : le capo est à la case 3, pas 2. Mêmes formes. Que sonne-t-on maintenant ?", "expectedIntentId": "skill.capo", "tags": ["v0.10-followup", "capo", "i993", "fr"]}
   ]
 }

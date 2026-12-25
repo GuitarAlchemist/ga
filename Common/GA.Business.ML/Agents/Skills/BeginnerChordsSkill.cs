@@ -60,6 +60,9 @@ public sealed class BeginnerChordsSkill(ILogger<BeginnerChordsSkill> logger) : I
         ("D minor",  "x-x-0-2-3-1", "Compact like D major; good for swapping with C and G in folk songs."),
     ];
 
+    /// <summary>The open-position catalogue (name, E A D G B e diagram, note), read by the typed session state.</summary>
+    internal static IReadOnlyList<(string Name, string Diagram, string Note)> OpenChordCatalog => _chords;
+
     public bool CanHandle(string message) => false; // semantic-routing only — see ExamplePrompts
 
     /// <summary>

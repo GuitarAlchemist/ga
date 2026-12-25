@@ -3,6 +3,7 @@ namespace GA.Business.ML.Agents.Skills;
 using System.Text.RegularExpressions;
 using GA.Domain.Core.Primitives.Notes;
 using GA.Domain.Core.Theory.Tonal;
+using GA.Domain.Core.Theory.Tonal.Primitives.Diatonic;
 
 /// <summary>
 /// Answers "what notes are in X major/minor?" queries using <see cref="Key.Items"/> —
@@ -127,9 +128,98 @@ public sealed class ScaleInfoSkill(ILogger<ScaleInfoSkill> logger) : IOrchestrat
     private static readonly ScaleVariant MelodicMinor = new("melodic minor", true,
         [(1, 0), (2, 0), (3, 0), (4, 0), (5, 0), (6, 1), (7, 1)], "1 2 b3 4 5 6 7");
 
+
+    // A small, closed grammar for explicit follow-up operations. Do not reinterpret
+    // a partial match as a new scale request.
+    private static readonly Regex ScaleFollowUpPattern = new(
+        @"^\s*(?:now\s+)?(?:(?<rotation>start)\s+it\s+(?:from|on)|transpose\s+it\s+to)\s+(?<tonic>[A-G][#b]?)\s*[.!?]?\s*(?(rotation)(?:what\s+mode\s+is\s+that\s*\?)?)\z",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    private static readonly Regex PriorMajorScaleQuestion = new(
+        @"^\s*(?:list\s+the\s+notes\s+of|what\s+are\s+the\s+notes\s+of|show\s+me|spell)\s+(?:the\s+)?(?<tonic>[A-G][#b]?)\s+major\s+scale\s*[.!?]?\s*\z",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    private static readonly Regex ModeRestatement = new(
+        @"\bstarting\s+(?:from|on)\s+[A-G][#b]?\s*[.!?]?\s*what\s+mode\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    public bool ResolvesFollowUps => true;
+
+    public bool AcceptsFollowUp(string message) =>
+        !string.IsNullOrWhiteSpace(message) && ScaleFollowUpPattern.IsMatch(message);
+
+    public bool ClaimsExplicitFollowUp(string message, IReadOnlyList<ChatHistoryTurn> history)
+    {
+        if (string.IsNullOrWhiteSpace(message)) return false;
+        var command = ScaleFollowUpPattern.Match(message);
+        if (!command.Success) return false;
+        var prior = ReadPriorMajorScaleRequest(history);
+        if (!prior.Success) return false;
+        var parent = KeyNaming.ResolveKey(prior.Groups["tonic"].Value, isMinor: false);
+        var target = command.Groups["tonic"].Value;
+        return parent is not null
+            && (command.Groups["rotation"].Success
+                ? parent.Notes.Any(n => string.Equals(n.ToString(), target, StringComparison.OrdinalIgnoreCase))
+                : KeyNaming.ResolveKey(target, isMinor: false) is not null);
+    }
+
+    private static Match ReadPriorMajorScaleRequest(IReadOnlyList<ChatHistoryTurn> history) =>
+        PriorMajorScaleQuestion.Match(history.LastOrDefault(t =>
+            t.Role.Equals("user", StringComparison.OrdinalIgnoreCase))?.Content ?? string.Empty);
+
+    public Task<AgentResponse> ExecuteAsync(
+        string message,
+        IReadOnlyList<ChatHistoryTurn> history,
+        CancellationToken cancellationToken = default)
+    {
+        var command = ScaleFollowUpPattern.Match(message);
+        if (!command.Success) return ExecuteAsync(message, cancellationToken);
+
+        // Use the latest user turn only. Older scales may already be stale.
+        var parentQuestion = ReadPriorMajorScaleRequest(history);
+        if (!parentQuestion.Success)
+            return Task.FromResult(Decline("no unambiguous preceding major-scale request"));
+
+        var target = command.Groups["tonic"].Value;
+        string[] notes;
+        string mode;
+        if (command.Groups["rotation"].Success)
+        {
+            var parent = KeyNaming.ResolveKey(parentQuestion.Groups["tonic"].Value, isMinor: false);
+            if (parent is null) return Task.FromResult(Decline("no supported parent scale"));
+
+            var original = parent.Notes.Select(n => n.ToString()).ToArray();
+            var offset = Array.FindIndex(original, n => n.Equals(target, StringComparison.OrdinalIgnoreCase));
+            if (offset < 0)
+                return Task.FromResult(Decline("the requested written tonic is not a degree of the previous scale"));
+            notes = [.. original.Skip(offset), .. original.Take(offset)];
+            mode = MajorScaleDegree.FromValue(offset + 1).ToName();
+        }
+        else
+        {
+            var dest = KeyNaming.ResolveKey(target, isMinor: false);
+            if (dest is null) return Task.FromResult(Decline("no supported spelling for the requested tonic"));
+            notes = dest.Notes.Select(n => n.ToString()).ToArray();
+            mode = "Major";
+        }
+
+        var tonic = notes[0];
+        return Task.FromResult(new AgentResponse
+        {
+            AgentId = AgentIds.Theory,
+            Result = $"{tonic} {mode.ToLowerInvariant()}: {string.Join(" – ", notes)}.",
+            Confidence = 1.0f,
+            Evidence = [$"Tonic: {tonic}", $"Mode: {mode}", $"Notes: {string.Join(", ", notes)}"],
+            Assumptions = []
+        });
+    }
+
     public bool CanHandle(string message)
     {
         if (string.IsNullOrWhiteSpace(message)) return false;
+
+        if (AcceptsFollowUp(message)) return true;
+        if (ModeRestatement.IsMatch(message)) return false;
 
         var q = message.ToLowerInvariant();
 
@@ -152,6 +242,9 @@ public sealed class ScaleInfoSkill(ILogger<ScaleInfoSkill> logger) : IOrchestrat
 
     public Task<AgentResponse> ExecuteAsync(string message, CancellationToken cancellationToken = default)
     {
+        if (ModeRestatement.IsMatch(message))
+            return Task.FromResult(Decline("a mode restatement needs the requested rotation, not a scale spelling"));
+
         if (UnsupportedScalePattern.IsMatch(message))
             return Task.FromResult(Decline("the question names a scale other than major, minor, pentatonic, blues, harmonic or melodic minor"));
 

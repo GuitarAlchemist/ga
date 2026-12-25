@@ -681,25 +681,6 @@ function createNodeObject(node: GraphNode): THREE.Object3D {
   group.add(rim);
   group.userData._dashboardRim = rim;
 
-  // 6. Test-coverage halo — semi-transparent sphere; opacity = 1 - risk_score.
-  // Larger radius than the rim, additive blending so it reads as a glow.
-  // No augmentation yet → opacity 0 (invisible until data lands).
-  const haloOpacity = node.augmentation?.testGap
-    ? Math.max(0, Math.min(1, 1 - node.augmentation.testGap.risk_score)) * 0.35
-    : 0;
-  const coverageGeo = new THREE.SphereGeometry(radius * 1.6, 16, 12);
-  const coverageMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color(0x66ff99), // soft green — "covered" reads positive
-    transparent: true,
-    opacity: haloOpacity,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  });
-  const coverageHalo = new THREE.Mesh(coverageGeo, coverageMat);
-  coverageHalo.userData = { isCoverageHalo: true };
-  group.add(coverageHalo);
-  group.userData._coverageHalo = coverageHalo;
-
   return group;
 }
 
@@ -1616,7 +1597,7 @@ export const ForceRadiant: React.FC<ForceRadiantProps> = ({
       ]);
       if (disposed) return;
 
-      // Augment with dev-dashboard channels (annotations / test-gaps / algedonic).
+      // Augment with dev-dashboard channels (annotations / algedonic).
       // Fault-tolerant: any failure here is logged and the base graph renders as-is.
       let graph = baseGraph;
       try {
@@ -2452,16 +2433,6 @@ export const ForceRadiant: React.FC<ForceRadiantProps> = ({
           rimMat.opacity = Math.min(1, baseOpacity * pulseMultiplier);
           // Counter-rotate so rim always faces camera-ish — billboard via lookAt
           cachedRim.quaternion.copy(fg.camera().quaternion);
-        }
-
-        // Coverage halo: opacity = (1 - risk_score) * 0.35, pulse-modulated.
-        const cachedCoverage = group.userData._coverageHalo as THREE.Mesh | undefined;
-        if (cachedCoverage) {
-          const covMat = cachedCoverage.material as THREE.MeshBasicMaterial;
-          const baseHaloOpacity = n.augmentation?.testGap
-            ? Math.max(0, Math.min(1, 1 - n.augmentation.testGap.risk_score)) * 0.35
-            : 0;
-          covMat.opacity = Math.min(1, baseHaloOpacity * pulseMultiplier);
         }
 
         // ── Governance Redshift / Blueshift — compliance drift as color shift ──
