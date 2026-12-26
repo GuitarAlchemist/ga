@@ -77,8 +77,8 @@ var cMinorICV = service.ComputeICV(new[] { 0, 2, 3, 5, 7, 8, 10 });
 
 var delta = service.ComputeDelta(cMajorICV, cMinorICV);
 
-Console.WriteLine(delta); // <0, -1, +1, +1, -1, 0>
-Console.WriteLine(delta.Explain()); // "+1 ic3 (minor 3rd), +1 ic4 (major 3rd), -1 ic2 (whole tone), -1 ic5 (perfect 4th) → more chromatic color"
+Console.WriteLine(delta); // <0, 0, 0, 0, 0, 0> — C major and C natural minor are different sets with one shared vector
+Console.WriteLine(delta.Explain()); // "No change"
 ```
 
 ### Compute Harmonic Cost

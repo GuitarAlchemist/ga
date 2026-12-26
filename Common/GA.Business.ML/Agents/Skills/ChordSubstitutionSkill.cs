@@ -160,7 +160,10 @@ public sealed class ChordSubstitutionSkill(
         var sourceMask = sourceSet.PitchClassMask;
         var nearby = grothendieck.FindNearby(sourceSet, maxDistance: 3)
             .Where(r => r.Set.PitchClassMask != sourceMask
-                        && r.Set.Cardinality == sourceSet.Cardinality)
+                        && r.Set.Cardinality == sourceSet.Cardinality
+                        // Zero delta = same interval-class vector (other roots / set-class mates): same
+                        // interval content, not a substitution candidate (issue #776).
+                        && !r.Delta.IsZero)
             .OrderBy(r => r.Cost)
             .Take(5)
             .ToList();
@@ -299,7 +302,9 @@ public sealed class ChordSubstitutionSkill(
         var delta = grothendieck.ComputeDelta(setA.IntervalClassVector, setB.IntervalClassVector);
         if (delta.L1Norm <= 2)
             results.Add(new($"ICV Neighbor (L1 = {delta.L1Norm})",
-                $"{nameA} and {nameB} are {delta.L1Norm} step(s) apart in ICV space — harmonically proximate by Grothendieck measure."));
+                delta.IsZero
+                    ? $"{nameA} and {nameB} have the same interval-class vector (0 steps apart) — same interval content, but not the same chord and not interchangeable on that basis alone."
+                    : $"{nameA} and {nameB} are {delta.L1Norm} step(s) apart in ICV space — harmonically proximate by Grothendieck measure."));
 
         // Fallback: report raw distance
         if (results.Count == 0)

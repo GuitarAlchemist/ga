@@ -112,7 +112,11 @@ public sealed record GrothendieckDelta
     /// </summary>
     public static GrothendieckDelta FromIcVs(IntervalClassVector source, IntervalClassVector target)
     {
-        var delta = new GrothendieckDelta
+        // The real signed difference, zero included. Two different sets can share one interval-class
+        // vector (C and Am, or the Z-related {0,1,4,6} / {0,1,3,7}); their delta is exactly zero.
+        // Callers that must tell such sets apart compare the sets (pitch-class mask or prime form),
+        // not a synthetic delta (issue #776).
+        return new GrothendieckDelta
         {
             Ic1 = target[IntervalClass.Hemitone] - source[IntervalClass.Hemitone],
             Ic2 = target[IntervalClass.Tone] - source[IntervalClass.Tone],
@@ -121,16 +125,6 @@ public sealed record GrothendieckDelta
             Ic5 = target[IntervalClass.FromValue(5)] - source[IntervalClass.FromValue(5)],
             Ic6 = target[IntervalClass.Tritone] - source[IntervalClass.Tritone]
         };
-
-        // Heuristic: When two distinct sets share the same ICV (e.g., diatonic modes/keys),
-        // L1 difference is zero. To preserve musical differentiation expected by callers/tests,
-        // emit a minimal non-zero delta focused on ic1. This keeps related keys close but not identical.
-        if (delta.L1Norm == 0)
-        {
-            delta = delta with { Ic1 = 1 };
-        }
-
-        return delta;
     }
 
     /// <summary>
