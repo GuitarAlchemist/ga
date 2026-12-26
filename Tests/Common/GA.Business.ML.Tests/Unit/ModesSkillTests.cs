@@ -232,4 +232,13 @@ public sealed class ModesSkillTests
 
         Assert.That(response.Result, Does.Not.Contain("Characteristic interval"));
     }
+
+    // The catalogue file labelled the major scale 7-1 until 2026-12-25, so 7-35 named another family.
+    [Test]
+    public async Task ForteNumberOfTheMajorScale_NamesTheMajorScaleFamily()
+    {
+        var response = await MakeSkill().ExecuteAsync("Which atonal modal family has Forte number 7-35?");
+
+        Assert.That(response.Result, Does.Contain("Major Scale").And.Contain("<2 5 4 3 6 1>"));
+    }
 }
