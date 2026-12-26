@@ -1,0 +1,3 @@
+{"step":"after fill + CHECKPOINT","logged_rows":10000,"unlogged_rows":10000}
+{"step":"after clean restart (SIGTERM, fast shutdown)","logged_rows":10000,"unlogged_rows":10000}
+{"step":"after crash (SIGKILL) + crash recovery","logged_rows":10000,"unlogged_rows":0}
