@@ -65,7 +65,10 @@ jobs:
           KEY: ${{ secrets.GA_ANTHROPIC_API_KEY }}
         run: |
           if [ -z "$KEY" ]; then
-            echo "::notice::GA_ANTHROPIC_API_KEY is not set; the chatbot eval is skipped."
+            # The job stays green so forks and key-less repos can merge; say plainly that nothing ran.
+            echo "::warning::Chatbot eval NOT_MEASURED: GA_ANTHROPIC_API_KEY is not set, no conversation ran."
+            echo "## Chatbot eval: NOT_MEASURED" >> "$GITHUB_STEP_SUMMARY"
+            echo "No GA_ANTHROPIC_API_KEY, so no conversation ran. This green check says nothing about the chatbot." >> "$GITHUB_STEP_SUMMARY"
             echo "present=false" >> "$GITHUB_OUTPUT"
           else
             echo "present=true" >> "$GITHUB_OUTPUT"

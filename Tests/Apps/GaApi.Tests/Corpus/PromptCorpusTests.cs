@@ -49,26 +49,10 @@ public class PromptCorpusTests
     internal const string BackendDegradedToken = "BACKEND_DEGRADED";
 
     /// <summary>
-    ///     Graceful-degradation signatures. When the backend cannot serve — no
-    ///     chat model configured (the model-less CI case), readiness probe failing,
-    ///     or an unloadable SKILL.md — the chatbot deliberately returns polite
-    ///     fallback prose instead of an HTTP error. Those prompts therefore fail as
-    ///     ordinary invariant mismatches, and the snapshot writer's transport-error
-    ///     heuristic (HTTP 5xx / connection refused / timed out) never fires. The
-    ///     result was a month of daily snapshots publishing <c>pass_pct: 7.69</c>
-    ///     with <c>degraded: false</c> while the chatbot actually scored 98.08%
-    ///     against a real model — graceful degradation defeating the degradation
-    ///     detector. Stamping <see cref="BackendDegradedToken"/> lets the snapshot
-    ///     writer emit "no signal" instead of a fabricated pass-rate.
-    ///     Sources: <c>ReadinessGatedChatApplicationService</c> (readiness refusal)
-    ///     and <c>SkillMdDrivenWrapperBase</c>'s catch-block <c>DegradedResponseText</c>
-    ///     (emitted only on the exception path, Confidence = 0).
+    ///     Path of the per-prompt results file, one JSON object per line. Set by
+    ///     <c>Scripts/run-prompt-corpus.ps1</c>, which derives every verdict from it.
     /// </summary>
-    private static readonly string[] BackendDegradedMarkers =
-    [
-        "The chatbot can't serve a request right now",
-        "right now. Please try again.",
-    ];
+    internal const string ResultsPathEnvVar = "GA_CORPUS_RESULTS";
 
     [OneTimeSetUp]
     public void OneTimeSetUp()
@@ -163,6 +147,7 @@ public class PromptCorpusTests
     {
         var failures = new List<string>();
         var warnings = new List<string>();
+        var resultsPath = Environment.GetEnvironmentVariable(ResultsPathEnvVar) is { Length: > 0 } path ? path : null;
 
         foreach (var entry in _corpus!.Prompts)
         {
@@ -172,12 +157,16 @@ public class PromptCorpusTests
             // disables this for deterministic-skill prompts where wording
             // variance IS a real failure.
             var maxAttempts = 1 + (entry.Retry ?? 1);
-            (string? failure, string? warning) result = (null, null);
+            (CorpusVerdict verdict, string? failure, string? warning) result = default;
             for (var attempt = 1; attempt <= maxAttempts; attempt++)
             {
                 result = await EvaluatePromptAsync(entry);
                 if (result.failure is null) break;
             }
+            // Written per prompt, so a run killed halfway leaves the rest visibly unmeasured.
+            if (resultsPath is not null)
+                File.AppendAllText(resultsPath,
+                    new CorpusResult(entry.Prompt, entry.Category, result.verdict, result.failure).ToJsonLine() + "\n");
             if (result.failure is not null) failures.Add(result.failure);
             if (result.warning is not null) warnings.Add(result.warning);
         }
@@ -204,7 +193,7 @@ public class PromptCorpusTests
     ///     than passing when the judge cannot be reached. A quality gate that
     ///     reports success because it could not run is precisely the bug this
     ///     corpus already shipped once — see the note on
-    ///     <see cref="BackendDegradedMarkers"/>.
+    ///     <see cref="BackendDegradedToken"/>.
     /// </remarks>
     [Test]
     [Explicit("Slow + calls an external judge model. Run before releases and when comparing chat models.")]
@@ -291,17 +280,16 @@ public class PromptCorpusTests
         if (string.IsNullOrWhiteSpace(answer))
             return (null, sw.ElapsedMilliseconds, "empty response");
 
-        foreach (var marker in BackendDegradedMarkers)
-            if (answer.Contains(marker, StringComparison.OrdinalIgnoreCase))
-                return (null, sw.ElapsedMilliseconds,
-                    $"{BackendDegradedToken}: backend returned a degraded fallback answer");
+        var routingMethod = body.TryGetProperty("routingMethod", out var rm) ? rm.GetString() : null;
+        if (CorpusVerdicts.OutageReason(answer, routingMethod) is { } outage)
+            return (null, sw.ElapsedMilliseconds, $"{BackendDegradedToken}: {outage}");
 
         return (answer, sw.ElapsedMilliseconds, null);
     }
 
     // ── evaluation ──────────────────────────────────────────────────────────
 
-    private async Task<(string? failure, string? warning)> EvaluatePromptAsync(PromptEntry entry)
+    private async Task<(CorpusVerdict verdict, string? failure, string? warning)> EvaluatePromptAsync(PromptEntry entry)
     {
         var label = $"[{entry.Category ?? "?"}] '{entry.Prompt}'";
         var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -314,12 +302,17 @@ public class PromptCorpusTests
         }
         catch (Exception ex)
         {
-            return ($"{label} → exception: {ex.GetType().Name}: {ex.Message}", null);
+            return (CorpusVerdict.Hold, $"{label} → {BackendDegradedToken}: exception: {ex.GetType().Name}: {ex.Message}", null);
         }
         sw.Stop();
 
         if (response.StatusCode != HttpStatusCode.OK)
-            return ($"{label} → HTTP {(int)response.StatusCode}", null);
+        {
+            // 5xx: the host did not answer. 4xx: it refused a prompt it should answer.
+            return (int)response.StatusCode >= 500
+                ? (CorpusVerdict.Hold, $"{label} → {BackendDegradedToken}: HTTP {(int)response.StatusCode}", null)
+                : (CorpusVerdict.Fail, $"{label} → HTTP {(int)response.StatusCode}", null);
+        }
 
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         var answer = body.TryGetProperty("naturalLanguageAnswer", out var a) ? a.GetString() ?? "" : "";
@@ -330,56 +323,54 @@ public class PromptCorpusTests
                 ? gs.GetString()
                 : null;
 
-        if (string.IsNullOrWhiteSpace(answer))
-            return ($"{label} → empty response", null);
+        // Checked BEFORE the content invariants: the outage text itself mentions "modes of C major" and
+        // "transpose C E G to D", so it satisfied weak invariants and four outages counted as passes.
+        if (CorpusVerdicts.OutageReason(answer, routingMethod) is { } outage)
+            return (CorpusVerdict.Hold, $"{label} → {BackendDegradedToken}: {outage}", null);
 
-        // Checked BEFORE the content invariants: a degraded backend answers with
-        // polite fallback prose, which would otherwise be scored as an ordinary
-        // "missing substring" failure and published as a real pass-rate.
-        foreach (var marker in BackendDegradedMarkers)
-            if (answer.Contains(marker, StringComparison.OrdinalIgnoreCase))
-                return ($"{label} → {BackendDegradedToken}: backend returned a degraded fallback answer", null);
+        if (string.IsNullOrWhiteSpace(answer))
+            return (CorpusVerdict.Fail, $"{label} → empty response", null);
 
         var minLen = entry.MinLength ?? 50;
         if (answer.Length < minLen)
-            return ($"{label} → too short ({answer.Length} < {minLen} chars)", null);
+            return (CorpusVerdict.Fail, $"{label} → too short ({answer.Length} < {minLen} chars)", null);
 
         foreach (var marker in UniversalBannedMarkers)
             if (answer.Contains(marker, StringComparison.OrdinalIgnoreCase))
-                return ($"{label} → leaked universal banned marker: \"{marker}\"", null);
+                return (CorpusVerdict.Fail, $"{label} → leaked universal banned marker: \"{marker}\"", null);
 
         if (entry.NotContains is not null)
         {
             foreach (var marker in entry.NotContains)
-                if (answer.Contains(marker, StringComparison.OrdinalIgnoreCase))
-                    return ($"{label} → contained banned phrase: \"{marker}\"", null);
+                if (CorpusVerdicts.ContainsBanned(answer, marker))
+                    return (CorpusVerdict.Fail, $"{label} → contained banned phrase: \"{marker}\"", null);
         }
 
         if (entry.Contains is not null)
         {
             foreach (var must in entry.Contains)
                 if (!answer.Contains(must, StringComparison.OrdinalIgnoreCase))
-                    return ($"{label} → missing required substring: \"{must}\"", null);
+                    return (CorpusVerdict.Fail, $"{label} → missing required substring: \"{must}\"", null);
         }
 
         if (entry.ContainsAny is not null && entry.ContainsAny.Count > 0)
         {
             var hit = entry.ContainsAny.Any(s => answer.Contains(s, StringComparison.OrdinalIgnoreCase));
             if (!hit)
-                return ($"{label} → none of contains_any matched: [{string.Join(", ", entry.ContainsAny)}]", null);
+                return (CorpusVerdict.Fail, $"{label} → none of contains_any matched: [{string.Join(", ", entry.ContainsAny)}]", null);
         }
 
         if (!string.IsNullOrWhiteSpace(entry.RoutesTo)
             && !string.Equals(agentId, entry.RoutesTo, StringComparison.OrdinalIgnoreCase))
-            return ($"{label} → routed to '{agentId}' but expected '{entry.RoutesTo}'", null);
+            return (CorpusVerdict.Fail, $"{label} → routed to '{agentId}' but expected '{entry.RoutesTo}'", null);
 
         if (!string.IsNullOrWhiteSpace(entry.RoutingMethod)
             && !string.Equals(routingMethod, entry.RoutingMethod, StringComparison.OrdinalIgnoreCase))
-            return ($"{label} → routing method '{routingMethod}' but expected '{entry.RoutingMethod}'", null);
+            return (CorpusVerdict.Fail, $"{label} → routing method '{routingMethod}' but expected '{entry.RoutingMethod}'", null);
 
         if (!string.IsNullOrWhiteSpace(entry.ExpectedGrounding)
             && !string.Equals(grounding, entry.ExpectedGrounding, StringComparison.OrdinalIgnoreCase))
-            return ($"{label} → grounding '{grounding ?? "<null>"}' but expected '{entry.ExpectedGrounding}'", null);
+            return (CorpusVerdict.Fail, $"{label} → grounding '{grounding ?? "<null>"}' but expected '{entry.ExpectedGrounding}'", null);
 
         // ── trace-shape invariants ──────────────────────────────────────────
         // The chatbot response carries a structured trace
@@ -411,7 +402,7 @@ public class PromptCorpusTests
             {
                 var reason = fallbackStep.Attributes is not null
                     && fallbackStep.Attributes.TryGetValue("fallback.reason", out var r) ? r : "<unknown>";
-                return ($"{label} → trace visited '{fallbackStep.Name}' (fallback.reason={reason}); must_not_fallback violated", null);
+                return (CorpusVerdict.Fail, $"{label} → trace visited '{fallbackStep.Name}' (fallback.reason={reason}); must_not_fallback violated", null);
             }
         }
 
@@ -424,7 +415,7 @@ public class PromptCorpusTests
                 foreach (var forbidden in entry.ForbiddenAgentIds)
                 {
                     if (string.Equals(stepAgentId, forbidden, StringComparison.OrdinalIgnoreCase))
-                        return ($"{label} → trace step '{step.Name}' visited forbidden agent.id '{forbidden}'", null);
+                        return (CorpusVerdict.Fail, $"{label} → trace step '{step.Name}' visited forbidden agent.id '{forbidden}'", null);
                 }
             }
         }
@@ -438,7 +429,7 @@ public class PromptCorpusTests
                 && double.TryParse(confStr, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var conf)
                 && conf < minConf)
             {
-                return ($"{label} → routing.confidence {conf:F3} below required minimum {minConf:F3}", null);
+                return (CorpusVerdict.Fail, $"{label} → routing.confidence {conf:F3} below required minimum {minConf:F3}", null);
             }
         }
 
@@ -461,7 +452,7 @@ public class PromptCorpusTests
                 var sigDiff = CanonicalSignatureChecker.Compare(trace, signature);
                 if (sigDiff is not null)
                 {
-                    return ($"{label} → canonical signature mismatch: {sigDiff}", null);
+                    return (CorpusVerdict.Fail, $"{label} → canonical signature mismatch: {sigDiff}", null);
                 }
             }
         }
@@ -471,7 +462,7 @@ public class PromptCorpusTests
         if (entry.MaxElapsedMs.HasValue && sw.ElapsedMilliseconds > entry.MaxElapsedMs.Value)
             warning = $"{label} → {sw.ElapsedMilliseconds}ms exceeded soft budget {entry.MaxElapsedMs}ms";
 
-        return (null, warning);
+        return (CorpusVerdict.Pass, null, warning);
     }
 
     // ── YAML shape (deserialized via UnderscoredNamingConvention) ───────────

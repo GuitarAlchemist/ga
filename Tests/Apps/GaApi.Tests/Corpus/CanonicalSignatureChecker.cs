@@ -91,8 +91,14 @@ internal static class CanonicalSignatureChecker
         // the critique loop, so they are not part of the canonical shape. Dropped from both
         // sides, so a signature generated before scripts/extract-trace-dominators.ps1 filtered
         // them still compares on its stable steps.
-        traceSteps = [.. traceSteps.Where(s => !IsLlmCall(s.Name))];
-        var canonicalSteps = signature.Steps.Where(s => !IsLlmCall(s.Name)).ToList();
+        //
+        // Host framing is dropped the same way. The committed signatures were recorded on
+        // GaChatbot.Api (retired in #916), whose last four steps no code emits anymore, and GaApi
+        // opens every trace with readiness.check. Comparing them failed all 45 prompts that have
+        // a signature, whatever the answer. What remains is chat.request, then orchestration.answer
+        // with the agent that answered.
+        traceSteps = [.. traceSteps.Where(s => !IsOutsideSignature(s.Name))];
+        var canonicalSteps = signature.Steps.Where(s => !IsOutsideSignature(s.Name)).ToList();
 
         for (var i = 0; i < canonicalSteps.Count; i++)
         {
@@ -129,6 +135,12 @@ internal static class CanonicalSignatureChecker
         return null;
     }
 
-    private static bool IsLlmCall(string stepName) =>
-        string.Equals(stepName, "llm.call", StringComparison.OrdinalIgnoreCase);
+    private static readonly HashSet<string> StepsOutsideSignature = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "llm.call",
+        "readiness.check",
+        "orchestration.route", "agent.semantic_result", "notation.vextab", "response.emit",
+    };
+
+    private static bool IsOutsideSignature(string stepName) => StepsOutsideSignature.Contains(stepName);
 }
