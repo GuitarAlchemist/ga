@@ -112,8 +112,8 @@ $Script:GaApiPort = 5232
 
 function Ensure-SlotRuntimeFiles {
     param([ValidateSet("blue","green")][string]$Slot)
-    $slotDir = Join-Path (Get-SlotBinPath -Slot $Slot) "net10.0"
-    $debugDir = Join-Path (Get-GaApiBinPath) "Debug\net10.0"
+    $slotDir = Join-Path (Get-SlotBinPath -Slot $Slot) "net11.0"
+    $debugDir = Join-Path (Get-GaApiBinPath) "Debug\net11.0"
     foreach ($f in @("GaApi.runtimeconfig.json", "GaApi.deps.json")) {
         $target = Join-Path $slotDir $f
         $source = Join-Path $debugDir $f

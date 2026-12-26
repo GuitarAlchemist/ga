@@ -253,7 +253,7 @@ public sealed class AlgedonicEmitter
     /// Default inbox resolution. Walks up from the running binary directory
     /// looking for a <c>state/algedonic/</c> folder so the emitter still
     /// writes to the canonical inbox when launched from
-    /// <c>GaMcpServer/bin/Debug/net10.0/</c>. Falls back to creating the
+    /// <c>GaMcpServer/bin/Debug/net11.0/</c>. Falls back to creating the
     /// folder relative to the binary if none is found (matches the script
     /// behavior in <c>Scripts/algedonic-emit.ps1</c>).
     /// </summary>

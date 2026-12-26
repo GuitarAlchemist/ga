@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 env:
-  DOTNET_VERSION: '10.0.1xx'
+  DOTNET_VERSION: '11.0.1xx'
   NODE_VERSION: '20.x'
 
 jobs:
@@ -51,7 +51,7 @@ jobs:
           **/bin/Release/**
           !**/bin/Release/**/ref/**
           # ASP.NET Core's StaticWebAssetsLoader resolves precompressed bundles
-          # from obj/Release/net10.0/compressed/ at host startup. The Backend
+          # from obj/Release/net11.0/compressed/ at host startup. The Backend
           # Tests job runs WebApplicationFactory<Program> with --no-build, so
           # if these aren't restored alongside the bin/ artifacts the host
           # crashes with `DirectoryNotFoundException : .../compressed/` before
@@ -84,7 +84,7 @@ jobs:
     # fails immediately with "test source file ... was not found" for every
     # *.Tests.dll. The artifact restores into the workspace at the same
     # relative paths it was uploaded from, so dotnet test finds the DLLs
-    # at their expected `Tests/.../bin/Release/net10.0/` locations.
+    # at their expected `Tests/.../bin/Release/net11.0/` locations.
     - name: Download build artifacts
       uses: actions/download-artifact@v4
       with:
@@ -156,7 +156,7 @@ jobs:
     - name: Install Playwright browsers
       run: |
         cd Tests/GuitarAlchemistChatbot.Tests.Playwright
-        pwsh bin/Release/net10.0/playwright.ps1 install --with-deps
+        pwsh bin/Release/net11.0/playwright.ps1 install --with-deps
 
     # Start GaApi + run Playwright tests in ONE step. Splitting them
     # caused ga#128 (re-confirmed in PR #129's diagnostic): GaApi spawned
@@ -178,7 +178,7 @@ jobs:
     - name: Start GaApi + Run Playwright tests (single step — see ga#128, ga#134)
       shell: pwsh
       run: |
-        $apiDll = "Apps/ga-server/GaApi/bin/Release/net10.0/GaApi.dll"
+        $apiDll = "Apps/ga-server/GaApi/bin/Release/net11.0/GaApi.dll"
         if (-not (Test-Path $apiDll)) {
           throw "GaApi.dll not found at $apiDll — build artifacts may not have downloaded correctly"
         }

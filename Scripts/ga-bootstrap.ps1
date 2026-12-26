@@ -35,7 +35,7 @@ $binPath = Get-GaApiBinPath
 $bluePath = Get-SlotBinPath -Slot "blue"
 $greenPath = Get-SlotBinPath -Slot "green"
 
-foreach ($dir in @("$bluePath\net10.0", "$greenPath\net10.0")) {
+foreach ($dir in @("$bluePath\net11.0", "$greenPath\net11.0")) {
     if (-not (Test-Path $dir)) {
         New-Item -ItemType Directory -Path $dir -Force | Out-Null
         Write-Host "  Created: $dir" -ForegroundColor Gray
@@ -46,13 +46,13 @@ foreach ($dir in @("$bluePath\net10.0", "$greenPath\net10.0")) {
 
 # Step 3: Copy current trusted binaries to blue slot
 Write-Host "[3/6] Seeding blue slot with current binaries..." -ForegroundColor White
-$debugPath = Join-Path $binPath "Debug\net10.0"
-$blueNet = "$bluePath\net10.0"
+$debugPath = Join-Path $binPath "Debug\net11.0"
+$blueNet = "$bluePath\net11.0"
 
 if (Test-Path $debugPath) {
     $count = (Get-ChildItem $debugPath -File).Count
     Copy-Item "$debugPath\*" $blueNet -Recurse -Force
-    Write-Host "  Copied $count files from bin/Debug/net10.0/ to bin/blue/net10.0/" -ForegroundColor Green
+    Write-Host "  Copied $count files from bin/Debug/net11.0/ to bin/blue/net11.0/" -ForegroundColor Green
 } else {
     Write-Host "  WARNING: No existing binaries at $debugPath" -ForegroundColor Yellow
     Write-Host "  You'll need to build from Visual Studio first to seed trusted binaries." -ForegroundColor Yellow

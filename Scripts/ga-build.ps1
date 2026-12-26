@@ -56,7 +56,7 @@ Set-SlotState -State $state
 if (-not $SkipHealthCheck) {
     Write-Host "`n[Health] Starting server from $inactive slot for health check..." -ForegroundColor White
 
-    $slotBin = Join-Path (Get-SlotBinPath -Slot $inactive) "net10.0\GaApi.dll"
+    $slotBin = Join-Path (Get-SlotBinPath -Slot $inactive) "net11.0\GaApi.dll"
     if (-not (Test-Path $slotBin)) {
         Write-Host "[Health] WARNING: $slotBin not found. Skipping health check." -ForegroundColor Yellow
         $state.slots.$inactive.healthy = $false

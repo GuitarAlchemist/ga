@@ -40,7 +40,7 @@ Set-SlotTarget -Slot $current
 
 # Start server
 Ensure-SlotRuntimeFiles -Slot $target
-$slotDll = Join-Path (Get-SlotBinPath -Slot $target) "net10.0\GaApi.dll"
+$slotDll = Join-Path (Get-SlotBinPath -Slot $target) "net11.0\GaApi.dll"
 Start-Process -FilePath "dotnet" -ArgumentList $slotDll,"--urls","http://localhost:5232" -WindowStyle Hidden
 
 $healthy = Test-ServerHealth -TimeoutSeconds 30

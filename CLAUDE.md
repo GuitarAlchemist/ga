@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Guitar Alchemist — .NET 10 / C# 14 + F# DSL + React frontend, Aspire orchestrated.
+Guitar Alchemist — .NET 11 / C# 15 + F# DSL + React frontend, Aspire orchestrated.
 
 > **Note:** `AGENTS.md` is auto-synced from this file by `Scripts/sync-agents-md.ps1` (also called from `.githooks/pre-commit`). Edit `CLAUDE.md`; never edit `AGENTS.md` directly.
 
@@ -33,7 +33,7 @@ Apps live in `Apps/`: `ga-server/GaApi` (ASP.NET + SignalR + GraphQL), `GaChatbo
 
 ## Conventions
 
-- **C# 14 / .NET 10**: `<Nullable>enable</Nullable>`, file-scoped namespaces with `using` inside, `record` for DTOs, primary constructors, `[]` collection expressions, `System.Threading.Lock`, zero-warnings policy.
+- **C# 15 / .NET 11**: `<Nullable>enable</Nullable>`, file-scoped namespaces with `using` inside, `record` for DTOs, primary constructors, `[]` collection expressions, `System.Threading.Lock`, zero-warnings policy.
 - **Railway-Oriented Programming**: Services return `Result<T,E>` / `Try<T>` / `Validation<T>` / `Option<T>` from `GA.Core.Functional`. `throw` only at system boundaries.
 - **F#** (`GA.Business.DSL`, `GA.Business.Config`): 4-space indent, `[<CLIMutable>]` on YAML records, PascalCase YAML keys, hardcoded fallback if YAML missing.
 - **Frontend**: React 18, TypeScript strict, MUI v5 (`sx` prop only), R3F (no state in `useFrame`), no `any`.

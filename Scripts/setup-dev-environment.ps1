@@ -100,8 +100,8 @@ if ($dotnetVersion)
 else
 {
     Write-Failure ".NET SDK not found!"
-    Write-Info "Download from: https://dotnet.microsoft.com/download/dotnet/9.0"
-    Write-Info "Required: .NET 9.0 SDK"
+    Write-Info "Download from: https://dotnet.microsoft.com/download/dotnet/11.0"
+    Write-Info "Required: .NET 11.0 SDK"
 }
 
 # Check Docker

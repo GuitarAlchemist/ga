@@ -104,7 +104,7 @@ Comprehensive end-to-end tests for the newly implemented Quick Win features.
 2. **Install Playwright Browsers (First Time Only):**
    ```bash
    cd Tests/GuitarAlchemistChatbot.Tests.Playwright
-   pwsh bin/Debug/net10.0/playwright.ps1 install
+   pwsh bin/Debug/net11.0/playwright.ps1 install
    ```
 
 ---

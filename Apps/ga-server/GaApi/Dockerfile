@@ -1,5 +1,5 @@
-# Build stage — .NET 10
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+# Build stage — .NET 11
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 
 # Copy project files first for layer-cached restore
@@ -26,7 +26,7 @@ RUN dotnet publish "GaApi.csproj" -c Release -o /app/publish \
     /p:UseAppHost=false -p:DebugType=none -p:DebugSymbols=false
 
 # Runtime stage
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
 WORKDIR /app
 EXPOSE 8080
 # Explicitly pin to Production so the dev-only FSI eval endpoint is never reachable in containers.

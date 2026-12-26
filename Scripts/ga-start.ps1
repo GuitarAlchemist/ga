@@ -26,7 +26,7 @@ if (-not (Test-Junction $activePath)) {
 }
 
 $active = Get-ActiveSlot
-$slotDir = Join-Path $activePath "net10.0"
+$slotDir = Join-Path $activePath "net11.0"
 $dll = Join-Path $slotDir "GaApi.dll"
 
 if (-not (Test-Path $dll)) {
@@ -36,7 +36,7 @@ if (-not (Test-Path $dll)) {
 }
 
 # Ensure runtime config files exist (build redirect sometimes misses these)
-$debugDir = Join-Path (Get-GaApiBinPath) "Debug\net10.0"
+$debugDir = Join-Path (Get-GaApiBinPath) "Debug\net11.0"
 foreach ($f in @("GaApi.runtimeconfig.json", "GaApi.deps.json")) {
     $target = Join-Path $slotDir $f
     $source = Join-Path $debugDir $f

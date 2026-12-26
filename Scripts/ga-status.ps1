@@ -40,7 +40,7 @@ foreach ($slot in @("blue", "green")) {
     Write-Host "    Health: $(if ($null -ne $info.healthy) { $info.healthy } else { 'untested' })" -ForegroundColor Gray
 
     # Check DLL count
-    $slotBin = Join-Path (Get-SlotBinPath -Slot $slot) "net10.0"
+    $slotBin = Join-Path (Get-SlotBinPath -Slot $slot) "net11.0"
     if (Test-Path $slotBin) {
         $dlls = @(Get-ChildItem $slotBin -Filter "*.dll" -ErrorAction SilentlyContinue).Count
         Write-Host "    DLLs:   $dlls files" -ForegroundColor Gray

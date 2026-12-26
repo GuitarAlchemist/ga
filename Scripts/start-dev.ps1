@@ -14,7 +14,7 @@ Start-Sleep 2
 # Build GaApi to the current slot target, then launch the slot exe directly.
 # `dotnet run` doesn't work here because the slot OutputPath override (in
 # Directory.Build.targets) doesn't reach TargetPath, so dotnet run looks at
-# bin\Debug\net10.0\ instead of bin\<slot>\net10.0\ and fails. We respect the
+# bin\Debug\net11.0\ instead of bin\<slot>\net11.0\ and fails. We respect the
 # existing .slot-target value rather than forcing it — the deploy workflow
 # (ga-build.ps1) controls slot semantics; dev just builds to whatever's set.
 . "$repoRoot\Scripts\lib\SlotState.ps1"
@@ -28,7 +28,7 @@ Write-Host "  [Build] GaApi -> $slot slot..." -ForegroundColor Cyan
 # silently launches an old binary or crashes on a stale
 # static-web-asset manifest pointing at packages that no longer exist.
 dotnet build "$repoRoot\Apps\ga-server\GaApi\GaApi.csproj" -c Debug -p:UseBlueGreenSlots=true | Out-Null
-$gaApiExe = "$repoRoot\Apps\ga-server\GaApi\bin\$slot\net10.0\GaApi.exe"
+$gaApiExe = "$repoRoot\Apps\ga-server\GaApi\bin\$slot\net11.0\GaApi.exe"
 if (-not (Test-Path $gaApiExe)) {
     Write-Host "  [Build] FAILED — $gaApiExe not found" -ForegroundColor Red
     exit 1

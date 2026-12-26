@@ -28,7 +28,7 @@ Use the pre-built binary (0.1s) when it exists, fall back to `dotnet run` (3s):
 
 ```bash
 # Fast path — use if binary exists
-Apps/GaCli/bin/Debug/net10.0/ga.exe <args>
+Apps/GaCli/bin/Debug/net11.0/ga.exe <args>
 
 # Slow fallback — use if binary is missing
 dotnet run --project Apps/GaCli/GaCli.fsproj -- <args>

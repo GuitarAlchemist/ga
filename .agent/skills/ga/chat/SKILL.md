@@ -22,8 +22,8 @@ Use this sub-command when you need to **start the Guitar Alchemist chatbot local
 Verify all required tools are installed:
 
 ```powershell
-# .NET 10
-dotnet --version   # must be 10.x
+# .NET 11
+dotnet --version   # must be 11.x
 
 # Ollama (local LLM backend)
 ollama --version
