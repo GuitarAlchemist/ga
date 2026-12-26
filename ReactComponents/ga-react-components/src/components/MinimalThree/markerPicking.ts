@@ -3,12 +3,17 @@ import * as THREE from 'three';
 /** Pointer position in the camera's normalized coordinates. The border is not part of the drawing. */
 export function pointerToNdc(canvas: HTMLCanvasElement, event: { clientX: number; clientY: number }): THREE.Vector2 {
   const rect = canvas.getBoundingClientRect();
-  // The rectangle follows CSS transforms; the client and offset sizes do not.
-  const scaleX = rect.width / canvas.offsetWidth;
-  const scaleY = rect.height / canvas.offsetHeight;
+  const style = getComputedStyle(canvas);
+  // Fraction of the drawing's length. The rectangle follows CSS transforms and zoom; the border width does not.
+  // It is read from the style because clientLeft and offsetWidth are rounded to whole pixels.
+  const along = (offset: number, length: number, content: number, before: string, after: string) => {
+    const [b, a] = [parseFloat(before), parseFloat(after)];
+    const scale = length / (content + b + a);
+    return (offset - b * scale) / (content * scale);
+  };
   return new THREE.Vector2(
-    ((event.clientX - rect.left - canvas.clientLeft * scaleX) / (canvas.clientWidth * scaleX)) * 2 - 1,
-    -((event.clientY - rect.top - canvas.clientTop * scaleY) / (canvas.clientHeight * scaleY)) * 2 + 1
+    along(event.clientX - rect.left, rect.width, canvas.clientWidth, style.borderLeftWidth, style.borderRightWidth) * 2 - 1,
+    1 - along(event.clientY - rect.top, rect.height, canvas.clientHeight, style.borderTopWidth, style.borderBottomWidth) * 2
   );
 }
 

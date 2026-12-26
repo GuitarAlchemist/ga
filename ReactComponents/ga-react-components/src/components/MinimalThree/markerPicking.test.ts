@@ -158,6 +158,11 @@ describe('negative clicks', () => {
 });
 
 describe('pointer coordinates', () => {
+  // Vitest runs this file without a DOM.
+  const border = (width: string) => {
+    globalThis.getComputedStyle = (() => ({ borderLeftWidth: width, borderRightWidth: width, borderTopWidth: width, borderBottomWidth: width })) as unknown as typeof getComputedStyle;
+  };
+
   // A 900x300 canvas with a 1 px border, drawn at (10, 20), as the component styles it.
   const canvas = (scale = 1) => ({
     clientLeft: 1, clientTop: 1, clientWidth: 900, clientHeight: 300, offsetWidth: 902, offsetHeight: 302,
@@ -167,10 +172,26 @@ describe('pointer coordinates', () => {
   test.each([
     ['top left', 0, 0, -1, 1], ['centre', 450, 150, 0, 0], ['bottom right', 900, 300, 1, -1], ['quarter', 225, 75, -0.5, 0.5],
   ] as const)('%s of the drawing, inside the border', (_name, x, y, ndcX, ndcY) => {
+    border('1px');
     for (const scale of [1, 0.5]) {
       const p = pointerToNdc(canvas(scale), { clientX: 10 + (1 + x) * scale, clientY: 20 + (1 + y) * scale });
       expect(p.x).toBeCloseTo(ndcX, 9);
       expect(p.y).toBeCloseTo(ndcY, 9);
     }
+  });
+
+  test('CSS zoom: the border is a fraction of a pixel, and the integer sizes are rounded', () => {
+    // Measured in Chromium: 1200x400 canvas, 1 px border, zoom 0.75. The drawing spans 28.75 to 928.75.
+    border('1.33333px');
+    const zoomed = {
+      clientLeft: 1, clientTop: 1, clientWidth: 1200, clientHeight: 400, offsetWidth: 1203, offsetHeight: 403,
+      getBoundingClientRect: () => ({ left: 27.75, top: 39.75, width: 902, height: 302 }),
+    } as unknown as HTMLCanvasElement;
+    const topLeft = pointerToNdc(zoomed, { clientX: 28.75, clientY: 40.75 });
+    const bottomRight = pointerToNdc(zoomed, { clientX: 928.75, clientY: 340.75 });
+    expect(topLeft.x).toBeCloseTo(-1, 4);
+    expect(topLeft.y).toBeCloseTo(1, 4);
+    expect(bottomRight.x).toBeCloseTo(1, 4);
+    expect(bottomRight.y).toBeCloseTo(-1, 4);
   });
 });
