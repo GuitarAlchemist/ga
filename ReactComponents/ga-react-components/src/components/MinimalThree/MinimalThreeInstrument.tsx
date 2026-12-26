@@ -13,11 +13,17 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { InstrumentConfig, FretboardPosition } from '../../types/InstrumentConfig';
 import { InstrumentGeometryFactory } from './InstrumentGeometryFactory';
 import { InstrumentMaterialFactory } from './InstrumentMaterialFactory';
+import { pickMarker, pointerToNdc } from './markerPicking';
 import { loadCapoModel } from '../../utils/capoModelLoader';
 
 export interface MinimalThreeInstrumentProps {
   // Core configuration
   instrument: InstrumentConfig;
+  /**
+   * In this component `position.string`, and the `string` passed to the callbacks, is an
+   * index into `instrument.tuning`. It is not a player's string number, and it does not
+   * change when `leftHanded` does.
+   */
   positions?: FretboardPosition[];
   
   // Rendering options
@@ -256,7 +262,7 @@ export const MinimalThreeInstrument: React.FC<MinimalThreeInstrumentProps> = ({
       await createInstrumentGeometry(scene, instrument, viewMode, leftHanded);
 
       // Create position markers
-      createPositionMarkers(scene, instrument, positions);
+      createPositionMarkers(scene, instrument, positions, leftHanded);
 
       // Create capo if needed
       if (capoFret > 0) {
@@ -441,7 +447,8 @@ export const MinimalThreeInstrument: React.FC<MinimalThreeInstrumentProps> = ({
   const createPositionMarkers = (
     scene: THREE.Scene,
     instrument: InstrumentConfig,
-    positions: FretboardPosition[]
+    positions: FretboardPosition[],
+    leftHanded: boolean
   ) => {
     if (positionMarkersRef.current) {
       scene.remove(positionMarkersRef.current);
@@ -450,20 +457,17 @@ export const MinimalThreeInstrument: React.FC<MinimalThreeInstrumentProps> = ({
     const markersGroup = new THREE.Group();
     positionMarkersRef.current = markersGroup;
 
-    const fretPositions = InstrumentGeometryFactory.calculateFretPositions(
-      instrument.scaleLength,
-      instrument.fretCount
-    );
-    const stringSpacing = InstrumentGeometryFactory.calculateStringSpacing(instrument);
-
     positions.forEach((pos) => {
       if (pos.fret > instrument.fretCount || pos.string >= instrument.tuning.length) return;
 
-      const fretPos = fretPositions[pos.fret] * 0.001; // Convert to meters
-      const nextFretPos = fretPositions[Math.min(pos.fret + 1, fretPositions.length - 1)] * 0.001;
-      const midPos = pos.fret === 0 ? fretPos : (fretPos + nextFretPos) / 2;
-
-      const stringPos = stringSpacing.positions[pos.string] * 0.001;
+      // Markers are not in the mirrored instrument group (labels must stay readable),
+      // so handedness is applied to their position.
+      const markerPosition = InstrumentGeometryFactory.calculateMarkerPosition(
+        instrument,
+        pos.string,
+        pos.fret,
+        leftHanded
+      );
 
       const radius = pos.emphasized ? 0.008 : 0.006;
       const color = pos.color ? parseInt(pos.color.replace('#', ''), 16) : 0x4DABF7;
@@ -472,8 +476,7 @@ export const MinimalThreeInstrument: React.FC<MinimalThreeInstrumentProps> = ({
       const material = InstrumentMaterialFactory.createPositionMarkerMaterial(color, pos.emphasized);
       const marker = new THREE.Mesh(geometry, material);
 
-      // Position marker correctly (X = string position, Y = above fretboard, Z = fret position)
-      marker.position.set(stringPos, 0.01, midPos);
+      marker.position.copy(markerPosition);
       marker.castShadow = true;
 
       // Add click interaction
@@ -521,8 +524,9 @@ export const MinimalThreeInstrument: React.FC<MinimalThreeInstrumentProps> = ({
           envMapIntensity: 1.2,
         });
         const label = new THREE.Mesh(labelGeometry, labelMaterial);
-        label.position.set(stringPos, 0.015, midPos);
+        label.position.set(markerPosition.x, 0.015, markerPosition.z);
         label.lookAt(cameraRef.current?.position || new THREE.Vector3(0, 1, 1));
+        label.raycast = () => {}; // Decoration: must not swallow clicks meant for a marker
         markersGroup.add(label);
       }
 
@@ -639,21 +643,15 @@ export const MinimalThreeInstrument: React.FC<MinimalThreeInstrumentProps> = ({
   const handleCanvasClick = useCallback((event: React.MouseEvent<HTMLCanvasElement>) => {
     if (!onPositionClick || !cameraRef.current || !sceneRef.current) return;
 
-    const canvas = canvasRef.current!;
-    const rect = canvas.getBoundingClientRect();
-    const x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-    const y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-
-    const raycaster = new THREE.Raycaster();
-    raycaster.setFromCamera(new THREE.Vector2(x, y), cameraRef.current);
-
-    const intersects = raycaster.intersectObjects(
+    const marker = pickMarker(
       positionMarkersRef.current?.children || [],
-      true
+      instrumentGroupRef.current,
+      cameraRef.current,
+      pointerToNdc(canvasRef.current!, event)
     );
 
-    if (intersects.length > 0) {
-      const userData = intersects[0].object.userData;
+    if (marker) {
+      const { userData } = marker;
       if (userData.string !== undefined && userData.fret !== undefined) {
         onPositionClick(userData.string, userData.fret);
       }
@@ -665,23 +663,18 @@ export const MinimalThreeInstrument: React.FC<MinimalThreeInstrumentProps> = ({
     if (!cameraRef.current || !sceneRef.current) return;
 
     const canvas = canvasRef.current!;
-    const rect = canvas.getBoundingClientRect();
-    const x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-    const y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-
-    const raycaster = new THREE.Raycaster();
-    raycaster.setFromCamera(new THREE.Vector2(x, y), cameraRef.current);
-
-    const intersects = raycaster.intersectObjects(
+    const marker = pickMarker(
       positionMarkersRef.current?.children || [],
-      true
+      instrumentGroupRef.current,
+      cameraRef.current,
+      pointerToNdc(canvas, event)
     );
 
-    if (intersects.length > 0) {
-      const userData = intersects[0].object.userData;
+    if (marker) {
+      const { userData } = marker;
       if (userData.string !== undefined && userData.fret !== undefined) {
         // Update hovered object for visual feedback
-        if (hoveredObjectRef.current !== intersects[0].object) {
+        if (hoveredObjectRef.current !== marker) {
           // Reset previous hovered object
           if (hoveredObjectRef.current && hoveredObjectRef.current instanceof THREE.Mesh) {
             const material = hoveredObjectRef.current.material as THREE.MeshStandardMaterial;
@@ -690,7 +683,7 @@ export const MinimalThreeInstrument: React.FC<MinimalThreeInstrumentProps> = ({
           }
 
           // Highlight new hovered object
-          hoveredObjectRef.current = intersects[0].object;
+          hoveredObjectRef.current = marker;
           if (hoveredObjectRef.current instanceof THREE.Mesh) {
             const material = hoveredObjectRef.current.material as THREE.MeshStandardMaterial;
             material.emissive.setHex(0xffffff);
@@ -732,12 +725,12 @@ export const MinimalThreeInstrument: React.FC<MinimalThreeInstrumentProps> = ({
   useEffect(() => {
     if (sceneRef.current && !isLoading && instrument) {
       try {
-        createPositionMarkers(sceneRef.current, instrument, positions);
+        createPositionMarkers(sceneRef.current, instrument, positions, leftHanded);
       } catch (error) {
         console.error('Error updating position markers:', error);
       }
     }
-  }, [positions, instrument, isLoading, showLabels]);
+  }, [positions, instrument, isLoading, showLabels, leftHanded]);
 
   return (
     <Box>
@@ -806,7 +799,7 @@ export const MinimalThreeInstrument: React.FC<MinimalThreeInstrumentProps> = ({
               pointerEvents: 'none',
             }}
           >
-            String {hoveredPosition.string + 1}, Fret {hoveredPosition.fret}
+            {instrument.tuning[hoveredPosition.string]} string (tuning index {hoveredPosition.string}), Fret {hoveredPosition.fret}
           </Box>
         )}
       </Box>
