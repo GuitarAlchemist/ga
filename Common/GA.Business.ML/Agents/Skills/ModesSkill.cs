@@ -107,6 +107,7 @@ public sealed partial class ModesSkill(ILogger<ModesSkill> logger) : IOrchestrat
     public bool CanHandle(string message)
     {
         if (string.IsNullOrWhiteSpace(message)) return false;
+        if (AtonalListingRegex().IsMatch(message) || NamesOneModeOrFamily(message)) return true;
         var match = QuestionLeadInRegex().Match(message);
         if (!match.Success) return false;
 
@@ -147,6 +148,46 @@ public sealed partial class ModesSkill(ILogger<ModesSkill> logger) : IOrchestrat
         }
         return false;
     }
+
+    /// <summary>
+    /// True when the whole message is a question about one mode or family that
+    /// <see cref="ExecuteAsync(string, CancellationToken)"/> answers from the catalog: "modes of
+    /// melodic minor", "the byzantine modes", "What is the altered scale", "Phrygian dominant".
+    /// The name must match an alias exactly. The keyword fallback takes the first skill that
+    /// claims a message, so a mode named inside a longer question is left to the later skills.
+    /// </summary>
+    private static bool NamesOneModeOrFamily(string message)
+    {
+        var question = ModeQuestionRegex().Match(message);
+        if (!question.Success) return false;
+
+        var name = Regex.Replace(question.Groups["name"].Value.ToLowerInvariant(), @"\s+", " ");
+        if (!question.Groups["modes"].Success && !question.Groups["scale"].Success)
+        {
+            // The catalog also names scales after intervals; "a major third" is the interval.
+            if (question.Groups["indefinite"].Success || IntervalNameRegex().IsMatch(name)) return false;
+            // A single bare word ("Chinese") says too little.
+            if (!question.Groups["ask"].Success && !name.Contains(' ')) return false;
+        }
+
+        return GetTonalModalFamilies()
+            .SelectMany(f => ExtractNameAliases(StripFamilySuffix(f.Name)).Concat(f.Modes.SelectMany(GetAllAliasesForMode)))
+            .Any(alias => alias == name || alias == name + " scale");
+    }
+
+    [GeneratedRegex(@"^\s*(?:(?<ask>what\s+is|what\s+are|what's|whats|tell\s+me\s+about|describe|explain|list|show\s+me|give\s+me)\s+)?" +
+        @"(?:all\s+)?(?:the\s+|(?<indefinite>an?)\s+)?" +
+        @"(?:(?<modes>modes)\s+(?:of|in)\s+(?:the\s+)?(?<name>[^?!.,;]{3,60}?)(?:\s+scale)?|(?<name>[^?!.,;]{3,60}?)(?:\s+(?:(?<modes>modes)|(?<scale>scale|mode)))?)\s*[?!.]*\s*$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ModeQuestionRegex();
+
+    [GeneratedRegex(@"^(?:perfect|major|minor)\s+(?:second|third|fourth|fifth|sixth|seventh)$", RegexOptions.CultureInvariant)]
+    private static partial Regex IntervalNameRegex();
+
+    // The listings TryAnswerAtonal recognises.
+    [GeneratedRegex(@"^\s*(?:list\s+atonal\s+modal|(?:list|show\s+me|what\s+are)\s+(?:the\s+)?(?:symmetric\s+atonal|symmetric|atonal))\s+families\s*[?!.]*\s*$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex AtonalListingRegex();
 
     [GeneratedRegex(@"^\s*(what\s+is|what's|whats|tell\s+me\s+about|describe)\s+",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
