@@ -142,7 +142,7 @@ paket-files/
 
 # Ignore cache indexes
 Apps/ga-server/GaApi/cache/
-jetbrains-plugin/.gradle/
+Experiments/jetbrains-plugin/.gradle/
 
 # Claude Code local settings and working directories (not shared)
 .claude/settings.local.json

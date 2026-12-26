@@ -44,8 +44,8 @@
         <Project Path="AllProjects.ServiceDefaults/AllProjects.ServiceDefaults.csproj" />
     </Folder>
     <Folder Name="/Backend/Utilities/">
-        <Project Path="ChordSystemTest/ChordSystemTest.csproj" />
-        <Project Path="GuitarChordProgressionMCTS/GuitarChordProgressionMCTS.csproj" />
+        <Project Path="Experiments/ChordSystemTest/ChordSystemTest.csproj" />
+        <Project Path="Experiments/GuitarChordProgressionMCTS/GuitarChordProgressionMCTS.csproj" />
     </Folder>
     <Folder Name="/1 - Foundation/">
         <Project Path="Common/GA.Core/GA.Core.csproj" />
@@ -128,10 +128,10 @@
         <File Path="Apps/ga-client/vite.config.ts" />
     </Folder>
     <Folder Name="/Frontend/ga-fretboard-app/">
-        <File Path="ga-fretboard-app/package.json" />
-        <File Path="ga-fretboard-app/README.md" />
-        <File Path="ga-fretboard-app/tsconfig.json" />
-        <File Path="ga-fretboard-app/vite.config.ts" />
+        <File Path="Experiments/ga-fretboard-app/package.json" />
+        <File Path="Experiments/ga-fretboard-app/README.md" />
+        <File Path="Experiments/ga-fretboard-app/tsconfig.json" />
+        <File Path="Experiments/ga-fretboard-app/vite.config.ts" />
     </Folder>
     <Folder Name="/Frontend/ga-react-components/">
         <File Path="ReactComponents/ga-react-components/package.json" />
@@ -159,43 +159,27 @@
         <File Path="docs/Html Examples/VexTab Example 2.html" />
     </Folder>
     <Folder Name="/Notebooks/Music Theory/">
-        <File Path="Notebooks/MusicTheory/Assets.ipynb" />
-        <File Path="Notebooks/MusicTheory/Guitar Tunings.ipynb" />
-        <File Path="Notebooks/MusicTheory/Instruments.ipynb" />
-        <File Path="Notebooks/MusicTheory/IntervalVectors.ipynb" />
-        <File Path="Notebooks/MusicTheory/Keys.ipynb" />
-        <File Path="Notebooks/MusicTheory/Notes.ipynb" />
-        <File Path="Notebooks/MusicTheory/Scale Modes - harmonic minor scale.ipynb" />
-        <File Path="Notebooks/MusicTheory/Scale Modes - major scale.ipynb" />
-        <File Path="Notebooks/MusicTheory/Scale Modes - melodic minor scale.ipynb" />
-        <File Path="Notebooks/MusicTheory/Ukulele Tunings.ipynb" />
+        <File Path="archive/notebooks/MusicTheory/Assets.ipynb" />
+        <File Path="archive/notebooks/MusicTheory/Guitar Tunings.ipynb" />
+        <File Path="archive/notebooks/MusicTheory/Instruments.ipynb" />
+        <File Path="archive/notebooks/MusicTheory/IntervalVectors.ipynb" />
+        <File Path="archive/notebooks/MusicTheory/Keys.ipynb" />
+        <File Path="archive/notebooks/MusicTheory/Notes.ipynb" />
+        <File Path="archive/notebooks/MusicTheory/Scale Modes - harmonic minor scale.ipynb" />
+        <File Path="archive/notebooks/MusicTheory/Scale Modes - major scale.ipynb" />
+        <File Path="archive/notebooks/MusicTheory/Scale Modes - melodic minor scale.ipynb" />
+        <File Path="archive/notebooks/MusicTheory/Ukulele Tunings.ipynb" />
     </Folder>
     <Folder Name="/Notebooks/Research/">
-        <File Path="Notebooks/python_research_bridge.py" />
-        <File Path="Notebooks/README.md" />
-        <File Path="Notebooks/Research_Playground.dib" />
-    </Folder>
-    <Folder Name="/Notebooks/Samples/">
-        <File Path="Notebooks/Samples/ExtensionLab-EF.ipynb" />
+        <File Path="archive/notebooks/python_research_bridge.py" />
+        <File Path="archive/notebooks/README.md" />
+        <File Path="archive/notebooks/Research_Playground.dib" />
     </Folder>
     <Folder Name="/Notebooks/" />
     <Folder Name="/Notebooks/Experiments/">
-        <File Path="Notebooks/Experiments/ASP Net Core.ipynb" />
-        <File Path="Notebooks/Experiments/Blazor.ipynb" />
-        <File Path="Notebooks/Experiments/COVID-19.ipynb" />
-        <File Path="Notebooks/Experiments/d3js.ipynb" />
-        <File Path="Notebooks/Experiments/dotlanguage.ipynb" />
-        <File Path="Notebooks/Experiments/F Sharp.ipynb" />
-        <File Path="Notebooks/Experiments/GA.ipynb" />
-        <File Path="Notebooks/Experiments/Html link test.ipynb" />
-        <File Path="Notebooks/Experiments/Interactive.ipynb" />
-        <File Path="Notebooks/Experiments/IPlot.ipynb" />
-        <File Path="Notebooks/Experiments/PhaseSphereExploration.ipynb" />
-        <File Path="Notebooks/Experiments/Random number.ipynb" />
-        <File Path="Notebooks/Experiments/Raphael.ipynb" />
-        <File Path="Notebooks/Experiments/skiasharp.dib" />
-        <File Path="Notebooks/Experiments/Tagged.ipynb" />
-        <File Path="Notebooks/Experiments/vextab.ipynb" />
+        <File Path="archive/notebooks/Experiments/GA.ipynb" />
+        <File Path="archive/notebooks/Experiments/PhaseSphereExploration.ipynb" />
+        <File Path="archive/notebooks/Experiments/vextab.ipynb" />
     </Folder>
     <Folder Name="/Scripts/">
         <File Path="Scripts/auto-fix-cs1998.ps1" />
@@ -266,14 +250,14 @@
         <Project Path="Tests/Common/GA.Business.ProbabilisticGrammar.Tests/GA.Business.ProbabilisticGrammar.Tests.csproj" />
     </Folder>
     <Folder Name="/Notebooks/Local NuGet Tests/">
-        <File Path="Notebooks/MusicTheory/_Local Ga.Interactive NuGet/Local NuGet smoke test.ipynb" />
-        <File Path="Notebooks/MusicTheory/_Local Ga.Interactive NuGet/Local NuGet - Key.ipynb" />
+        <File Path="archive/notebooks/MusicTheory/_Local Ga.Interactive NuGet/Local NuGet smoke test.ipynb" />
+        <File Path="archive/notebooks/MusicTheory/_Local Ga.Interactive NuGet/Local NuGet - Key.ipynb" />
         <File Path="Common/GA.Interactive.LocalNuGet/Local NuGet Smoke Test.ipynb" />
     </Folder>
     <Project Path="Demos/Advanced/AdvancedMathematicsDemo/AdvancedMathematicsDemo.csproj" />
     <Project Path="Demos/Advanced/InternetContentDemo/InternetContentDemo.csproj" />
     <Project Path="GA.Data.MongoDB/GA.Data.MongoDB.csproj" />
-    <Project Path="GenerateNatData/GenerateNatData.csproj" />
+    <Project Path="Tools/GenerateNatData/GenerateNatData.csproj" />
     <Project Path="GuitarAlchemist.Registry/GuitarAlchemist.Registry.csproj" />
     <Project Path="GuitarAlchemist.Registry.Tests/GuitarAlchemist.Registry.Tests.csproj" />
 </Solution>

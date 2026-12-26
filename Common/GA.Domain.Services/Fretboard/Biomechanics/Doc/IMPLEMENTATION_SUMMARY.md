@@ -28,7 +28,7 @@ physics-based system.
     - Already integrated with Three.js
     - Can be used for visualization
 
-2. **✅ Genetic Algorithm**: `GuitarChordProgressionMCTS/GeneticAlgorithm.cs`
+2. **✅ Genetic Algorithm**: `Experiments/GuitarChordProgressionMCTS/GeneticAlgorithm.cs`
     - Complete GA implementation
     - Tournament selection, crossover, mutation
     - Fitness evaluation framework
