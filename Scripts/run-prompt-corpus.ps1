@@ -391,7 +391,7 @@ if ($Snapshot) {
         $snap.degraded = $true
         $snap.degraded_reason = if ($runVerdict -eq 'HOLD') { 'backend_unavailable' }
                                 elseif ($declaredIncomplete) { 'environment_incomplete' }
-                                else { 'not_measured' }
+                                else { 'runner_incomplete' }
         $snap.note = "pass_pct omitted: $($counts.HOLD) of $totalPrompts prompts got no answer from the backend and $($counts.NOT_MEASURED) were not measured. Reasons per prompt: verdicts/$date.jsonl."
         if ($lkg) {
             $snap.last_known_good_pass_pct   = $lkg.pass_pct
@@ -410,6 +410,15 @@ if ($Snapshot) {
         $snap.degraded = $false
         $snap.by_category = $byCategory
     }
+    # Dashboard envelope (docs/contracts/quality-snapshot.schema.json). Without oracle_status the
+    # scorecard reads this domain as healthy, whatever the verdict.
+    $snap.domain        = 'chatbot-qa'
+    $snap.emitted_at    = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+    $snap.expected_every_hours = 24   # lets the dashboard notice when snapshots stop arriving
+    $snap.metric_name   = 'pass_ratio'
+    $snap.metric_value  = if ($fullyMeasured) { [math]::Round($counts.PASS / $totalPrompts, 4) } else { $null }
+    $snap.oracle_status = switch ($runVerdict) { 'PASS' { 'ok' } 'FAIL' { 'error' } default { 'warn' } }
+    $snap.summary       = "${runVerdict}: $($counts.PASS) pass, $($counts.FAIL) fail, $($counts.HOLD) hold, $($counts.NOT_MEASURED) not measured of $totalPrompts"
     $snap | ConvertTo-Json -Depth 4 | Set-Content $snapshotPath -Encoding UTF8
     Write-Host ""
     Write-Host "Wrote trend snapshot to $snapshotPath" -ForegroundColor Cyan

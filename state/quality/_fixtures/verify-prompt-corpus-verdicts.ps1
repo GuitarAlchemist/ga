@@ -70,16 +70,20 @@ prompts:
     Write-Host 'every prompt right'
     $r = Invoke-Corpus ($ok + (Result c PASS))
     Check 'verdict PASS, 100 %, exit 0' ($r.snap.verdict -eq 'PASS' -and $r.snap.pass_pct -eq 100 -and $r.exit -eq 0)
+    Check 'dashboard envelope says ok' ($r.snap.oracle_status -eq 'ok' -and $r.snap.metric_value -eq 1 -and $r.snap.summary)
+    Check 'snapshot declares its cadence' ($r.snap.expected_every_hours -eq 24)
     Check 'skipped prompt is not in the total' ($r.snap.total_prompts -eq 3)
 
     Write-Host 'one wrong answer'
     $r = Invoke-Corpus ($ok + (Result c FAIL 'missing required substring: "Ionian"'))
     Check 'verdict FAIL, 66.67 %, not degraded' ($r.snap.verdict -eq 'FAIL' -and $r.snap.pass_pct -eq 66.67 -and $r.snap.degraded -eq $false)
+    Check 'dashboard envelope says error' ($r.snap.oracle_status -eq 'error' -and $r.snap.metric_value -eq 0.6667)
     Check 'prompt row is FAIL with its reason' ($r.rows[2].status -eq 'FAIL' -and $r.rows[2].verdict -eq 'fail' -and $r.rows[2].reason -match 'Ionian')
 
     Write-Host 'backend unavailable'
     $r = Invoke-Corpus ($ok + (Result c HOLD "BACKEND_DEGRADED: routing method 'error-unavailable'"))
     Check 'verdict HOLD, no pass rate, exit 2' ($r.snap.verdict -eq 'HOLD' -and $null -eq $r.snap.pass_pct -and $r.exit -eq 2)
+    Check 'dashboard envelope says warn, no value' ($r.snap.oracle_status -eq 'warn' -and $null -eq $r.snap.metric_value)
     Check 'reason is backend_unavailable' ($r.snap.degraded_reason -eq 'backend_unavailable' -and $r.snap.counts.HOLD -eq 1)
     Check 'prompt row is HOLD, unknown to older readers' ($r.rows[2].status -eq 'HOLD' -and $r.rows[2].verdict -eq 'unknown')
     Check '-Json gives no metric' ($r.json.oracle_status -eq 'backend_unavailable' -and $null -eq $r.json.metric_value)
@@ -91,6 +95,7 @@ prompts:
     Write-Host 'a prompt without a result'
     $r = Invoke-Corpus $ok
     Check 'verdict NOT_MEASURED, no pass rate' ($r.snap.verdict -eq 'NOT_MEASURED' -and $r.snap.counts.NOT_MEASURED -eq 1 -and $null -eq $r.snap.pass_pct)
+    Check 'reason is runner_incomplete' ($r.snap.degraded_reason -eq 'runner_incomplete')
 
     Write-Host 'runner crashed'
     $r = Invoke-Corpus @() -Crash
