@@ -73,7 +73,10 @@ public sealed partial class OutsideNotesSkill(ILogger<OutsideNotesSkill> logger)
 
     private static readonly string[] Prepositions = ["over", "against", "on top of", " on "];
 
-    public bool CanHandle(string message)
+    public bool CanHandle(string message) => IsNoteOverChordQuestion(message);
+
+    /// <summary>True for "is A a tension over Cmaj7". <see cref="ChordInfoSkill"/> yields on these.</summary>
+    internal static bool IsNoteOverChordQuestion(string? message)
     {
         if (string.IsNullOrWhiteSpace(message)) return false;
         var q = message.ToLowerInvariant();
