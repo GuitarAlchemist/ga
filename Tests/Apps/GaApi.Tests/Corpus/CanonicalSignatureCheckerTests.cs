@@ -104,6 +104,7 @@ public class CanonicalSignatureCheckerTests
         var trace = ToTrace(
             ("readiness.check",      null),
             ("chat.request",         null),
+            ("routing.candidates",   null),
             ("orchestration.answer", new Dictionary<string, string?> { ["agent.id"] = answeredBy }));
 
         Assert.That(Compare(trace, sig) is null, Is.EqualTo(matches));
