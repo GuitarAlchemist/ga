@@ -32,8 +32,7 @@ public class ChatbotStreamingTests
     public async Task Sse_FirstTextFrameArrivesBeforeTheModelFinishes(CancellationToken cancellationToken)
     {
         var model = new GatedStreamingChatClient();
-        var filterCall = new HangingHandler();
-        using var factory = CreateFactory(model, filterCall);
+        using var factory = CreateFactory(model);
         using var client = factory.CreateClient();
 
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/chatbot/chat/stream")
@@ -50,8 +49,6 @@ public class ChatbotStreamingTests
         {
             Assert.That(routing, Does.StartWith("{\"type\":\"routing\""), "the routing frame comes first, as the page expects");
             Assert.That(model.Finished, Is.False, "the first text frame must not wait for the model to finish");
-            Assert.That(filterCall.Completed, Is.False,
-                "the first text frame must not wait for the filter extraction, which only steers tab answers");
             Assert.That(firstText, Does.Contain(FirstToken));
         });
 
@@ -63,7 +60,6 @@ public class ChatbotStreamingTests
             Assert.That(rest, Does.Contain("data: [DONE]"));
             Assert.That(rest, Does.Not.Contain("event: error"));
         });
-        filterCall.Release();
     }
 
     [Test]
@@ -71,8 +67,7 @@ public class ChatbotStreamingTests
     public async Task AgUi_FirstTextEventArrivesBeforeTheModelFinishes(CancellationToken cancellationToken)
     {
         var model = new GatedStreamingChatClient();
-        var filterCall = new HangingHandler();
-        using var factory = CreateFactory(model, filterCall);
+        using var factory = CreateFactory(model);
         using var client = factory.CreateClient();
 
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/chatbot/agui/stream")
@@ -97,8 +92,6 @@ public class ChatbotStreamingTests
         Assert.Multiple(() =>
         {
             Assert.That(model.Finished, Is.False, "the first text event must not wait for the model to finish");
-            Assert.That(filterCall.Completed, Is.False,
-                "the first text event must not wait for the filter extraction, which only steers tab answers");
             Assert.That(frame, Does.Contain(FirstToken));
         });
 
@@ -110,7 +103,6 @@ public class ChatbotStreamingTests
             Assert.That(rest, Does.Contain("\"RUN_FINISHED\""));
             Assert.That(rest, Does.Not.Contain("\"RUN_ERROR\""));
         });
-        filterCall.Release();
     }
 
     [Test]
@@ -118,8 +110,7 @@ public class ChatbotStreamingTests
     public async Task SignalR_FirstChunkArrivesBeforeTheModelFinishes(CancellationToken cancellationToken)
     {
         var model = new GatedStreamingChatClient();
-        var filterCall = new HangingHandler();
-        using var factory = CreateFactory(model, filterCall);
+        using var factory = CreateFactory(model);
         using var scope = factory.Services.CreateScope();
         var caller = new RecordingCaller();
         var hub = ActivatorUtilities.CreateInstance<ChatbotHub>(scope.ServiceProvider);
@@ -132,8 +123,6 @@ public class ChatbotStreamingTests
         Assert.Multiple(() =>
         {
             Assert.That(model.Finished, Is.False, "the first chunk must not wait for the model to finish");
-            Assert.That(filterCall.Completed, Is.False,
-                "the first chunk must not wait for the filter extraction, which only steers tab answers");
             Assert.That(caller.Methods[0], Is.EqualTo("MessageRoutingMetadata"), "routing goes out first");
             Assert.That(caller.Calls.First(call => call.Method == "ReceiveMessageChunk").Args[0], Is.EqualTo(FirstToken));
         });
@@ -146,7 +135,6 @@ public class ChatbotStreamingTests
             Assert.That((string?)caller.Calls[^1].Args[0], Does.Contain("octaves"));
             Assert.That(caller.Methods, Does.Not.Contain("Error"));
         });
-        filterCall.Release();
     }
 
     /// <summary>Returns the data of the next SSE frame.</summary>
@@ -206,7 +194,7 @@ public class ChatbotStreamingTests
             throw new NotSupportedException();
     }
 
-    private static WebApplicationFactory<Program> CreateFactory(IChatClient model, HangingHandler filterCall) =>
+    private static WebApplicationFactory<Program> CreateFactory(IChatClient model) =>
         new TestWebApplicationFactory().WithWebHostBuilder(builder =>
         {
             // Unreachable Ollama: any call the fakes miss fails fast instead of reaching a local model.
@@ -225,34 +213,8 @@ public class ChatbotStreamingTests
                 services.AddSingleton<IEmbeddingGeneratorFactory>(new ConstantEmbeddingGeneratorFactory(embeddings));
                 services.RemoveAll<IChatClient>();
                 services.AddSingleton(model);
-                // The filter extraction's raw Ollama call hangs until the request ends.
-                services.AddHttpClient("ollama").ConfigurePrimaryHttpMessageHandler(() => filterCall);
             });
         });
-
-    private sealed class HangingHandler : HttpMessageHandler
-    {
-        private readonly TaskCompletionSource _released = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        public bool Completed { get; private set; }
-
-        /// <summary>Fails the pending call, so the host shuts down without waiting for its timeout.</summary>
-        public void Release() => _released.TrySetResult();
-
-        protected override async Task<HttpResponseMessage> SendAsync(
-            HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            try
-            {
-                await _released.Task.WaitAsync(cancellationToken);
-                throw new HttpRequestException("filter extraction released by the test");
-            }
-            finally
-            {
-                Completed = true;
-            }
-        }
-    }
 
     /// <summary>
     /// Answers routing and filter calls at once. A streamed answer yields its first token,

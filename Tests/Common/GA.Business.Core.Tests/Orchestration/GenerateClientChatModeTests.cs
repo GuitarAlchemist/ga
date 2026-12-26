@@ -9,10 +9,9 @@ using Microsoft.Extensions.Logging;
 using Moq;
 
 /// <summary>
-/// The default <see cref="ITextGenerator"/> runs its prompts through the application's chat client
-/// (Anthropic in production and CI) instead of Ollama's <c>/api/generate</c>, so the chatbot needs no
-/// local model server. Ollama is selected only with <c>AI:Generate:Provider=ollama</c>, or when no
-/// chat client is registered.
+/// The only <see cref="ITextGenerator"/> runs its prompts through the application's chat client
+/// (Anthropic in production and CI), so the chatbot needs no local model server. The former Ollama
+/// <c>/api/generate</c> adapter and its <c>AI:Generate:Provider=ollama</c> switch were removed.
 /// </summary>
 [TestFixture]
 public class GenerateClientChatModeTests
@@ -81,7 +80,6 @@ public class GenerateClientChatModeTests
     [Test]
     public async Task WithoutProviderSetting_TheChatClientIsUsed()
     {
-        // Ollama is being phased out: it is used only when AI:Generate:Provider=ollama.
         var chat = new Mock<IChatClient>();
         chat.Setup(c => c.GetResponseAsync(It.IsAny<IEnumerable<ChatMessage>>(), It.IsAny<ChatOptions?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, "From the chat client.")));
@@ -96,20 +94,17 @@ public class GenerateClientChatModeTests
         });
     }
 
+    // AI:Generate:Provider is no longer read: even "ollama" keeps the chat client.
     [TestCase(null)]
     [TestCase("chat")]
     [TestCase("anthropic")]
-    public void WithAChatClient_OnlyProviderOllamaSelectsTheOllamaAdapter(string? provider) =>
+    [TestCase("ollama")]
+    public void AnyGenerateProviderSetting_UsesTheChatClient(string? provider) =>
         Assert.That(Resolve(provider, new Mock<IChatClient>().Object), Is.InstanceOf<ChatClientTextGenerator>());
 
-    [TestCase("ollama")]
-    [TestCase("Ollama")]
-    public void ProviderOllama_SelectsTheOllamaAdapter_EvenWithAChatClient(string provider) =>
-        Assert.That(Resolve(provider, new Mock<IChatClient>().Object), Is.InstanceOf<OllamaGenerateClient>());
-
     [Test]
-    public void WithoutAChatClient_FallsBackToTheOllamaAdapter() =>
-        Assert.That(Resolve(provider: null, chatClient: null), Is.InstanceOf<OllamaGenerateClient>());
+    public void WithoutAChatClient_ResolutionFailsInsteadOfFallingBackToOllama() =>
+        Assert.Throws<InvalidOperationException>(() => Resolve(provider: null, chatClient: null));
 
     /// <summary>Resolves <see cref="ITextGenerator"/> through the production composition root.</summary>
     private static ITextGenerator Resolve(string? provider, IChatClient? chatClient)
