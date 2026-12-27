@@ -14,7 +14,15 @@ import {
     extractDocRefs,
     parseValueCatalog,
     classifyQualitySnapshot,
+    orderRegressions,
+    regressionCause,
+    measurementState,
+    overdueDays,
+    groupRegressions,
+    isPinned,
+    splitRegressionGroups,
 } from './parsers';
+import type { MeasurementState, QualityRegression, RegressionCause } from './parsers';
 
 describe('categorize', () => {
     it('returns shipped when title starts with "Shipped"', () => {
@@ -584,5 +592,127 @@ describe('classifyQualitySnapshot', () => {
     it('tolerates a non-object payload without throwing', () => {
         expect(classifyQualitySnapshot('x', null, NOW).kind).toBe('ok');
         expect(classifyQualitySnapshot('x', 'garbage', NOW).kind).toBe('ok');
+    });
+});
+
+describe('orderRegressions', () => {
+    const entry = (domain: string, cause: RegressionCause, ageDays: number | null = 1) =>
+        ({ domain, cause, measurement: 'measured' as const, ageDays, label: domain });
+    const order = (...entries: QualityRegression[]) => orderRegressions(entries).map((e) => e.domain);
+
+    it('puts errors first, then unreadable, warnings and drops, whatever their age', () => {
+        expect(order(entry('d', 'drop', 0), entry('w', 'warn', 1), entry('u', 'unreadable', 2), entry('e', 'error', 90)))
+            .toEqual(['e', 'u', 'w', 'd']);
+    });
+
+    it('within one cause, puts the newest first and undated entries last', () => {
+        expect(order(entry('undated', 'warn', null), entry('old', 'warn', 9), entry('new', 'warn', 0)))
+            .toEqual(['new', 'old', 'undated']);
+    });
+
+    it('falls back to the domain name, undated entries included', () => {
+        expect(order(entry('b', 'error'), entry('a', 'error'))).toEqual(['a', 'b']);
+        expect(order(entry('b', 'error', null), entry('a', 'error', null))).toEqual(['a', 'b']);
+    });
+
+    it('leaves its input alone', () => {
+        const input = [entry('w', 'warn'), entry('e', 'error')];
+        orderRegressions(input);
+        expect(input.map((e) => e.domain)).toEqual(['w', 'e']);
+    });
+
+    it('ranks an oracle_status outside the contract as an error', () => {
+        expect(regressionCause('warn')).toBe('warn');
+        expect(regressionCause('error')).toBe('error');
+        expect(regressionCause('fail')).toBe('error');
+    });
+});
+
+describe('regression groups', () => {
+    const CAUSES: RegressionCause[] = ['error', 'unreadable', 'warn', 'drop'];
+    const STATES: MeasurementState[] = ['measured', 'outage', 'not_measured'];
+    const entry = (domain: string, cause: RegressionCause, measurement: MeasurementState = 'measured', ageDays: number | null = 1) =>
+        ({ domain, cause, measurement, ageDays, label: `${domain}/${cause}` });
+
+    it('tells an outage, an unmeasured run and a wrong chatbot apart', () => {
+        for (const reason of ['backend_unavailable', 'runner_incomplete']) {
+            expect(measurementState({ oracle_status: 'warn', degraded: true, degraded_reason: reason })).toBe('outage');
+        }
+        for (const reason of ['environment_incomplete', 'index_absent_on_runner', undefined]) {
+            expect(measurementState({ oracle_status: 'warn', degraded: true, degraded_reason: reason })).toBe('not_measured');
+        }
+        expect(measurementState({ oracle_status: 'error', degraded: false })).toBe('measured');
+        expect(measurementState(null)).toBe('measured');
+    });
+
+    it('keeps one group per domain, with its exact count and most urgent cause', () => {
+        const groups = groupRegressions([entry('a', 'drop'), entry('b', 'warn'), entry('a', 'error')]);
+        expect(groups.map((g) => [g.domain, g.cause, g.count])).toEqual([['a', 'error', 2], ['b', 'warn', 1]]);
+        expect(groups[0].labels).toEqual(['a/error', 'a/drop']);
+    });
+
+    it('shows a chatbot outage even when it ranks third', () => {
+        const { visible, hidden } = splitRegressionGroups(groupRegressions([
+            entry('embeddings', 'warn', 'not_measured', 0), entry('chatbot-qa', 'warn', 'outage', 0.3),
+            entry('theory-qa', 'warn', 'measured', 84), entry('readme-drift', 'error', 'measured', 5),
+        ]));
+        expect(visible.map((g) => g.domain)).toEqual(['readme-drift', 'chatbot-qa']);
+        expect(hidden.map((g) => g.domain)).toEqual(['embeddings', 'theory-qa']);
+    });
+
+    it('fills the free rows in order when little is pinned', () => {
+        const groups = groupRegressions([entry('a', 'warn'), entry('b', 'warn'), entry('c', 'warn')]);
+        expect(splitRegressionGroups(groups).visible.map((g) => g.domain)).toEqual(['a', 'b']);
+        expect(splitRegressionGroups([]).hidden).toEqual([]);
+    });
+
+    // Every multiset of up to four entries over three domains, four causes and three states.
+    it('loses, repeats and folds nothing it should not, for every small input', () => {
+        const pool = ['a', 'b', 'c'].flatMap((d) => CAUSES.flatMap((c) => STATES.map((m) => entry(d, c, m))));
+        const errors: string[] = [];
+        const check = (input: QualityRegression[]) => {
+            const groups = groupRegressions(input);
+            const { visible, hidden } = splitRegressionGroups(groups);
+            const shown = [...visible, ...hidden];
+            const labels = shown.flatMap((g) => g.labels).sort().join();
+            const ranks = groups.map((g) => CAUSES.indexOf(g.cause));
+            const ok = labels === input.map((r) => r.label).sort().join()
+                && new Set(shown.map((g) => g.domain)).size === shown.length
+                && shown.every((g) => g.count === input.filter((r) => r.domain === g.domain).length && g.count === g.labels.length)
+                && ranks.every((rank, i) => i === 0 || ranks[i - 1] <= rank)
+                && !hidden.some(isPinned)
+                && input.filter(isPinned).every((r) => visible.some((g) => g.domain === r.domain));
+            if (!ok) errors.push(JSON.stringify(input));
+        };
+        const walk = (from: number, picked: QualityRegression[]) => {
+            check(picked);
+            if (picked.length === 4) return;
+            for (let i = from; i < pool.length; i += 1) walk(i, [...picked, pool[i]]);
+        };
+        walk(0, []);
+        expect(errors.slice(0, 3)).toEqual([]);
+    });
+});
+
+describe('overdueDays', () => {
+    const NOW = new Date('2026-12-26T12:00:00Z');
+    const at = (hoursAgo: number, every?: unknown) =>
+        ({ emitted_at: new Date(NOW.getTime() - hoursAgo * 3_600_000).toISOString(), expected_every_hours: every });
+
+    it('stays quiet through a late run and speaks once a daily snapshot is missed', () => {
+        expect(overdueDays(at(35, 24), NOW)).toBeNull();
+        expect(overdueDays(at(37, 24), NOW)).toBe(1);
+        expect(overdueDays(at(26 * 24, 24), NOW)).toBe(26);
+    });
+
+    it('follows the cadence that the producer declares', () => {
+        expect(overdueDays(at(9 * 24, 168), NOW)).toBeNull();
+        expect(overdueDays(at(11 * 24, 168), NOW)).toBe(11);
+    });
+
+    it('never judges a producer that declares no usable cadence or date', () => {
+        for (const every of [undefined, null, 0, -1, '24', Number.NaN]) expect(overdueDays(at(9999, every), NOW)).toBeNull();
+        expect(overdueDays({ expected_every_hours: 24 }, NOW)).toBeNull();
+        expect(overdueDays(null, NOW)).toBeNull();
     });
 });

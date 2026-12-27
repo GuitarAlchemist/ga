@@ -608,3 +608,108 @@ export function classifyQualitySnapshot(
     if (record.advisory === true) return { label, kind: 'advisory', ageDays };
     return { label, kind: 'regression', ageDays };
 }
+
+/** Why an entry is in `regressions[]`, from most to least urgent. */
+const REGRESSION_CAUSES = ['error', 'unreadable', 'warn', 'drop'] as const;
+export type RegressionCause = typeof REGRESSION_CAUSES[number];
+
+export interface QualityRegression {
+    domain: string;
+    cause: RegressionCause;
+    measurement: MeasurementState;
+    ageDays: number | null;
+    label: string;
+}
+
+/**
+ * Whether the snapshot measured its subject. `outage`: the service under test did
+ * not answer, or the runner lost results. `not_measured`: anything else, such as
+ * an environment that lacks what the measure needs. Only a `measured` error says
+ * that the subject itself is wrong.
+ */
+export type MeasurementState = 'measured' | 'outage' | 'not_measured';
+
+const OUTAGE_REASONS: unknown[] = ['backend_unavailable', 'runner_incomplete'];
+
+export function measurementState(data: unknown): MeasurementState {
+    const record = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
+    if (record.degraded !== true) return 'measured';
+    return OUTAGE_REASONS.includes(record.degraded_reason) ? 'outage' : 'not_measured';
+}
+
+/**
+ * Days since a snapshot that should have been replaced by now, or null. Only a
+ * producer that declares `expected_every_hours` can be overdue, so a weekly
+ * producer is never judged by a daily one's clock. Half a period of slack covers
+ * late cron starts, as in `isMaintainStale`.
+ */
+export function overdueDays(data: unknown, now: Date = new Date()): number | null {
+    const record = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
+    const every = record.expected_every_hours;
+    if (typeof every !== 'number' || !(every > 0)) return null;
+    const age = maintainAgeHours(typeof record.emitted_at === 'string' ? record.emitted_at : undefined, now);
+    return age !== null && isMaintainStale(age, every * 1.5) ? Math.floor(age / 24) : null;
+}
+
+/** An `oracle_status` outside the contract ranks as an error: fail toward reporting. */
+export function regressionCause(oracleStatus: unknown): RegressionCause {
+    return oracleStatus === 'warn' ? 'warn' : 'error';
+}
+
+/**
+ * Order the published `regressions[]`. MissionControl shows only the first two,
+ * so directory order could hide an error behind a warning. Within one cause:
+ * newest first, undated last, then domain name.
+ */
+export function orderRegressions(regressions: readonly QualityRegression[]): QualityRegression[] {
+    const age = (r: QualityRegression) => r.ageDays ?? Number.MAX_VALUE;
+    return [...regressions].sort((a, b) =>
+        REGRESSION_CAUSES.indexOf(a.cause) - REGRESSION_CAUSES.indexOf(b.cause)
+        || age(a) - age(b)
+        || a.domain.localeCompare(b.domain));
+}
+
+/** Every regression of one domain. The first label is the most urgent one. */
+export interface RegressionGroup {
+    domain: string;
+    cause: RegressionCause;
+    measurement: MeasurementState;
+    count: number;
+    labels: string[];
+}
+
+/** One group per domain, in the order of each domain's most urgent regression. */
+export function groupRegressions(regressions: readonly QualityRegression[]): RegressionGroup[] {
+    const groups = new Map<string, RegressionGroup>();
+    for (const { domain, cause, measurement, label } of orderRegressions(regressions)) {
+        const group = groups.get(domain);
+        if (group) {
+            group.count += 1;
+            group.labels.push(label);
+            if (measurement === 'outage') group.measurement = 'outage';
+        } else {
+            groups.set(domain, { domain, cause, measurement, count: 1, labels: [label] });
+        }
+    }
+    return [...groups.values()];
+}
+
+/** Errors, unreadable snapshots and outages are never folded into "+N more". */
+export function isPinned({ cause, measurement }: Pick<RegressionGroup, 'cause' | 'measurement'>): boolean {
+    return cause === 'error' || cause === 'unreadable' || measurement === 'outage';
+}
+
+/**
+ * Split ordered groups into rows to show and rows behind "+N more". Pinned groups
+ * always show, even past `limit`; the others fill what is left of it.
+ */
+export function splitRegressionGroups(groups: readonly RegressionGroup[], limit = 2) {
+    let free = Math.max(0, limit - groups.filter(isPinned).length);
+    const visible: RegressionGroup[] = [];
+    const hidden: RegressionGroup[] = [];
+    for (const group of groups) {
+        const show = isPinned(group) || free-- > 0;
+        (show ? visible : hidden).push(group);
+    }
+    return { visible, hidden };
+}

@@ -31,6 +31,8 @@ import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
 import HistoryIcon from '@mui/icons-material/History';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import type { InFlightPayload, InFlightPr } from './InFlightCard';
+import { splitRegressionGroups } from '../../dev-data/parsers';
+import type { MeasurementState, RegressionGroup } from '../../dev-data/parsers';
 import type { AlgedonicProjection, AlgedonicSignal } from '../Algedonic/AlgedonicCard';
 
 // ── Types for the auxiliary endpoints ────────────────────────────────────────
@@ -68,8 +70,24 @@ interface RecentEventsPayload {
 }
 
 interface QualityDomain { source: string; data: Record<string, unknown> }
-interface ManifestQuality { domains: Record<string, QualityDomain>; regressions?: string[] }
+interface ManifestQuality { domains: Record<string, QualityDomain>; regressions?: string[]; regression_groups?: RegressionGroup[] }
 interface ManifestPayload { quality?: ManifestQuality }
+
+const MEASUREMENT_LABEL: Record<MeasurementState, string | null> = {
+  measured: null,
+  outage: 'measurement outage',
+  not_measured: 'not measured',
+};
+const CAUSE_LABEL: Record<RegressionGroup['cause'], string> = {
+  error: 'error', unreadable: 'unreadable', warn: 'warning', drop: 'drop',
+};
+
+/** An error stays named when the measure also failed: the last verdict was wrong, and it is old. */
+function regressionState({ cause, measurement }: RegressionGroup): string {
+  const unmeasured = MEASUREMENT_LABEL[measurement];
+  if (unmeasured === null) return CAUSE_LABEL[cause];
+  return cause === 'error' ? `${CAUSE_LABEL.error}, ${unmeasured}` : unmeasured;
+}
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 function fmtMinutes(m: number): string {
@@ -408,18 +426,29 @@ export const MissionControl: React.FC<MissionControlProps> = ({ refreshIntervalM
       });
     }
     // Quality regressions
-    for (const r of (quality?.regressions ?? []).slice(0, 2)) {
+    const { visible, hidden } = splitRegressionGroups(quality?.regression_groups ?? []);
+    for (const g of visible) {
       items.push({
-        key: `reg-${r}`,
-        primary: `regression · ${truncate(r, 55)}`,
-        secondary: 'QA',
-        tooltip: r,
+        key: `reg-${g.domain}`,
+        primary: `${g.domain} · ${regressionState(g)}`,
+        secondary: `${g.count} QA`,
+        tooltip: g.labels.join('\n'),
+      });
+    }
+    if (hidden.length > 0) {
+      items.push({
+        key: 'reg-more',
+        primary: `+${hidden.length} more`,
+        secondary: `${hidden.reduce((n, g) => n + g.count, 0)} QA`,
+        tooltip: hidden.map((g) => `${g.domain} (${g.count}): ${g.labels.join(', ')}`).join('\n'),
       });
     }
     // Silent rot: quality domain last.json mtime stale (> 7d). Surfaced as the
     // 'unknown' / non-ok oracle_status entries already covered by regressions,
     // so skip here to avoid duplication.
-    return items.slice(0, 5);
+    // No overall cap: agents and PRs stop at two each, and a cap here would cut
+    // only quality rows, pinned ones first to go.
+    return items;
   }, [inFlight, loopsGoals, quality]);
 
   // Loading shell: render the 4 quadrants with zero counts so the layout

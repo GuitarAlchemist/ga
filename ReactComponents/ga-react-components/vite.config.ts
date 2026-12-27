@@ -5,8 +5,8 @@ import * as path from 'path'
 import { createReadStream, existsSync, statSync, readFileSync, readdirSync, appendFileSync, mkdirSync } from 'fs'
 import { execFileSync } from 'child_process'
 import type { Plugin } from 'vite'
-import { parseBacklog, extractDocTitle, binActivityByDay, projectLoopsGoals, parseValueCatalog, parseMaintainGate, maintainAgeHours, isMaintainStale, classifyQualitySnapshot } from './src/dev-data/parsers'
-import type { BacklogPayload, LoopsGoalsProjection, QualitySnapshotKind } from './src/dev-data/parsers'
+import { parseBacklog, extractDocTitle, binActivityByDay, projectLoopsGoals, parseValueCatalog, parseMaintainGate, maintainAgeHours, isMaintainStale, classifyQualitySnapshot, regressionCause, measurementState, overdueDays, orderRegressions, groupRegressions } from './src/dev-data/parsers'
+import type { BacklogPayload, LoopsGoalsProjection, QualityRegression, QualitySnapshotKind, RegressionGroup } from './src/dev-data/parsers'
 import { callIxTool, resolveIxMcpBin } from './dev-server/ixMcpBridge'
 import { JEV_API_URL, JEV_MAX_PAYLOAD_BYTES, JEV_PRICE_PER_MILLION_USD, buildAdvicePayload, readAdvice, usageCostUsd, type ProposalSummary } from './src/components/IxqlViewer/jevAdvice'
 
@@ -104,12 +104,12 @@ function devDataPlugin(): Plugin {
     // `age_hours` on the sibling /dev-data/maintain-gate route). The internal
     // camelCase `ageDays` is renamed to `age_days` on the way out.
     interface StaleOrAdvisoryEntry { domain: string; kind: Exclude<QualitySnapshotKind, 'regression' | 'ok'>; age_days: number | null; label: string }
-    function gatherQuality(): { domains: Record<string, QualityEntry>; regressions: string[]; stale_or_advisory: StaleOrAdvisoryEntry[] } {
+    function gatherQuality(): { domains: Record<string, QualityEntry>; regressions: string[]; regression_groups: RegressionGroup[]; stale_or_advisory: StaleOrAdvisoryEntry[] } {
         const qualityDir = path.join(repoRoot, 'state', 'quality');
         const domains: Record<string, QualityEntry> = {};
-        const regressions: string[] = [];
+        const regressions: QualityRegression[] = [];
         const staleOrAdvisory: StaleOrAdvisoryEntry[] = [];
-        if (!existsSync(qualityDir)) return { domains, regressions, stale_or_advisory: staleOrAdvisory };
+        if (!existsSync(qualityDir)) return { domains, regressions: [], regression_groups: [], stale_or_advisory: staleOrAdvisory };
 
         for (const entry of readdirSync(qualityDir, { withFileTypes: true })) {
             if (!entry.isDirectory()) continue;
@@ -139,7 +139,8 @@ function devDataPlugin(): Plugin {
                                 const curVal = (data as Record<string, unknown>).metric_value;
                                 const priorVal = (priorData as Record<string, unknown>).metric_value;
                                 if (typeof curVal === 'number' && typeof priorVal === 'number' && curVal < priorVal) {
-                                    regressions.push(`${entry.name}: ${priorVal} → ${curVal}`);
+                                    const { ageDays } = classifyQualitySnapshot(entry.name, data);
+                                    regressions.push({ domain: entry.name, cause: 'drop', measurement: measurementState(data), ageDays, label: `${entry.name}: ${priorVal} → ${curVal}` });
                                 }
                             } catch { /* ignore comparison failures */ }
                         }
@@ -157,14 +158,20 @@ function devDataPlugin(): Plugin {
                 // slice makes; see the SCOPE note on classifyQualitySnapshot
                 // for why staleness needs a per-domain cadence signal first.
                 const verdict = classifyQualitySnapshot(entry.name, chosen.data);
+                const { ageDays } = verdict;
+                const overdue = overdueDays(chosen.data);
+                if (overdue !== null) {
+                    regressions.push({ domain: entry.name, cause: 'warn', measurement: 'outage', ageDays, label: `${entry.name}: no snapshot for ${overdue}d` });
+                }
                 if (verdict.kind === 'regression') {
-                    regressions.push(verdict.label);
+                    const cause = regressionCause((chosen.data as Record<string, unknown>).oracle_status);
+                    regressions.push({ domain: entry.name, cause, measurement: measurementState(chosen.data), ageDays, label: verdict.label });
                 } else if (verdict.kind !== 'ok') {
                     staleOrAdvisory.push({ domain: entry.name, kind: verdict.kind, age_days: verdict.ageDays, label: verdict.label });
                 }
             }
         }
-        return { domains, regressions, stale_or_advisory: staleOrAdvisory };
+        return { domains, regressions: orderRegressions(regressions).map((r) => r.label), regression_groups: groupRegressions(regressions), stale_or_advisory: staleOrAdvisory };
     }
 
     interface ActivityEntry { sha: string; short_sha: string; author: string; date: string; subject: string }
