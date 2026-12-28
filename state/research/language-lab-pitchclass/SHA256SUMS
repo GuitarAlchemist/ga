@@ -12,7 +12,7 @@ d0e90c4648a7fb6018f4e3c0dfdd58097cbfa39e047d1f70a11a87fb3b457a8b  ./evidence/par
 0da6c2b97099b666c620120f5367a0d63bc26e481fcf2acde7e221094964cd10  ./fixtures.json
 52d7c37e1a3f81bc07121a8bf574bcc27e977a6f8ed165d34c20d2e190313b4e  ./rattle/mutant-directed.sed
 5b837dc6ac0c0c3d785a5f3df505f983da27492d02c6b7c0e9e6923fb05ceaf9  ./rattle/mutant-inverse.sed
-9b769e11e01a8c5d21f581139e9e0f4be656f2d0ea2ffb0a8955c3dca4cf5641  ./rattle/proofs/Lib.antt
+cbd0ea37f7d7e2c4e1007ee8c2dcb3a23cdefb248b4f43d5e133efdbd6afed4f  ./rattle/proofs/Lib.antt
 b19032ccfa2a4c1f2d08d92f286beedf6dc1f1d9c6ab6adeeb24f9b41a086b3d  ./rattle/src/lib.rt
 159a2d72666556ad26dcd164ca5b36d0f28f2775d88256b604278c8b286972bb  ../../../docs/research/2026-12-28-language-lab-pitchclass.md
 e48dc3a302a3effa6a5c3cf79c848440ea6483f7b9547dbc0f714d376ca340c4  ./verdict.json

@@ -1,9 +1,9 @@
 from RattleGenerated.Prelude use ThisTarget
-mod proofs ?this_target : ThisTarget? where
+mod proofs ⦃this_target : ThisTarget⦄ where
 use Rattle.pitchclasscoupon.crate.needs as needs
 
-pub directed_transport {??} : needs.directed_transport-needs {??}
+pub directed_transport {𝓁} : needs.directed_transport-needs {𝓁}
 directed_transport = grind_qf
 
-pub inverse_transport {??} : needs.inverse_transport-needs {??}
+pub inverse_transport {𝓁} : needs.inverse_transport-needs {𝓁}
 inverse_transport = grind_qf
