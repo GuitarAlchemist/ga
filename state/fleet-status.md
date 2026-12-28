@@ -18,72 +18,72 @@ _No open PRs._
 
 | # | Title | Age | Mergeable | Failing checks | Author |
 |---|---|---:|---|---:|---|
-| [#1023](https://github.com/GuitarAlchemist/ga/pull/1023) | fix(chat): answer mode questions when embeddings are missing (draft) | 0d | UNKNOWN | 0 | spareilleux |
-| [#1022](https://github.com/GuitarAlchemist/ga/pull/1022) | feat(dashboard): keep errors and measurement outages visible in qualit (draft) | 0d | MERGEABLE | 0 | spareilleux |
-| [#1021](https://github.com/GuitarAlchemist/ga/pull/1021) | fix(chatbot-qa): tell an outage from a wrong answer, and land the dail (draft) | 0d | UNKNOWN | 1 | spareilleux |
-| [#1020](https://github.com/GuitarAlchemist/ga/pull/1020) | chore: migrate GA to .NET 11 (draft) | 0d | MERGEABLE | 1 | spareilleux |
-| [#1018](https://github.com/GuitarAlchemist/ga/pull/1018) | fix(instrument-3d): align the 3D instrument and pick the right marker (draft) | 1d | UNKNOWN | 2 | spareilleux |
-| [#1017](https://github.com/GuitarAlchemist/ga/pull/1017) | test(routing): add a French held-out routing set and bake-off override | 1d | MERGEABLE | 2 | spareilleux |
-| [#1016](https://github.com/GuitarAlchemist/ga/pull/1016) | fix(atonal): regenerate the modal families with canonical Forte labels | 1d | MERGEABLE | 2 | spareilleux |
-| [#1014](https://github.com/GuitarAlchemist/ga/pull/1014) | chore(repo): group root experiments, archive notebooks, document the d | 6d | MERGEABLE | 1 | spareilleux |
-| [#1003](https://github.com/GuitarAlchemist/ga/pull/1003) | fix(grothendieck): FromIcVs returns the real delta, zero included (#77 (draft) | 15d | UNKNOWN | 0 | app/claude |
-| [#998](https://github.com/GuitarAlchemist/ga/pull/998) | Draft: clarify cloud delivery and QA terminology (draft) | 17d | UNKNOWN | 0 | spareilleux |
-| [#996](https://github.com/GuitarAlchemist/ga/pull/996) | Draft: monorepo architecture dependency guard | 17d | UNKNOWN | 0 | spareilleux |
-| [#991](https://github.com/GuitarAlchemist/ga/pull/991) | fix(chat): scale skill declines chord questions; add FR/EN sessions | 19d | UNKNOWN | 0 | spareilleux |
-| [#983](https://github.com/GuitarAlchemist/ga/pull/983) | docs(research): pgvector vs OPTK file index for retrieval (spike, #595 (draft) | 21d | UNKNOWN | 1 | spareilleux |
-| [#978](https://github.com/GuitarAlchemist/ga/pull/978) | research(persistence): PostgreSQL operational-plane prototype (spike,  (draft) | 25d | UNKNOWN | 1 | spareilleux |
-| [#976](https://github.com/GuitarAlchemist/ga/pull/976) | ci(routing-eval): run the eval when the scope job fails | 25d | MERGEABLE | 1 | spareilleux |
-| [#962](https://github.com/GuitarAlchemist/ga/pull/962) | chore(chat): remove the Ollama chat provider from GaApi (draft) | 26d | UNKNOWN | 3 | spareilleux |
-| [#960](https://github.com/GuitarAlchemist/ga/pull/960) | feat(chat): let the deterministic skills serve non-English messages | 27d | UNKNOWN | 1 | spareilleux |
-| [#956](https://github.com/GuitarAlchemist/ga/pull/956) | feat(eval): score chatbot runs with their uncertainty and a paired tes | 27d | UNKNOWN | 1 | spareilleux |
-| [#909](https://github.com/GuitarAlchemist/ga/pull/909) | chore(apps): delete GA.WebBlazorApp, which cannot build (#864 cleanup, | 39d | MERGEABLE | 1 | spareilleux |
-| [#859](https://github.com/GuitarAlchemist/ga/pull/859) | feat(agent-tree-r1): minimal GitHub comment sender for live dispatch ( (draft) | 41d | MERGEABLE | 0 | spareilleux |
-| [#858](https://github.com/GuitarAlchemist/ga/pull/858) | feat(scripts): agent-tree-r1 bounded supervision slice (draft, #855) (draft) | 42d | UNKNOWN | 1 | spareilleux |
-| [#854](https://github.com/GuitarAlchemist/ga/pull/854) | fix(chatbot): no invented frets, allow user-supplied ones (replaces #8 (draft) | 43d | UNKNOWN | 0 | app/claude |
-| [#853](https://github.com/GuitarAlchemist/ga/pull/853) | fix(skills): theoretical keys + parallel-major notes, reconciled with  (draft) | 43d | UNKNOWN | 0 | app/claude |
-| [#851](https://github.com/GuitarAlchemist/ga/pull/851) | Experiments/Brutal: GeoTiles, OGC 3D Tiles in a BRUTAL window (draft) | 45d | MERGEABLE | 1 | spareilleux |
-| [#840](https://github.com/GuitarAlchemist/ga/pull/840) | Experiments/Brutal: Lego, composable scenes from typed nested blocks ( (draft) | 66d | CONFLICTING | 0 | spareilleux |
-| [#839](https://github.com/GuitarAlchemist/ga/pull/839) | Experiments/Brutal: BRUTAL evaluation prototype, M1 window lifecycle ( (draft) | 68d | UNKNOWN | 1 | spareilleux |
-| [#807](https://github.com/GuitarAlchemist/ga/pull/807) | fix(chatbot): stop ungrounded chat prompts from inviting invented fret | 84d | UNKNOWN | 0 | spareilleux |
-| [#779](https://github.com/GuitarAlchemist/ga/pull/779) | fix(skills): name the relative key by key signature, and theoretical k | 87d | UNKNOWN | 0 | spareilleux |
-| [#738](https://github.com/GuitarAlchemist/ga/pull/738) | ci: push to main over the deploy key, and run CI under the merge queue | 92d | UNKNOWN | 2 | spareilleux |
+| [#1023](https://github.com/GuitarAlchemist/ga/pull/1023) | fix(chat): answer mode questions when embeddings are missing (draft) | 1d | UNKNOWN | 0 | spareilleux |
+| [#1022](https://github.com/GuitarAlchemist/ga/pull/1022) | feat(dashboard): keep errors and measurement outages visible in qualit (draft) | 1d | MERGEABLE | 0 | spareilleux |
+| [#1021](https://github.com/GuitarAlchemist/ga/pull/1021) | fix(chatbot-qa): tell an outage from a wrong answer, and land the dail (draft) | 1d | UNKNOWN | 1 | spareilleux |
+| [#1020](https://github.com/GuitarAlchemist/ga/pull/1020) | chore: migrate GA to .NET 11 (draft) | 1d | UNKNOWN | 1 | spareilleux |
+| [#1018](https://github.com/GuitarAlchemist/ga/pull/1018) | fix(instrument-3d): align the 3D instrument and pick the right marker (draft) | 2d | UNKNOWN | 2 | spareilleux |
+| [#1017](https://github.com/GuitarAlchemist/ga/pull/1017) | test(routing): add a French held-out routing set and bake-off override | 2d | UNKNOWN | 2 | spareilleux |
+| [#1016](https://github.com/GuitarAlchemist/ga/pull/1016) | fix(atonal): regenerate the modal families with canonical Forte labels | 2d | UNKNOWN | 2 | spareilleux |
+| [#1014](https://github.com/GuitarAlchemist/ga/pull/1014) | chore(repo): group root experiments, archive notebooks, document the d | 7d | UNKNOWN | 1 | spareilleux |
+| [#1003](https://github.com/GuitarAlchemist/ga/pull/1003) | fix(grothendieck): FromIcVs returns the real delta, zero included (#77 (draft) | 16d | UNKNOWN | 0 | app/claude |
+| [#998](https://github.com/GuitarAlchemist/ga/pull/998) | Draft: clarify cloud delivery and QA terminology (draft) | 18d | UNKNOWN | 0 | spareilleux |
+| [#996](https://github.com/GuitarAlchemist/ga/pull/996) | Draft: monorepo architecture dependency guard | 18d | UNKNOWN | 0 | spareilleux |
+| [#991](https://github.com/GuitarAlchemist/ga/pull/991) | fix(chat): scale skill declines chord questions; add FR/EN sessions | 20d | UNKNOWN | 0 | spareilleux |
+| [#983](https://github.com/GuitarAlchemist/ga/pull/983) | docs(research): pgvector vs OPTK file index for retrieval (spike, #595 (draft) | 22d | UNKNOWN | 1 | spareilleux |
+| [#978](https://github.com/GuitarAlchemist/ga/pull/978) | research(persistence): PostgreSQL operational-plane prototype (spike,  (draft) | 26d | UNKNOWN | 1 | spareilleux |
+| [#976](https://github.com/GuitarAlchemist/ga/pull/976) | ci(routing-eval): run the eval when the scope job fails | 26d | UNKNOWN | 1 | spareilleux |
+| [#962](https://github.com/GuitarAlchemist/ga/pull/962) | chore(chat): remove the Ollama chat provider from GaApi (draft) | 27d | UNKNOWN | 3 | spareilleux |
+| [#960](https://github.com/GuitarAlchemist/ga/pull/960) | feat(chat): let the deterministic skills serve non-English messages | 28d | UNKNOWN | 1 | spareilleux |
+| [#956](https://github.com/GuitarAlchemist/ga/pull/956) | feat(eval): score chatbot runs with their uncertainty and a paired tes | 28d | UNKNOWN | 1 | spareilleux |
+| [#909](https://github.com/GuitarAlchemist/ga/pull/909) | chore(apps): delete GA.WebBlazorApp, which cannot build (#864 cleanup, | 40d | UNKNOWN | 1 | spareilleux |
+| [#859](https://github.com/GuitarAlchemist/ga/pull/859) | feat(agent-tree-r1): minimal GitHub comment sender for live dispatch ( (draft) | 42d | MERGEABLE | 0 | spareilleux |
+| [#858](https://github.com/GuitarAlchemist/ga/pull/858) | feat(scripts): agent-tree-r1 bounded supervision slice (draft, #855) (draft) | 43d | UNKNOWN | 1 | spareilleux |
+| [#854](https://github.com/GuitarAlchemist/ga/pull/854) | fix(chatbot): no invented frets, allow user-supplied ones (replaces #8 (draft) | 44d | UNKNOWN | 0 | app/claude |
+| [#853](https://github.com/GuitarAlchemist/ga/pull/853) | fix(skills): theoretical keys + parallel-major notes, reconciled with  (draft) | 44d | UNKNOWN | 0 | app/claude |
+| [#851](https://github.com/GuitarAlchemist/ga/pull/851) | Experiments/Brutal: GeoTiles, OGC 3D Tiles in a BRUTAL window (draft) | 46d | MERGEABLE | 1 | spareilleux |
+| [#840](https://github.com/GuitarAlchemist/ga/pull/840) | Experiments/Brutal: Lego, composable scenes from typed nested blocks ( (draft) | 67d | CONFLICTING | 0 | spareilleux |
+| [#839](https://github.com/GuitarAlchemist/ga/pull/839) | Experiments/Brutal: BRUTAL evaluation prototype, M1 window lifecycle ( (draft) | 69d | UNKNOWN | 1 | spareilleux |
+| [#807](https://github.com/GuitarAlchemist/ga/pull/807) | fix(chatbot): stop ungrounded chat prompts from inviting invented fret | 85d | UNKNOWN | 0 | spareilleux |
+| [#779](https://github.com/GuitarAlchemist/ga/pull/779) | fix(skills): name the relative key by key signature, and theoretical k | 88d | UNKNOWN | 0 | spareilleux |
+| [#738](https://github.com/GuitarAlchemist/ga/pull/738) | ci: push to main over the deploy key, and run CI under the merge queue | 94d | UNKNOWN | 2 | spareilleux |
 
 ### ix (10 open)
 
 | # | Title | Age | Mergeable | Failing checks | Author |
 |---|---|---:|---|---:|---|
-| [#572](https://github.com/GuitarAlchemist/ix/pull/572) | feat(ixctl): explicit cloud assignment selection and evidence display  (draft) | 16d | UNKNOWN | 0 | spareilleux |
-| [#571](https://github.com/GuitarAlchemist/ix/pull/571) | Draft: clarify cloud delivery and QA terminology (draft) | 17d | UNKNOWN | 0 | spareilleux |
-| [#569](https://github.com/GuitarAlchemist/ix/pull/569) | fix(workshop): stop a timed-out terminal command with its children; ke | 18d | UNKNOWN | 0 | spareilleux |
-| [#567](https://github.com/GuitarAlchemist/ix/pull/567) | feat(ix-origami): read the .cp crease-pattern format | 38d | UNKNOWN | 0 | spareilleux |
-| [#565](https://github.com/GuitarAlchemist/ix/pull/565) | feat(ixforge): queries on the Desktop, automatic updates, LadybugDB gr | 39d | UNKNOWN | 1 | spareilleux |
-| [#563](https://github.com/GuitarAlchemist/ix/pull/563) | refactor(ix-origami): assess() applies the verdict rules; Context priv (draft) | 40d | UNKNOWN | 0 | spareilleux |
-| [#546](https://github.com/GuitarAlchemist/ix/pull/546) | feat(ixforge): mobile catalog, tool states, pinning, optional names an (draft) | 41d | UNKNOWN | 3 | spareilleux |
-| [#543](https://github.com/GuitarAlchemist/ix/pull/543) | Document authorized remote path for IX Forge shared counter creation ( (draft) | 42d | UNKNOWN | 0 | app/openai-code-agent |
-| [#542](https://github.com/GuitarAlchemist/ix/pull/542) | IXFORGE-COUNTER-ACCESS-R1: investigation — no authorized non-Desktop p (draft) | 42d | UNKNOWN | 0 | app/anthropic-code-agent |
-| [#538](https://github.com/GuitarAlchemist/ix/pull/538) | docs(solutions): two learnings from the IXQL WASI validator prototype (draft) | 42d | UNKNOWN | 0 | spareilleux |
+| [#572](https://github.com/GuitarAlchemist/ix/pull/572) | feat(ixctl): explicit cloud assignment selection and evidence display  (draft) | 17d | UNKNOWN | 0 | spareilleux |
+| [#571](https://github.com/GuitarAlchemist/ix/pull/571) | Draft: clarify cloud delivery and QA terminology (draft) | 18d | UNKNOWN | 0 | spareilleux |
+| [#569](https://github.com/GuitarAlchemist/ix/pull/569) | fix(workshop): stop a timed-out terminal command with its children; ke | 19d | UNKNOWN | 0 | spareilleux |
+| [#567](https://github.com/GuitarAlchemist/ix/pull/567) | feat(ix-origami): read the .cp crease-pattern format | 39d | UNKNOWN | 0 | spareilleux |
+| [#565](https://github.com/GuitarAlchemist/ix/pull/565) | feat(ixforge): queries on the Desktop, automatic updates, LadybugDB gr | 41d | UNKNOWN | 1 | spareilleux |
+| [#563](https://github.com/GuitarAlchemist/ix/pull/563) | refactor(ix-origami): assess() applies the verdict rules; Context priv (draft) | 41d | UNKNOWN | 0 | spareilleux |
+| [#546](https://github.com/GuitarAlchemist/ix/pull/546) | feat(ixforge): mobile catalog, tool states, pinning, optional names an (draft) | 42d | UNKNOWN | 3 | spareilleux |
+| [#543](https://github.com/GuitarAlchemist/ix/pull/543) | Document authorized remote path for IX Forge shared counter creation ( (draft) | 43d | UNKNOWN | 0 | app/openai-code-agent |
+| [#542](https://github.com/GuitarAlchemist/ix/pull/542) | IXFORGE-COUNTER-ACCESS-R1: investigation — no authorized non-Desktop p (draft) | 43d | UNKNOWN | 0 | app/anthropic-code-agent |
+| [#538](https://github.com/GuitarAlchemist/ix/pull/538) | docs(solutions): two learnings from the IXQL WASI validator prototype (draft) | 43d | UNKNOWN | 0 | spareilleux |
 
 ### tars (6 open)
 
 | # | Title | Age | Mergeable | Failing checks | Author |
 |---|---|---:|---|---:|---|
-| [#432](https://github.com/GuitarAlchemist/tars/pull/432) | chore: migrate TARS v2 to .NET 11 (draft) | 0d | MERGEABLE | 1 | spareilleux |
-| [#392](https://github.com/GuitarAlchemist/tars/pull/392) | feat: check the constraints that name code against the code | 75d | MERGEABLE | 0 | spareilleux |
-| [#381](https://github.com/GuitarAlchemist/tars/pull/381) | feat: let evolve's teacher run on a paid API with openai:, gemini: or  | 84d | MERGEABLE | 0 | spareilleux |
-| [#346](https://github.com/GuitarAlchemist/tars/pull/346) | docs: stop calling a project file a one-way door | 89d | MERGEABLE | 0 | spareilleux |
-| [#337](https://github.com/GuitarAlchemist/tars/pull/337) | fix: let the required check run on a pull request that is not based on | 90d | MERGEABLE | 0 | spareilleux |
-| [#319](https://github.com/GuitarAlchemist/tars/pull/319) | ci: push to main over the deploy key, and run CI under the merge queue | 92d | MERGEABLE | 0 | spareilleux |
+| [#432](https://github.com/GuitarAlchemist/tars/pull/432) | chore: migrate TARS v2 to .NET 11 (draft) | 1d | MERGEABLE | 2 | spareilleux |
+| [#392](https://github.com/GuitarAlchemist/tars/pull/392) | feat: check the constraints that name code against the code | 76d | MERGEABLE | 0 | spareilleux |
+| [#381](https://github.com/GuitarAlchemist/tars/pull/381) | feat: let evolve's teacher run on a paid API with openai:, gemini: or  | 85d | MERGEABLE | 0 | spareilleux |
+| [#346](https://github.com/GuitarAlchemist/tars/pull/346) | docs: stop calling a project file a one-way door | 90d | MERGEABLE | 0 | spareilleux |
+| [#337](https://github.com/GuitarAlchemist/tars/pull/337) | fix: let the required check run on a pull request that is not based on | 91d | MERGEABLE | 0 | spareilleux |
+| [#319](https://github.com/GuitarAlchemist/tars/pull/319) | ci: push to main over the deploy key, and run CI under the merge queue | 94d | MERGEABLE | 0 | spareilleux |
 
 ### Demerzel (6 open)
 
 | # | Title | Age | Mergeable | Failing checks | Author |
 |---|---|---:|---|---:|---|
-| [#1126](https://github.com/GuitarAlchemist/Demerzel/pull/1126) | ci: run under the merge queue | 92d | UNKNOWN | 1 | spareilleux |
-| [#1114](https://github.com/GuitarAlchemist/Demerzel/pull/1114) | feat(contracts): validate Gaia continuity receipts | 97d | UNKNOWN | 1 | spareilleux |
-| [#1088](https://github.com/GuitarAlchemist/Demerzel/pull/1088) | feat(seldon): first PR-lifecycle Markov transitions artifact + schema  | 103d | UNKNOWN | 1 | spareilleux |
-| [#1084](https://github.com/GuitarAlchemist/Demerzel/pull/1084) | ci(registry-check): gate capability-registry breaking changes with ix- | 103d | UNKNOWN | 1 | spareilleux |
-| [#994](https://github.com/GuitarAlchemist/Demerzel/pull/994) | feat: govern Gaia epistemic research proposals | 134d | UNKNOWN | 1 | spareilleux |
-| [#734](https://github.com/GuitarAlchemist/Demerzel/pull/734) | feat(assets): ComfyUI Slice 0 — governed generative-asset pipeline (sc | 161d | UNKNOWN | 3 | spareilleux |
+| [#1126](https://github.com/GuitarAlchemist/Demerzel/pull/1126) | ci: run under the merge queue | 94d | UNKNOWN | 1 | spareilleux |
+| [#1114](https://github.com/GuitarAlchemist/Demerzel/pull/1114) | feat(contracts): validate Gaia continuity receipts | 98d | UNKNOWN | 1 | spareilleux |
+| [#1088](https://github.com/GuitarAlchemist/Demerzel/pull/1088) | feat(seldon): first PR-lifecycle Markov transitions artifact + schema  | 104d | UNKNOWN | 1 | spareilleux |
+| [#1084](https://github.com/GuitarAlchemist/Demerzel/pull/1084) | ci(registry-check): gate capability-registry breaking changes with ix- | 105d | UNKNOWN | 1 | spareilleux |
+| [#994](https://github.com/GuitarAlchemist/Demerzel/pull/994) | feat: govern Gaia epistemic research proposals | 135d | UNKNOWN | 1 | spareilleux |
+| [#734](https://github.com/GuitarAlchemist/Demerzel/pull/734) | feat(assets): ComfyUI Slice 0 — governed generative-asset pipeline (sc | 162d | UNKNOWN | 3 | spareilleux |
 
 ## Install-audit fleet score
 
@@ -117,6 +117,6 @@ _No open PRs._
 
 ---
 
-_Generated: 2026-12-27T12:19:23.159669+00:00 UTC_
+_Generated: 2026-12-28T15:03:07.848793+00:00 UTC_
 
-_Commit: `937dcadddd85`_
+_Commit: `f910e9abaf35`_
