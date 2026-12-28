@@ -1,0 +1,85 @@
+namespace model
+
+pub fn valid_mask(m: i64) -> bool { m >= 0 && m <= 4095 }
+
+pub fn rotate(m: u32, shift: i64) -> u32 {
+    let n = ((shift % 12 + 12) % 12).to_u32()
+    ((m << n) | (m >> (12 - n))) & 4095
+}
+
+pub fn mirror(m: u32) -> u32 {
+    let r: u32 = 0
+    for i: u32 in 0..12 {
+        if (m & (1u32 << i)) != 0 { r |= 1u32 << ((12 - i) % 12) }
+    }
+    r
+}
+
+pub fn tprime(m: u32) -> u32 {
+    let min = m
+    for n: i64 in 1..12 {
+        let t = rotate(m,n)
+        if t < min { min = t }
+    }
+    min
+}
+
+pub fn prime(m: u32) -> u32 {
+    let a = tprime(m)
+    let b = tprime(mirror(m))
+    if a < b { a } else { b }
+}
+
+// Reference oracle moves individual set members, not a rotation of the packed mask.
+pub fn oracle(m: u32, shift: i64, inverted: bool) -> u32 {
+    let result: u32 = 0
+    for i: i64 in 0..12 {
+        if (m & (1u32 << i.to_u32())) != 0 {
+            let pitch = if inverted { -i } else { i }
+            let j = ((pitch + shift) % 12 + 12) % 12
+            result |= 1u32 << j.to_u32()
+        }
+    }
+    result
+}
+
+test "all 4096 GA masks and signed shifts" {
+    let nt: u32 = 0
+    let ni: u32 = 0
+    for m: u32 in 0..4096 {
+        let at = m
+        let ai = m
+        for n: i64 in -12..12 {
+            let t = oracle(m,n,false)
+            let i = oracle(m,n,true)
+            assert rotate(m,n) == t
+            if t < at { at = t }
+            if t < ai { ai = t }
+            if i < ai { ai = i }
+        }
+        assert rotate(m,-2147483648) == oracle(m,-2147483648,false)
+        assert rotate(m,2147483647) == oracle(m,2147483647,false)
+        assert mirror(m) == oracle(m,0,true)
+        assert tprime(m) == at
+        assert prime(m) == ai
+        if m == at { nt += 1 }
+        if m == ai { ni += 1 }
+    }
+    assert nt == 352
+    assert ni == 224
+}
+
+test "boundary and conventional triads" {
+    assert !valid_mask(-1)
+    assert !valid_mask(4096)
+    assert !valid_mask(-2147483648)
+    assert !valid_mask(2147483647)
+    assert valid_mask(0) && valid_mask(4095)
+    assert rotate(1,-1) == 2048
+    assert rotate(1,12) == 1
+    assert rotate(4095,-27) == 4095
+    assert tprime(145) != tprime(137)
+    assert prime(145) == prime(137)
+    assert rotate(1,2147483647) == 128
+    assert rotate(1,-2147483648) == 16
+}

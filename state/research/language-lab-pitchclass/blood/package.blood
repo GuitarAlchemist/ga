@@ -1,0 +1,5 @@
+Package {
+    name: "model"
+    version: "0.1.0"
+    entry: "model.main"
+}
