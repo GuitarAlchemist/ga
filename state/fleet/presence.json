@@ -1,16 +1,16 @@
 {
   "schema": "presence-snapshot-v0.1.0",
-  "generated_at": "2026-12-27T06:07:24.111412Z",
+  "generated_at": "2026-12-28T11:58:15.804039Z",
   "repo": "GuitarAlchemist/ga",
-  "overall": "green",
+  "overall": "yellow",
   "limbs": [
     {
       "id": "lane:jules-router",
       "kind": "delegation-lane",
       "workflow": "jules-auto-delegate.yml",
       "status": "green",
-      "last_heartbeat": "2026-12-26T13:06:42Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/51951978120",
+      "last_heartbeat": "2026-12-27T13:20:36Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/52114707284",
       "detail": "latest completed run: success"
     },
     {
@@ -18,8 +18,8 @@
       "kind": "delegation-lane",
       "workflow": "claude.yml",
       "status": "green",
-      "last_heartbeat": "2026-12-27T00:02:24Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/52028722702",
+      "last_heartbeat": "2026-12-27T17:56:50Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/52148567150",
       "detail": "latest completed run: skipped"
     },
     {
@@ -44,10 +44,10 @@
       "id": "sensor:ecosystem-health",
       "kind": "sensor",
       "workflow": "ecosystem-health.yml",
-      "status": "green",
-      "last_heartbeat": "2026-12-27T02:08:07Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/52042290723",
-      "detail": "latest completed run: success"
+      "status": "yellow",
+      "last_heartbeat": "2026-12-28T03:17:23Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/52215730824",
+      "detail": "stale: last run 2026-12-28T03:17:23Z, expected cadence ~240 min"
     },
     {
       "id": "sensor:quality-snapshot",
@@ -63,8 +63,8 @@
       "kind": "sensor",
       "workflow": "fleet-status.yml",
       "status": "green",
-      "last_heartbeat": "2026-12-27T01:14:47Z",
-      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/52036650179",
+      "last_heartbeat": "2026-12-27T12:18:48Z",
+      "evidence": "https://github.com/GuitarAlchemist/ga/actions/runs/52107418586",
       "detail": "latest completed run: success"
     },
     {
