@@ -409,6 +409,13 @@ jobs:
     - name: Test the security scan check
       run: pwsh -NoProfile -File Scripts/check-vulnerable-packages.test.ps1
 
+    # Swap and rollback stop a server on the developer's machine, often from Windows PowerShell 5.1
+    - name: Test the blue/green slot scripts
+      run: |
+        pwsh -NoProfile -File Scripts/ga-slots.test.ps1
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        powershell -NoProfile -ExecutionPolicy Bypass -File Scripts/ga-slots.test.ps1
+
     # dotnet list package exits 0 even when it finds a vulnerable package. The script fails on one that
     # .github/vulnerability-baseline.txt doesn't list, and puts the table of vulnerable packages in the job summary
     - name: Run security scan

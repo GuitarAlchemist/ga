@@ -10,10 +10,15 @@ $ErrorActionPreference = "Stop"
 . "$PSScriptRoot\lib\SlotState.ps1"
 
 # Check if already running
-$existing = Get-GaApiProcess
+try {
+    $existing = Assert-GaApiServer
+} catch {
+    Write-Host "NOT STARTED: $($_.Exception.Message)" -ForegroundColor Red
+    exit 1
+}
 if ($existing) {
     Write-Host "GaApi is already running (PID $($existing.Id))" -ForegroundColor Yellow
-    Write-Host "  Use Stop-Process -Name GaApi to stop it first." -ForegroundColor Gray
+    Write-Host "  Use Stop-Process -Id $($existing.Id) to stop it first." -ForegroundColor Gray
     exit 0
 }
 
@@ -26,33 +31,21 @@ if (-not (Test-Junction $activePath)) {
 }
 
 $active = Get-ActiveSlot
-$slotDir = Join-Path $activePath "net11.0"
-$dll = Join-Path $slotDir "GaApi.dll"
-
-if (-not (Test-Path $dll)) {
-    Write-Host "ERROR: GaApi.dll not found at $dll" -ForegroundColor Red
-    Write-Host "  Run ga-build.ps1 to build, or ga-bootstrap.ps1 to set up." -ForegroundColor Yellow
+try {
+    $build = Get-SlotBuild -Slot $active
+} catch {
+    Write-Host "NOT STARTED: $($_.Exception.Message)" -ForegroundColor Red
     exit 1
 }
 
-# Ensure runtime config files exist (build redirect sometimes misses these)
-$debugDir = Join-Path (Get-GaApiBinPath) "Debug\net11.0"
-foreach ($f in @("GaApi.runtimeconfig.json", "GaApi.deps.json")) {
-    $target = Join-Path $slotDir $f
-    $source = Join-Path $debugDir $f
-    if (-not (Test-Path $target) -and (Test-Path $source)) {
-        Copy-Item $source $target
-        Write-Host "  Copied missing $f from Debug" -ForegroundColor Gray
-    }
-}
-
 Write-Host "Starting GaApi from $active slot..." -ForegroundColor Cyan
-Start-Process -FilePath "dotnet" -ArgumentList $dll,"--urls","http://localhost:5232" -WindowStyle Hidden
+$launch = Start-GaApiServer -Build $build
 
-if (Test-ServerHealth -TimeoutSeconds $HealthTimeout) {
-    $proc = Get-GaApiProcess
-    Write-Host "Server running (PID $($proc.Id)) on http://localhost:5232" -ForegroundColor Green
+if (Test-ServerHealth -Launch $launch -TimeoutSeconds $HealthTimeout) {
+    Write-Host "Server running (PID $($launch.Process.Id)) on http://localhost:5232" -ForegroundColor Green
+    exit 0
 } else {
     Write-Host "Server started but health check timed out after ${HealthTimeout}s" -ForegroundColor Yellow
     Write-Host "  Check logs or try: curl http://localhost:5232/api" -ForegroundColor Gray
+    exit 1
 }

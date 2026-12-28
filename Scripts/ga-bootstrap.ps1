@@ -90,6 +90,9 @@ if (Test-Path $debugPath) {
     try { $state.slots.blue.commitHash = (git -C $Script:SolutionRoot rev-parse --short HEAD 2>$null) } catch { }
 }
 Set-SlotState -State $state
+if (Test-Path $debugPath) {
+    Set-SlotBuildRecord -Slot "blue" -Framework $Script:BuildFramework -Commit $state.slots.blue.commitHash
+}
 Write-Host "  .slot-state.json created" -ForegroundColor Gray
 
 # Step 6: Tag baseline
