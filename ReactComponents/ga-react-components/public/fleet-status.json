@@ -76,10 +76,10 @@
     }
   ],
   "meta": {
-    "commitSha": "f910e9abaf35e7f84a473ff5510bf32991e6ea3d",
-    "generatedAt": "2026-12-28T15:03:07.848793+00:00",
+    "commitSha": "80206d5373d16a86d982bc26d3a8c1dcefe1bf48",
+    "generatedAt": "2026-12-28T20:46:00.775115+00:00",
     "repoCount": 5,
-    "totalPRs": 51
+    "totalPRs": 57
   },
   "repos": [
     {
@@ -113,8 +113,20 @@
         "verdict": "warn"
       },
       "name": "ga",
-      "prCount": 29,
+      "prCount": 30,
       "prs": [
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-12-28T17:29:21Z",
+          "failingChecks": 0,
+          "headRef": "gaia/language-lab-pitchclass-20261228",
+          "isDraft": true,
+          "mergeable": "UNKNOWN",
+          "number": 1024,
+          "title": "Research: C# / Blood / Rattle pitch-class language lab",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/1024"
+        },
         {
           "ageDays": 1,
           "author": "spareilleux",
@@ -140,7 +152,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/1022"
         },
         {
-          "ageDays": 1,
+          "ageDays": 2,
           "author": "spareilleux",
           "createdAt": "2026-12-26T20:33:47Z",
           "failingChecks": 1,
@@ -152,7 +164,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/1021"
         },
         {
-          "ageDays": 1,
+          "ageDays": 2,
           "author": "spareilleux",
           "createdAt": "2026-12-26T20:26:47Z",
           "failingChecks": 1,
@@ -176,7 +188,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/1018"
         },
         {
-          "ageDays": 2,
+          "ageDays": 3,
           "author": "spareilleux",
           "createdAt": "2026-12-25T16:18:43Z",
           "failingChecks": 2,
@@ -188,7 +200,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/1017"
         },
         {
-          "ageDays": 2,
+          "ageDays": 3,
           "author": "spareilleux",
           "createdAt": "2026-12-25T16:18:23Z",
           "failingChecks": 2,
@@ -200,7 +212,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/1016"
         },
         {
-          "ageDays": 7,
+          "ageDays": 8,
           "author": "spareilleux",
           "createdAt": "2026-12-20T16:53:11Z",
           "failingChecks": 1,
@@ -308,7 +320,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/962"
         },
         {
-          "ageDays": 28,
+          "ageDays": 29,
           "author": "spareilleux",
           "createdAt": "2026-11-29T19:31:13Z",
           "failingChecks": 1,
@@ -320,7 +332,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/960"
         },
         {
-          "ageDays": 28,
+          "ageDays": 29,
           "author": "spareilleux",
           "createdAt": "2026-11-29T18:01:12Z",
           "failingChecks": 1,
@@ -344,7 +356,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/909"
         },
         {
-          "ageDays": 42,
+          "ageDays": 43,
           "author": "spareilleux",
           "createdAt": "2026-11-15T15:34:57Z",
           "failingChecks": 0,
@@ -404,7 +416,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/851"
         },
         {
-          "ageDays": 67,
+          "ageDays": 68,
           "author": "spareilleux",
           "createdAt": "2026-10-21T16:58:52Z",
           "failingChecks": 0,
@@ -477,10 +489,70 @@
         "verdict": "pass"
       },
       "name": "ix",
-      "prCount": 10,
+      "prCount": 15,
       "prs": [
         {
-          "ageDays": 17,
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-12-28T19:08:08Z",
+          "failingChecks": 0,
+          "headRef": "research/ix-dag-general-native-only",
+          "isDraft": true,
+          "mergeable": "MERGEABLE",
+          "number": 577,
+          "title": "Research: independent native-only developer-cycle refinement",
+          "url": "https://github.com/GuitarAlchemist/ix/pull/577"
+        },
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-12-28T19:01:41Z",
+          "failingChecks": 5,
+          "headRef": "research/ix-dag-general-blood-coupon",
+          "isDraft": true,
+          "mergeable": "MERGEABLE",
+          "number": 576,
+          "title": "Research: general DAG identity and matched Blood developer loop",
+          "url": "https://github.com/GuitarAlchemist/ix/pull/576"
+        },
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-12-28T18:47:56Z",
+          "failingChecks": 5,
+          "headRef": "research/ix-dag-blood-coupon",
+          "isDraft": true,
+          "mergeable": "MERGEABLE",
+          "number": 575,
+          "title": "Research: bounded Rust and Blood DAG parity coupon",
+          "url": "https://github.com/GuitarAlchemist/ix/pull/575"
+        },
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-12-28T18:33:11Z",
+          "failingChecks": 0,
+          "headRef": "research/ix-rea-blood-coupon",
+          "isDraft": true,
+          "mergeable": "MERGEABLE",
+          "number": 574,
+          "title": "Research: REA + Blood evidence-predicate feasibility coupon",
+          "url": "https://github.com/GuitarAlchemist/ix/pull/574"
+        },
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-12-28T17:50:28Z",
+          "failingChecks": 0,
+          "headRef": "codex/ix-pipeline-observer-20261228",
+          "isDraft": true,
+          "mergeable": "MERGEABLE",
+          "number": 573,
+          "title": "Add opt-in pipeline stage observation hook",
+          "url": "https://github.com/GuitarAlchemist/ix/pull/573"
+        },
+        {
+          "ageDays": 18,
           "author": "spareilleux",
           "createdAt": "2026-12-10T17:39:34Z",
           "failingChecks": 0,
@@ -552,7 +624,7 @@
           "url": "https://github.com/GuitarAlchemist/ix/pull/563"
         },
         {
-          "ageDays": 42,
+          "ageDays": 43,
           "author": "spareilleux",
           "createdAt": "2026-11-15T15:29:51Z",
           "failingChecks": 3,
@@ -634,7 +706,7 @@
           "failingChecks": 0,
           "headRef": "feat/evolve-constraint-check",
           "isDraft": false,
-          "mergeable": "MERGEABLE",
+          "mergeable": "UNKNOWN",
           "number": 392,
           "title": "feat: check the constraints that name code against the code",
           "url": "https://github.com/GuitarAlchemist/tars/pull/392"
@@ -646,7 +718,7 @@
           "failingChecks": 0,
           "headRef": "feat/evolve-api-teacher",
           "isDraft": false,
-          "mergeable": "MERGEABLE",
+          "mergeable": "UNKNOWN",
           "number": 381,
           "title": "feat: let evolve's teacher run on a paid API with openai:, gemini: or anthropic:",
           "url": "https://github.com/GuitarAlchemist/tars/pull/381"
@@ -658,7 +730,7 @@
           "failingChecks": 0,
           "headRef": "docs/fsproj-not-a-one-way-door",
           "isDraft": false,
-          "mergeable": "MERGEABLE",
+          "mergeable": "UNKNOWN",
           "number": 346,
           "title": "docs: stop calling a project file a one-way door",
           "url": "https://github.com/GuitarAlchemist/tars/pull/346"
@@ -670,7 +742,7 @@
           "failingChecks": 0,
           "headRef": "fix/required-check-runs-on-stacked-prs",
           "isDraft": false,
-          "mergeable": "MERGEABLE",
+          "mergeable": "UNKNOWN",
           "number": 337,
           "title": "fix: let the required check run on a pull request that is not based on main",
           "url": "https://github.com/GuitarAlchemist/tars/pull/337"
@@ -682,7 +754,7 @@
           "failingChecks": 0,
           "headRef": "ci/merge-queue-deploy-key",
           "isDraft": false,
-          "mergeable": "MERGEABLE",
+          "mergeable": "UNKNOWN",
           "number": 319,
           "title": "ci: push to main over the deploy key, and run CI under the merge queue",
           "url": "https://github.com/GuitarAlchemist/tars/pull/319"
@@ -754,7 +826,7 @@
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/1084"
         },
         {
-          "ageDays": 135,
+          "ageDays": 136,
           "author": "spareilleux",
           "createdAt": "2026-08-14T18:13:24Z",
           "failingChecks": 1,
