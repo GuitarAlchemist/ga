@@ -42,8 +42,15 @@
       ]
     },
     "tars": {
-      "command": "C:/Users/spare/source/repos/tars/v2/src/Tars.Interface.Cli/bin/Release/net10.0/Tars.Interface.Cli.exe",
+      "command": "dotnet",
       "args": [
+        "run",
+        "--project",
+        "C:/Users/spare/source/repos/tars/v2/src/Tars.Interface.Cli/Tars.Interface.Cli.fsproj",
+        "-c",
+        "Release",
+        "--no-build",
+        "--",
         "mcp",
         "server"
       ]
