@@ -13,7 +13,7 @@ using GA.Domain.Services.Tonal.Cadences;
 [TestFixture]
 public class ConfigFileLocatorTests
 {
-    private const string BaseDir = @"C:\app\bin\Debug\net10.0";
+    private const string BaseDir = @"C:\app\bin\Debug\net11.0";
     private const string CurDir = @"C:\work";
 
     private static IEnumerable<TestCaseData> LegacyProbeLists()

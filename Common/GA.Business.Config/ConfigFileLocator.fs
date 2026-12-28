@@ -33,8 +33,8 @@ module ConfigFileLocator =
           Path.Combine(baseDir, "..", "..", "..", "..", "Common", "GA.Business.Config", name)
           Path.Combine(baseDir, "..", "..", "..", "..", "..", "Common", "GA.Business.Config", name)
           Path.Combine(baseDir, "..", "..", "..", "Common", "GA.Business.Config", name)
-          Path.Combine(baseDir, "bin", "Debug", "net10.0", name)
-          Path.Combine(baseDir, "bin", "Release", "net10.0", name)
+          Path.Combine(baseDir, "bin", "Debug", "net11.0", name)
+          Path.Combine(baseDir, "bin", "Release", "net11.0", name)
           Path.Combine(__SOURCE_DIRECTORY__, name) ]
 
     let private candidatePaths (name: string) : string list =

@@ -14,7 +14,7 @@ env:
   # Pinned SHA (explicit imports > implicit inheritance) — same ref tars runs;
   # brings the harness-audit command and --trace evidence support.
   AGENT_BLACKBOX_REF: "90ed651c73a296c13c9b4953754a2f4898ac4114"
-  DOTNET_VERSION: "10.0.1xx"
+  DOTNET_VERSION: "11.0.1xx"
   VERIFY_COMMAND: >-
     dotnet test AllProjects.slnx
     --filter "TestCategory!=Integration&TestCategory!=RequiresModel"

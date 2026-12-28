@@ -24,14 +24,14 @@ public sealed class TestWebApplicationFactory(bool pinProviders = true) : WebApp
         builder.UseContentRoot(contentRoot);
 
         // CI guard: the WebApplicationFactory auto-loads the static-web-assets manifest,
-        // which references obj/<Config>/net10.0/compressed/ as a ContentRoot. The Release
+        // which references obj/<Config>/net11.0/compressed/ as a ContentRoot. The Release
         // build in CI does not always materialize that directory (only created when MSBuild
         // has assets to compress), so PhysicalFileProvider throws DirectoryNotFoundException
         // before any test method runs and the entire fixture flunks. Pre-create the dir for
         // both build configurations — empty is fine, the manifest just needs the path to exist.
         foreach (var config in new[] { "Debug", "Release" })
         {
-            var compressedDir = Path.Combine(contentRoot, "obj", config, "net10.0", "compressed");
+            var compressedDir = Path.Combine(contentRoot, "obj", config, "net11.0", "compressed");
             Directory.CreateDirectory(compressedDir);
         }
 

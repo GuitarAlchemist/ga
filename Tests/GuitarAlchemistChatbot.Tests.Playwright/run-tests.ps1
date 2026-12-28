@@ -46,7 +46,7 @@ Write-ColorOutput $Blue @"
 if ($Install)
 {
     Write-ColorOutput $Yellow "Installing Playwright browsers..."
-    $binPath = "bin/Debug/net10.0"
+    $binPath = "bin/Debug/net11.0"
 
     if (Test-Path "$binPath/playwright.ps1")
     {

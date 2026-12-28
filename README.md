@@ -1,6 +1,6 @@
 # Guitar Alchemist
 
-AI-augmented music theory and guitar learning platform — **.NET 10 / C# 14 backend**, **F# DSL** for music theory primitives, **React 18 + Vite frontend**, Aspire-orchestrated. Part of a four-repo ecosystem (`ga` + [`ix`](https://github.com/GuitarAlchemist/ix) Rust ML + [`Demerzel`](https://github.com/GuitarAlchemist/Demerzel) governance + [`tars`](https://github.com/GuitarAlchemist/tars) F# theory validator).
+AI-augmented music theory and guitar learning platform — **.NET 11 / C# 15 backend**, **F# DSL** for music theory primitives, **React 18 + Vite frontend**, Aspire-orchestrated. Part of a four-repo ecosystem (`ga` + [`ix`](https://github.com/GuitarAlchemist/ix) Rust ML + [`Demerzel`](https://github.com/GuitarAlchemist/Demerzel) governance + [`tars`](https://github.com/GuitarAlchemist/tars) F# theory validator).
 
 > **Agent-facing canonical docs:** [`CLAUDE.md`](./CLAUDE.md) (~70 lines, breadcrumb-style) and [`AGENTS.md`](./AGENTS.md) (full development guidelines).
 

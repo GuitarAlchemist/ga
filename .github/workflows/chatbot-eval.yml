@@ -167,8 +167,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$EVAL_DIR"
-          nohup dotnet Apps/ga-server/GaApi/bin/Release/net10.0/GaApi.dll \
-            --contentRoot Apps/ga-server/GaApi/bin/Release/net10.0 > "$EVAL_DIR/gaapi.log" 2>&1 &
+          nohup dotnet Apps/ga-server/GaApi/bin/Release/net11.0/GaApi.dll \
+            --contentRoot Apps/ga-server/GaApi/bin/Release/net11.0 > "$EVAL_DIR/gaapi.log" 2>&1 &
           for i in $(seq 1 120); do
             if curl -sf "$GAAPI_URL/api/chatbot/status" > /dev/null; then echo "GaApi is up after ${i}s"; exit 0; fi
             sleep 1

@@ -87,7 +87,7 @@ $dotnetVersion = dotnet --version 2> $null
 if (-not $dotnetVersion)
 {
     Write-Host "✗ .NET SDK not found!" -ForegroundColor Red
-    Write-Info "Please install .NET 9 SDK from https://dotnet.microsoft.com/download"
+    Write-Info "Please install .NET 11 SDK from https://dotnet.microsoft.com/download"
     exit 1
 }
 Write-Success ".NET SDK $dotnetVersion found"

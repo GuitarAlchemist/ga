@@ -10,7 +10,7 @@ public class BenchmarkCommand
         AnsiConsole.MarkupLine("[bold cyan]Running Vector Search Benchmark...[/]");
 
         // Locate the Benchmark project path
-        // Ascend from Tools/GaDataCLI/bin/Debug/net10.0 to root
+        // Ascend from Tools/GaDataCLI/bin/Debug/net11.0 to root
         var currentDir = Directory.GetCurrentDirectory();
 
         // This is a naive search, assuming standard repo layout

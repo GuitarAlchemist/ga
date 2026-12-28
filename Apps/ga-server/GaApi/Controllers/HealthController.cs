@@ -17,6 +17,7 @@ using Path = System.IO.Path;
 [Produces("application/json")]
 public class HealthController(
     IHealthCheckService healthCheck,
+    IConfiguration configuration,
     ILogger<HealthController> logger)
     : ControllerBase
 {
@@ -70,6 +71,10 @@ public class HealthController(
     /// <summary>
     ///     Simple health check endpoint for load balancers
     /// </summary>
+    /// <remarks>
+    ///     Scripts/ga-swap.ps1 passes the slot's build and launch IDs on the command line and expects them back,
+    ///     to know that the server it just started is the one that answers.
+    /// </remarks>
     /// <returns>Simple OK response if service is healthy</returns>
     /// <response code="200">Service is healthy</response>
     /// <response code="503">Service is unhealthy</response>
@@ -84,7 +89,13 @@ public class HealthController(
 
             if (health.Status == "Healthy")
             {
-                return Ok(new { status = "OK", timestamp = DateTime.UtcNow });
+                return Ok(new
+                {
+                    status = "OK",
+                    timestamp = DateTime.UtcNow,
+                    buildId = configuration["Slot:BuildId"],
+                    launchId = configuration["Slot:LaunchId"]
+                });
             }
 
             return StatusCode(503, new { status = "Unhealthy", timestamp = DateTime.UtcNow });

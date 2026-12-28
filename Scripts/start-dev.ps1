@@ -6,20 +6,31 @@ $repoRoot = Split-Path $PSScriptRoot -Parent
 
 Write-Host "Starting GA Dev Stack..." -ForegroundColor Cyan
 
-# Kill any existing instances
-Get-Process -Name "dotnet" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -match "GaApi" } | Stop-Process -Force -ErrorAction SilentlyContinue
-Get-Process -Name "GaApi" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-Start-Sleep 2
+. "$repoRoot\Scripts\lib\SlotState.ps1"
+$slot = Get-SlotTarget
+if (-not $slot) { $slot = "blue" }  # fallback if .slot-target is missing
+
+# The server of this checkout, if one runs. It is stopped before the build only when it locks that slot's files,
+# and then only once the code compiles elsewhere (bin\Debug).
+try {
+    $server = Assert-GaApiServer
+    if ($server -and (Get-IdentitySlot $server).Slot -eq $slot) {
+        dotnet build "$repoRoot\Apps\ga-server\GaApi\GaApi.csproj" -c Debug | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "GaApi does not build. The running server was left alone." }
+        Stop-GaApiServer -Server $server
+        $server = $null
+    }
+} catch {
+    Write-Host "  NOT STARTED: $($_.Exception.Message)" -ForegroundColor Red
+    exit 1
+}
 
 # Build GaApi to the current slot target, then launch the slot exe directly.
 # `dotnet run` doesn't work here because the slot OutputPath override (in
 # Directory.Build.targets) doesn't reach TargetPath, so dotnet run looks at
-# bin\Debug\net10.0\ instead of bin\<slot>\net10.0\ and fails. We respect the
+# bin\Debug\net11.0\ instead of bin\<slot>\net11.0\ and fails. We respect the
 # existing .slot-target value rather than forcing it — the deploy workflow
 # (ga-build.ps1) controls slot semantics; dev just builds to whatever's set.
-. "$repoRoot\Scripts\lib\SlotState.ps1"
-$slot = Get-SlotTarget
-if (-not $slot) { $slot = "blue" }  # fallback if .slot-target is missing
 Write-Host "  [Build] GaApi -> $slot slot..." -ForegroundColor Cyan
 # UseBlueGreenSlots=true activates the OutputPath redirect in
 # Directory.Build.targets that writes outputs (including
@@ -28,9 +39,19 @@ Write-Host "  [Build] GaApi -> $slot slot..." -ForegroundColor Cyan
 # silently launches an old binary or crashes on a stale
 # static-web-asset manifest pointing at packages that no longer exist.
 dotnet build "$repoRoot\Apps\ga-server\GaApi\GaApi.csproj" -c Debug -p:UseBlueGreenSlots=true | Out-Null
-$gaApiExe = "$repoRoot\Apps\ga-server\GaApi\bin\$slot\net10.0\GaApi.exe"
-if (-not (Test-Path $gaApiExe)) {
-    Write-Host "  [Build] FAILED — $gaApiExe not found" -ForegroundColor Red
+$buildFailed = $LASTEXITCODE -ne 0
+$gaApiExe = "$repoRoot\Apps\ga-server\GaApi\bin\$slot\net11.0\GaApi.exe"
+if ($buildFailed -or -not (Test-Path $gaApiExe)) {
+    Write-Host "  [Build] FAILED: run dotnet build to see why. Not starting $gaApiExe" -ForegroundColor Red
+    exit 1
+}
+
+# The slot may be the one to roll back to: record what it holds now
+try {
+    if (Get-SlotState) { Set-SlotBuildRecord -Slot $slot -Framework $Script:BuildFramework -Commit "$(git -C $repoRoot rev-parse --short HEAD)" -ReportsIds }
+    Stop-GaApiServer -Server $server
+} catch {
+    Write-Host "  NOT STARTED: $($_.Exception.Message)" -ForegroundColor Red
     exit 1
 }
 
@@ -79,7 +100,9 @@ try {
     while ($true) {
         Start-Sleep 30
         # Check GaApi
-        if ($gaApiJob.State -ne "Running") {
+        $replaced = $true  # By ga-swap, for example: then leave the new server alone
+        if ($gaApiJob.State -ne "Running") { try { $replaced = $null -ne (Assert-GaApiServer) } catch { } }
+        if (-not $replaced) {
             Write-Host "  [!] GaApi died, restarting..." -ForegroundColor Red
             $gaApiJob = Start-Job -ScriptBlock {
                 Set-Location "$using:repoRoot\Apps\ga-server\GaApi"

@@ -196,6 +196,7 @@ todos/
 # Blue/Green deployment state files
 .slot-target
 .slot-state.json
+.slot-server.json
 .slot-lock
 
 # OPTIC-K generated index (build artifact, ~660MB)
