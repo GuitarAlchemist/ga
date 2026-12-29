@@ -10,7 +10,7 @@
             <option value="-i" />
             <option value="--rm" />
             <option value="-e" />
-            <option value="MESHY_API_KEY=msy_ntI4R9Qk4x4c9v7BDvH6wJ7cwcyUUvMAMr0S" />
+            <option value="MESHY_API_KEY=YOUR_API_KEY_HERE" />
             <option value="ga-meshy-mcp" />
             <option value="npm" />
             <option value="start" />

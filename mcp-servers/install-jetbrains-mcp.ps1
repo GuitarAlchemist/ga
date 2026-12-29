@@ -120,7 +120,7 @@ $DesiredAugmentServers = @{
     "mongodb" = @{ command = "npx"; args = @("-y", "@modelcontextprotocol/server-mongodb", "mongodb://localhost:27017"); disabled = $false; autoApprove = @(); alwaysAllow = @() }
     "redis"   = @{ command = "npx"; args = @("-y", "redis-mcp-server", "--url", "redis://127.0.0.1:6379"); disabled = $false; autoApprove = @(); alwaysAllow = @() }
     "blender" = @{ command = "uvx"; args = @("blender-mcp"); disabled = $false; autoApprove = @(); alwaysAllow = @() }
-    "meshy-ai" = @{ command = "python"; args = @("C:/Users/spare/source/repos/ga/mcp-servers/meshy-ai/src/server.py"); env = @{ MESHY_API_KEY = "msy_ntI4R9Qk4x4c9v7BDvH6wJ7cwcyUUvMAMr0S" }; disabled = $false; autoApprove = @(); alwaysAllow = @() }
+    "meshy-ai" = @{ command = "python"; args = @("C:/Users/spare/source/repos/ga/mcp-servers/meshy-ai/src/server.py"); env = @{ MESHY_API_KEY = $env:MESHY_API_KEY }; disabled = $false; autoApprove = @(); alwaysAllow = @() }
 }
 
 # Load existing settings or initialize
@@ -252,7 +252,7 @@ if ($SuccessCount -gt 0) {
     Write-Host "  1. meshy-ai (Python)" -ForegroundColor Gray
     Write-Host "     - Command: python" -ForegroundColor Gray
     Write-Host "     - Script: C:/Users/spare/source/repos/ga/mcp-servers/meshy-ai/src/server.py" -ForegroundColor Gray
-    Write-Host "     - API Key: msy_ntI4R9Qk4x4c9v7BDvH6wJ7cwcyUUvMAMr0S" -ForegroundColor Gray
+    Write-Host "     - API Key: read from the MESHY_API_KEY environment variable" -ForegroundColor Gray
     Write-Host ""
     Write-Host "  2. mongodb (NPX)" -ForegroundColor Gray
     Write-Host "     - Command: npx -y @modelcontextprotocol/server-mongodb mongodb://localhost:27017" -ForegroundColor Gray

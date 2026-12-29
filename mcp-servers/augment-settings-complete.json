@@ -54,7 +54,7 @@
         "-i",
         "--rm",
         "-e",
-        "MESHY_API_KEY=msy_ntI4R9Qk4x4c9v7BDvH6wJ7cwcyUUvMAMr0S",
+        "MESHY_API_KEY=YOUR_API_KEY_HERE",
         "ga-meshy-mcp",
         "npm",
         "start"

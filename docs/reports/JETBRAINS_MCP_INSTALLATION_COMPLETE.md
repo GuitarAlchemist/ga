@@ -59,7 +59,7 @@ mcp-servers/
   </option>
   <option name="env">
     <map>
-      <entry key="MESHY_API_KEY" value="msy_ntI4R9Qk4x4c9v7BDvH6wJ7cwcyUUvMAMr0S" />
+      <entry key="MESHY_API_KEY" value="YOUR_API_KEY_HERE" />
     </map>
   </option>
   <option name="disabled" value="false" />
@@ -67,7 +67,7 @@ mcp-servers/
 ```
 
 ### Environment Variables
-- **MESHY_API_KEY**: `msy_ntI4R9Qk4x4c9v7BDvH6wJ7cwcyUUvMAMr0S`
+- **MESHY_API_KEY**: `YOUR_API_KEY_HERE`
 - **MCP_PORT**: `8081`
 - **TASK_TIMEOUT**: `300` seconds
 

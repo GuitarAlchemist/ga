@@ -193,7 +193,7 @@ $results += Test-McpServer -Name "godot" -Command "node" -Arguments @("C:/Users/
 
 # Test 5: Meshy AI
 $results += Test-McpServer -Name "meshy-ai" -Command "python" -Arguments @("C:/Users/spare/source/repos/ga/mcp-servers/meshy-ai/src/server.py") -Env @{
-    "MESHY_API_KEY" = "msy_ntI4R9Qk4x4c9v7BDvH6wJ7cwcyUUvMAMr0S"
+    "MESHY_API_KEY" = $env:MESHY_API_KEY
 }
 
 # Summary

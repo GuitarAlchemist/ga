@@ -33,7 +33,7 @@ All MCP (Model Context Protocol) servers are now properly registered and synchro
 - **Purpose**: Generate 3D models using AI, create meshes from text/images
 - **Command**: `python`
 - **Args**: `["C:/Users/spare/source/repos/ga/mcp-servers/meshy-ai/src/server.py"]`
-- **Environment**: `MESHY_API_KEY=msy_ntI4R9Qk4x4c9v7BDvH6wJ7cwcyUUvMAMr0S`
+- **Environment**: `MESHY_API_KEY=YOUR_API_KEY_HERE`
 - **Status**: ✅ Registered on all platforms
 
 ---
