@@ -11,7 +11,7 @@ type GaAction =
   | { type: 'SET_DIATONIC'; chords: readonly ChordInContext[] }
   | { type: 'SET_SCALE'; notes: readonly ScaleNote[] }
   | { type: 'SET_PHASE'; phase: GaAgentState['analysisPhase'] }
-  | { type: 'SET_ERROR'; error: string | null };
+  | { type: 'RUN_FAILED'; error: string };
 
 function gaReducer(state: GaAgentState, action: GaAction): GaAgentState {
   switch (action.type) {
@@ -20,7 +20,7 @@ function gaReducer(state: GaAgentState, action: GaAction): GaAgentState {
     case 'SET_DIATONIC': return { ...state, diatonicChords: action.chords };
     case 'SET_SCALE':    return { ...state, scaleNotes: action.notes };
     case 'SET_PHASE':    return { ...state, analysisPhase: action.phase };
-    case 'SET_ERROR':    return { ...state, lastError: action.error };
+    case 'RUN_FAILED':   return { ...state, analysisPhase: 'idle', lastError: action.error };
     default: return state;
   }
 }
@@ -58,6 +58,13 @@ export function useGAAgent(endpointUrl: string): UseGAAgentReturn {
 
     setIsStreaming(true);
     dispatch({ type: 'RESET' });
+
+    let settled = false;
+    const fail = (error: string) => {
+      settled = true;
+      dispatch({ type: 'RUN_FAILED', error });
+      setIsStreaming(false);
+    };
 
     // Add user message to thread
     agent.addMessage({ role: 'user', content: userMessage, id: crypto.randomUUID() } as Message);
@@ -104,21 +111,33 @@ export function useGAAgent(endpointUrl: string): UseGAAgentReturn {
         },
 
         onRunFinishedEvent() {
+          settled = true;
           dispatch({ type: 'SET_PHASE', phase: 'complete' });
           setIsStreaming(false);
         },
 
+        // The server reports its failures as a RUN_ERROR event; the SDK sends an abort
+        // while streaming through the same event, with the code 'abort'.
+        onRunErrorEvent({ event }) {
+          if (event.code === 'abort') settled = true;
+          else fail(event.message);
+        },
+
+        // Everything that breaks the request itself: unreachable server, HTTP error, bad stream.
         onRunFailed({ error }) {
-          dispatch({ type: 'SET_ERROR', error: error.message });
-          setIsStreaming(false);
+          if (error.name === 'AbortError') settled = true;
+          else fail(error.message);
           return { stopPropagation: true };
         },
       }
     );
+
+    if (!settled) fail('The connection closed before the answer was complete.');
   }, []);
 
   const abort = useCallback(() => {
     agentRef.current?.abortRun();
+    dispatch({ type: 'SET_PHASE', phase: 'idle' });
     setIsStreaming(false);
   }, []);
 
