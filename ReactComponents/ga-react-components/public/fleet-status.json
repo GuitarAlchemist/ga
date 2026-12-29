@@ -76,10 +76,10 @@
     }
   ],
   "meta": {
-    "commitSha": "62ed32f4ca9f95bde719e4c2e47ed0e6c8117caa",
-    "generatedAt": "2026-12-28T22:27:29.781121+00:00",
+    "commitSha": "b3621f94365c3a98d1cdf06bfff18d44a13c0b50",
+    "generatedAt": "2026-12-29T14:11:37.479508+00:00",
     "repoCount": 5,
-    "totalPRs": 57
+    "totalPRs": 58
   },
   "repos": [
     {
@@ -113,8 +113,20 @@
         "verdict": "warn"
       },
       "name": "ga",
-      "prCount": 30,
+      "prCount": 31,
       "prs": [
+        {
+          "ageDays": 0,
+          "author": "spareilleux",
+          "createdAt": "2026-12-29T02:25:26Z",
+          "failingChecks": 0,
+          "headRef": "fix/remove-exposed-meshy-key",
+          "isDraft": true,
+          "mergeable": "MERGEABLE",
+          "number": 1027,
+          "title": "fix(security): remove the Meshy API key from tracked files",
+          "url": "https://github.com/GuitarAlchemist/ga/pull/1027"
+        },
         {
           "ageDays": 0,
           "author": "spareilleux",
@@ -122,13 +134,13 @@
           "failingChecks": 0,
           "headRef": "gaia/language-lab-pitchclass-20261228",
           "isDraft": true,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 1024,
           "title": "Research: C# / Blood / Rattle pitch-class language lab",
           "url": "https://github.com/GuitarAlchemist/ga/pull/1024"
         },
         {
-          "ageDays": 1,
+          "ageDays": 2,
           "author": "spareilleux",
           "createdAt": "2026-12-26T23:19:59Z",
           "failingChecks": 0,
@@ -158,7 +170,7 @@
           "failingChecks": 1,
           "headRef": "fix/chatbot-qa-honest-verdicts",
           "isDraft": true,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 1021,
           "title": "fix(chatbot-qa): tell an outage from a wrong answer, and land the daily snapshot",
           "url": "https://github.com/GuitarAlchemist/ga/pull/1021"
@@ -170,13 +182,13 @@
           "failingChecks": 1,
           "headRef": "chore/dotnet-11",
           "isDraft": true,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 1020,
           "title": "chore: migrate GA to .NET 11",
           "url": "https://github.com/GuitarAlchemist/ga/pull/1020"
         },
         {
-          "ageDays": 2,
+          "ageDays": 3,
           "author": "spareilleux",
           "createdAt": "2026-12-26T05:41:40Z",
           "failingChecks": 2,
@@ -194,7 +206,7 @@
           "failingChecks": 2,
           "headRef": "feat/routing-french",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 1017,
           "title": "test(routing): add a French held-out routing set and bake-off overrides",
           "url": "https://github.com/GuitarAlchemist/ga/pull/1017"
@@ -206,7 +218,7 @@
           "failingChecks": 2,
           "headRef": "fix/regenerate-atonal-families",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 1016,
           "title": "fix(atonal): regenerate the modal families with canonical Forte labels",
           "url": "https://github.com/GuitarAlchemist/ga/pull/1016"
@@ -218,13 +230,13 @@
           "failingChecks": 1,
           "headRef": "chore/group-experiments",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 1014,
           "title": "chore(repo): group root experiments, archive notebooks, document the demos",
           "url": "https://github.com/GuitarAlchemist/ga/pull/1014"
         },
         {
-          "ageDays": 16,
+          "ageDays": 17,
           "author": "app/claude",
           "createdAt": "2026-12-12T03:20:51Z",
           "failingChecks": 0,
@@ -236,7 +248,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/1003"
         },
         {
-          "ageDays": 18,
+          "ageDays": 19,
           "author": "spareilleux",
           "createdAt": "2026-12-10T05:03:51Z",
           "failingChecks": 0,
@@ -248,7 +260,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/998"
         },
         {
-          "ageDays": 18,
+          "ageDays": 19,
           "author": "spareilleux",
           "createdAt": "2026-12-10T04:47:31Z",
           "failingChecks": 0,
@@ -260,7 +272,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/996"
         },
         {
-          "ageDays": 20,
+          "ageDays": 21,
           "author": "spareilleux",
           "createdAt": "2026-12-08T01:54:13Z",
           "failingChecks": 0,
@@ -272,7 +284,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/991"
         },
         {
-          "ageDays": 22,
+          "ageDays": 23,
           "author": "spareilleux",
           "createdAt": "2026-12-06T01:35:31Z",
           "failingChecks": 1,
@@ -284,7 +296,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/983"
         },
         {
-          "ageDays": 26,
+          "ageDays": 27,
           "author": "spareilleux",
           "createdAt": "2026-12-02T03:11:36Z",
           "failingChecks": 1,
@@ -296,19 +308,19 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/978"
         },
         {
-          "ageDays": 26,
+          "ageDays": 27,
           "author": "spareilleux",
           "createdAt": "2026-12-02T02:42:58Z",
           "failingChecks": 1,
           "headRef": "ci/routing-eval-scope-failsafe",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 976,
           "title": "ci(routing-eval): run the eval when the scope job fails",
           "url": "https://github.com/GuitarAlchemist/ga/pull/976"
         },
         {
-          "ageDays": 27,
+          "ageDays": 28,
           "author": "spareilleux",
           "createdAt": "2026-12-01T02:34:25Z",
           "failingChecks": 3,
@@ -344,13 +356,13 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/956"
         },
         {
-          "ageDays": 40,
+          "ageDays": 41,
           "author": "spareilleux",
           "createdAt": "2026-11-17T23:11:44Z",
           "failingChecks": 1,
           "headRef": "chore/864-delete-webblazorapp",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 909,
           "title": "chore(apps): delete GA.WebBlazorApp, which cannot build (#864 cleanup, 3/3)",
           "url": "https://github.com/GuitarAlchemist/ga/pull/909"
@@ -368,7 +380,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/859"
         },
         {
-          "ageDays": 43,
+          "ageDays": 44,
           "author": "spareilleux",
           "createdAt": "2026-11-14T22:37:49Z",
           "failingChecks": 1,
@@ -380,7 +392,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/858"
         },
         {
-          "ageDays": 44,
+          "ageDays": 45,
           "author": "app/claude",
           "createdAt": "2026-11-14T03:15:28Z",
           "failingChecks": 0,
@@ -392,7 +404,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/854"
         },
         {
-          "ageDays": 44,
+          "ageDays": 45,
           "author": "app/claude",
           "createdAt": "2026-11-14T03:06:25Z",
           "failingChecks": 0,
@@ -404,7 +416,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/853"
         },
         {
-          "ageDays": 46,
+          "ageDays": 47,
           "author": "spareilleux",
           "createdAt": "2026-11-12T00:09:00Z",
           "failingChecks": 1,
@@ -428,7 +440,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/840"
         },
         {
-          "ageDays": 69,
+          "ageDays": 70,
           "author": "spareilleux",
           "createdAt": "2026-10-20T03:36:58Z",
           "failingChecks": 1,
@@ -440,7 +452,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/839"
         },
         {
-          "ageDays": 85,
+          "ageDays": 86,
           "author": "spareilleux",
           "createdAt": "2026-10-04T03:41:20Z",
           "failingChecks": 0,
@@ -452,7 +464,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/807"
         },
         {
-          "ageDays": 88,
+          "ageDays": 89,
           "author": "spareilleux",
           "createdAt": "2026-09-30T23:34:07Z",
           "failingChecks": 0,
@@ -464,7 +476,7 @@
           "url": "https://github.com/GuitarAlchemist/ga/pull/779"
         },
         {
-          "ageDays": 94,
+          "ageDays": 95,
           "author": "spareilleux",
           "createdAt": "2026-09-25T13:36:46Z",
           "failingChecks": 2,
@@ -510,7 +522,7 @@
           "failingChecks": 5,
           "headRef": "research/ix-dag-general-blood-coupon",
           "isDraft": true,
-          "mergeable": "MERGEABLE",
+          "mergeable": "UNKNOWN",
           "number": 576,
           "title": "Research: general DAG identity and matched Blood developer loop",
           "url": "https://github.com/GuitarAlchemist/ix/pull/576"
@@ -522,7 +534,7 @@
           "failingChecks": 5,
           "headRef": "research/ix-dag-blood-coupon",
           "isDraft": true,
-          "mergeable": "MERGEABLE",
+          "mergeable": "UNKNOWN",
           "number": 575,
           "title": "Research: bounded Rust and Blood DAG parity coupon",
           "url": "https://github.com/GuitarAlchemist/ix/pull/575"
@@ -534,7 +546,7 @@
           "failingChecks": 0,
           "headRef": "research/ix-rea-blood-coupon",
           "isDraft": true,
-          "mergeable": "MERGEABLE",
+          "mergeable": "UNKNOWN",
           "number": 574,
           "title": "Research: REA + Blood evidence-predicate feasibility coupon",
           "url": "https://github.com/GuitarAlchemist/ix/pull/574"
@@ -558,13 +570,13 @@
           "failingChecks": 0,
           "headRef": "claude/issue-570-20261210-0446",
           "isDraft": true,
-          "mergeable": "MERGEABLE",
+          "mergeable": "UNKNOWN",
           "number": 572,
           "title": "feat(ixctl): explicit cloud assignment selection and evidence display (#570 slice 1)",
           "url": "https://github.com/GuitarAlchemist/ix/pull/572"
         },
         {
-          "ageDays": 18,
+          "ageDays": 19,
           "author": "spareilleux",
           "createdAt": "2026-12-10T05:03:56Z",
           "failingChecks": 0,
@@ -576,7 +588,7 @@
           "url": "https://github.com/GuitarAlchemist/ix/pull/571"
         },
         {
-          "ageDays": 19,
+          "ageDays": 20,
           "author": "spareilleux",
           "createdAt": "2026-12-09T05:52:05Z",
           "failingChecks": 0,
@@ -588,19 +600,19 @@
           "url": "https://github.com/GuitarAlchemist/ix/pull/569"
         },
         {
-          "ageDays": 39,
+          "ageDays": 40,
           "author": "spareilleux",
           "createdAt": "2026-11-19T03:31:36Z",
           "failingChecks": 0,
           "headRef": "feat/ix-origami-cp-reader",
           "isDraft": false,
-          "mergeable": "MERGEABLE",
+          "mergeable": "UNKNOWN",
           "number": 567,
           "title": "feat(ix-origami): read the .cp crease-pattern format",
           "url": "https://github.com/GuitarAlchemist/ix/pull/567"
         },
         {
-          "ageDays": 41,
+          "ageDays": 42,
           "author": "spareilleux",
           "createdAt": "2026-11-17T13:48:41Z",
           "failingChecks": 1,
@@ -612,7 +624,7 @@
           "url": "https://github.com/GuitarAlchemist/ix/pull/565"
         },
         {
-          "ageDays": 41,
+          "ageDays": 42,
           "author": "spareilleux",
           "createdAt": "2026-11-17T00:36:49Z",
           "failingChecks": 0,
@@ -630,37 +642,37 @@
           "failingChecks": 3,
           "headRef": "feat/ixforge-mobile-catalog",
           "isDraft": true,
-          "mergeable": "CONFLICTING",
+          "mergeable": "UNKNOWN",
           "number": 546,
           "title": "feat(ixforge): mobile catalog, tool states, pinning, optional names and widget traits (stacked on #544)",
           "url": "https://github.com/GuitarAlchemist/ix/pull/546"
         },
         {
-          "ageDays": 43,
+          "ageDays": 44,
           "author": "app/openai-code-agent",
           "createdAt": "2026-11-15T00:44:38Z",
           "failingChecks": 0,
           "headRef": "codex/ixforge-counter-access-r1-create-shared-counter",
           "isDraft": true,
-          "mergeable": "MERGEABLE",
+          "mergeable": "UNKNOWN",
           "number": 543,
           "title": "Document authorized remote path for IX Forge shared counter creation (no code/data mutation)",
           "url": "https://github.com/GuitarAlchemist/ix/pull/543"
         },
         {
-          "ageDays": 43,
+          "ageDays": 44,
           "author": "app/anthropic-code-agent",
           "createdAt": "2026-11-15T00:44:33Z",
           "failingChecks": 0,
           "headRef": "claude/ixforge-counter-access-r1-create-shared-counter",
           "isDraft": true,
-          "mergeable": "MERGEABLE",
+          "mergeable": "UNKNOWN",
           "number": 542,
           "title": "IXFORGE-COUNTER-ACCESS-R1: investigation \u2014 no authorized non-Desktop path to create the shared \u00ab Lectures \u00bb counter",
           "url": "https://github.com/GuitarAlchemist/ix/pull/542"
         },
         {
-          "ageDays": 43,
+          "ageDays": 44,
           "author": "spareilleux",
           "createdAt": "2026-11-14T23:55:54Z",
           "failingChecks": 0,
@@ -688,10 +700,10 @@
       "prCount": 6,
       "prs": [
         {
-          "ageDays": 1,
+          "ageDays": 2,
           "author": "spareilleux",
           "createdAt": "2026-12-26T23:19:29Z",
-          "failingChecks": 2,
+          "failingChecks": 1,
           "headRef": "chore/dotnet-11",
           "isDraft": true,
           "mergeable": "MERGEABLE",
@@ -700,7 +712,7 @@
           "url": "https://github.com/GuitarAlchemist/tars/pull/432"
         },
         {
-          "ageDays": 76,
+          "ageDays": 77,
           "author": "spareilleux",
           "createdAt": "2026-10-13T02:09:29Z",
           "failingChecks": 0,
@@ -712,7 +724,7 @@
           "url": "https://github.com/GuitarAlchemist/tars/pull/392"
         },
         {
-          "ageDays": 85,
+          "ageDays": 86,
           "author": "spareilleux",
           "createdAt": "2026-10-04T07:19:24Z",
           "failingChecks": 0,
@@ -724,7 +736,7 @@
           "url": "https://github.com/GuitarAlchemist/tars/pull/381"
         },
         {
-          "ageDays": 90,
+          "ageDays": 91,
           "author": "spareilleux",
           "createdAt": "2026-09-29T03:17:50Z",
           "failingChecks": 0,
@@ -736,7 +748,7 @@
           "url": "https://github.com/GuitarAlchemist/tars/pull/346"
         },
         {
-          "ageDays": 91,
+          "ageDays": 92,
           "author": "spareilleux",
           "createdAt": "2026-09-28T05:06:46Z",
           "failingChecks": 0,
@@ -748,7 +760,7 @@
           "url": "https://github.com/GuitarAlchemist/tars/pull/337"
         },
         {
-          "ageDays": 94,
+          "ageDays": 95,
           "author": "spareilleux",
           "createdAt": "2026-09-25T13:36:49Z",
           "failingChecks": 0,
@@ -778,25 +790,25 @@
       "prCount": 6,
       "prs": [
         {
-          "ageDays": 94,
+          "ageDays": 95,
           "author": "spareilleux",
           "createdAt": "2026-09-25T12:30:30Z",
           "failingChecks": 1,
           "headRef": "ci/merge-queue",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 1126,
           "title": "ci: run under the merge queue",
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/1126"
         },
         {
-          "ageDays": 98,
+          "ageDays": 99,
           "author": "spareilleux",
           "createdAt": "2026-09-21T03:02:23Z",
           "failingChecks": 1,
           "headRef": "codex/gaia76-continuity-consumer-r0",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 1114,
           "title": "feat(contracts): validate Gaia continuity receipts",
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/1114"
@@ -808,19 +820,19 @@
           "failingChecks": 1,
           "headRef": "feat/596-pr-lifecycle-markov",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 1088,
           "title": "feat(seldon): first PR-lifecycle Markov transitions artifact + schema binding (#596)",
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/1088"
         },
         {
-          "ageDays": 105,
+          "ageDays": 106,
           "author": "spareilleux",
           "createdAt": "2026-09-14T13:05:50Z",
           "failingChecks": 1,
           "headRef": "ci/registry-check-gate",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 1084,
           "title": "ci(registry-check): gate capability-registry breaking changes with ix-registry-check",
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/1084"
@@ -832,7 +844,7 @@
           "failingChecks": 1,
           "headRef": "codex/epistemic-research-governance",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 994,
           "title": "feat: govern Gaia epistemic research proposals",
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/994"
@@ -844,7 +856,7 @@
           "failingChecks": 3,
           "headRef": "feat/comfyui-slice0-asset-pipeline",
           "isDraft": false,
-          "mergeable": "UNKNOWN",
+          "mergeable": "MERGEABLE",
           "number": 734,
           "title": "feat(assets): ComfyUI Slice 0 \u2014 governed generative-asset pipeline (scaffolding)",
           "url": "https://github.com/GuitarAlchemist/Demerzel/pull/734"
