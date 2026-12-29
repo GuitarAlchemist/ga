@@ -42,6 +42,7 @@ public sealed unsafe class OptickIndexReader : IDisposable
     private const uint SupportedVersion = 4;
     private const ushort ExpectedEndian = 0xFEFF;
     private const int InstrumentCount = 3;
+    private const int FixedHeaderLength = 120; // up to and including meta_len; the weights that follow are not read
     private static readonly byte[] MagicBytes = "OPTK"u8.ToArray();
 
     private readonly MemoryMappedFile _mmf;
@@ -59,81 +60,116 @@ public sealed unsafe class OptickIndexReader : IDisposable
 
     public OptickIndexReader(string path)
     {
-        _mmf = MemoryMappedFile.CreateFromFile(
-            path, FileMode.Open, mapName: null, capacity: 0, MemoryMappedFileAccess.Read);
-        _accessor = _mmf.CreateViewAccessor(0, 0, MemoryMappedFileAccess.Read);
-
-        byte* ptr = null;
-        _accessor.SafeMemoryMappedViewHandle.AcquirePointer(ref ptr);
-        _basePtr = ptr + _accessor.PointerOffset;
-
-        // ── Parse header ────────────────────────────────────────────
-        // layout: magic(4) version(4) header_size(4) schema_hash(4) endian(2) _r(2)
-        //         dim(4) count(8) instruments(1) _pad(7) instr_offsets(3*16)
-        //         meta_offsets_off(8) vectors_off(8) meta_off(8) meta_len(8)
-        //         weights(112*4)
-        var magic = new ReadOnlySpan<byte>(_basePtr, 4);
-        if (!magic.SequenceEqual(MagicBytes))
-            throw new InvalidDataException("OPTK magic bytes missing — wrong file or corrupt.");
-
-        var version = ReadU32(4);
-        if (version != SupportedVersion)
-            throw new InvalidDataException($"Unsupported OPTK version {version} (expected {SupportedVersion}).");
-
-        var schemaHash = ReadU32(12);
-        if (schemaHash != EmbeddingSchema.SchemaHashV4)
-            throw new InvalidDataException(
-                $"OPTK schema hash mismatch: file=0x{schemaHash:X8} code=0x{EmbeddingSchema.SchemaHashV4:X8}. " +
-                "Rebuild index after schema change.");
-
-        var endian = ReadU16(16);
-        if (endian != ExpectedEndian)
-            throw new InvalidDataException("OPTK endian marker mismatch.");
-
-        var dim = ReadU32(20);
-        if (dim != Dimension)
-            throw new InvalidDataException($"OPTK dimension mismatch: file={dim} expected={Dimension}.");
-
-        _count = (long)ReadU64(24);
-
-        _instrumentRanges = new (long, long)[InstrumentCount];
-        long vectorBytesPerEntry = Dimension * sizeof(float);
-        long cursor = 40;
-        long vectorsOffsetFromHeader = 0;
-        for (var i = 0; i < InstrumentCount; i++)
+        var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        try
         {
-            var byteOff = (long)ReadU64(cursor);
-            var cnt = (long)ReadU64(cursor + 8);
-            _instrumentRanges[i] = (byteOff, cnt);
-            cursor += 16;
-            if (i == 0) vectorsOffsetFromHeader = byteOff; // first group starts at vectors_offset
+            // The file's own length: a view's capacity can be rounded up to a whole memory page.
+            var fileLength = (ulong)file.Length;
+            if (fileLength < FixedHeaderLength)
+                throw new InvalidDataException(
+                    $"OPTK header is incomplete: the file holds {fileLength} bytes of {FixedHeaderLength}. Copy or rebuild the index.");
+
+            _mmf = MemoryMappedFile.CreateFromFile(
+                file, mapName: null, capacity: 0, MemoryMappedFileAccess.Read, HandleInheritability.None, leaveOpen: false);
+            _accessor = _mmf.CreateViewAccessor(0, 0, MemoryMappedFileAccess.Read);
+
+            byte* ptr = null;
+            _accessor.SafeMemoryMappedViewHandle.AcquirePointer(ref ptr);
+            _basePtr = ptr + _accessor.PointerOffset;
+
+            // ── Parse header ────────────────────────────────────────────
+            // layout: magic(4) version(4) header_size(4) schema_hash(4) endian(2) _r(2)
+            //         dim(4) count(8) instruments(1) _pad(7) instr_offsets(3*16)
+            //         meta_offsets_off(8) vectors_off(8) meta_off(8) meta_len(8)
+            //         weights(112*4)
+            var magic = new ReadOnlySpan<byte>(_basePtr, 4);
+            if (!magic.SequenceEqual(MagicBytes))
+                throw new InvalidDataException("OPTK magic bytes missing — wrong file or corrupt.");
+
+            var version = ReadU32(4);
+            if (version != SupportedVersion)
+                throw new InvalidDataException($"Unsupported OPTK version {version} (expected {SupportedVersion}).");
+
+            var schemaHash = ReadU32(12);
+            if (schemaHash != EmbeddingSchema.SchemaHashV4)
+                throw new InvalidDataException(
+                    $"OPTK schema hash mismatch: file=0x{schemaHash:X8} code=0x{EmbeddingSchema.SchemaHashV4:X8}. " +
+                    "Rebuild index after schema change.");
+
+            var endian = ReadU16(16);
+            if (endian != ExpectedEndian)
+                throw new InvalidDataException("OPTK endian marker mismatch.");
+
+            var dim = ReadU32(20);
+            if (dim != Dimension)
+                throw new InvalidDataException($"OPTK dimension mismatch: file={dim} expected={Dimension}.");
+
+            _count = (long)ReadU64(24);
+
+            _instrumentRanges = new (long, long)[InstrumentCount];
+            long vectorBytesPerEntry = Dimension * sizeof(float);
+            long cursor = 40;
+            long vectorsOffsetFromHeader = 0;
+            for (var i = 0; i < InstrumentCount; i++)
+            {
+                var byteOff = (long)ReadU64(cursor);
+                var cnt = (long)ReadU64(cursor + 8);
+                _instrumentRanges[i] = (byteOff, cnt);
+                cursor += 16;
+                if (i == 0) vectorsOffsetFromHeader = byteOff; // first group starts at vectors_offset
+            }
+
+            _metadataOffsetsStart = (long)ReadU64(cursor); cursor += 8;
+            var vectorsOffset = (long)ReadU64(cursor); cursor += 8;
+            _metadataStart = (long)ReadU64(cursor); cursor += 8;
+            _metadataLength = (long)ReadU64(cursor);
+
+            // Reading past the end of the mapping kills the process, so refuse a truncated file here.
+            RequireSection("metadata offsets", _metadataOffsetsStart, _count, sizeof(ulong), fileLength);
+            RequireSection("vectors", vectorsOffset, _count, vectorBytesPerEntry, fileLength);
+            RequireSection("metadata", _metadataStart, _metadataLength, 1, fileLength);
+
+            _vectors = (float*)(_basePtr + vectorsOffset);
+
+            // Convert byte-offset instrument ranges into voicing-index ranges.
+            for (var i = 0; i < InstrumentCount; i++)
+            {
+                var (byteOff, cnt) = _instrumentRanges[i];
+                var firstIndex = (byteOff - vectorsOffset) / vectorBytesPerEntry;
+                _instrumentRanges[i] = (firstIndex, cnt);
+            }
+
+            // Warm the OS page cache so the first search doesn't pay 30–400 ms of soft page
+            // faults across the 161 MB vector region. Windows-only (Win8+); silent no-op on
+            // other platforms or older Windows. Opt-out via GA_OPTICK_NO_PREFETCH=1 for tests
+            // that want to measure cold-cache behavior.
+            if (Environment.GetEnvironmentVariable("GA_OPTICK_NO_PREFETCH") != "1"
+                && OperatingSystem.IsWindowsVersionAtLeast(6, 2))
+            {
+                var vectorsByteLength = (long)_count * vectorBytesPerEntry;
+                TryPrefetch((IntPtr)_vectors, (ulong)vectorsByteLength);
+            }
         }
-
-        _metadataOffsetsStart = (long)ReadU64(cursor); cursor += 8;
-        var vectorsOffset = (long)ReadU64(cursor); cursor += 8;
-        _metadataStart = (long)ReadU64(cursor); cursor += 8;
-        _metadataLength = (long)ReadU64(cursor);
-
-        _vectors = (float*)(_basePtr + vectorsOffset);
-
-        // Convert byte-offset instrument ranges into voicing-index ranges.
-        for (var i = 0; i < InstrumentCount; i++)
+        catch
         {
-            var (byteOff, cnt) = _instrumentRanges[i];
-            var firstIndex = (byteOff - vectorsOffset) / vectorBytesPerEntry;
-            _instrumentRanges[i] = (firstIndex, cnt);
+            // Release the file, so that a refused index can be replaced without a restart.
+            Dispose();
+            file.Dispose();
+            throw;
         }
+    }
 
-        // Warm the OS page cache so the first search doesn't pay 30–400 ms of soft page
-        // faults across the 161 MB vector region. Windows-only (Win8+); silent no-op on
-        // other platforms or older Windows. Opt-out via GA_OPTICK_NO_PREFETCH=1 for tests
-        // that want to measure cold-cache behavior.
-        if (Environment.GetEnvironmentVariable("GA_OPTICK_NO_PREFETCH") != "1"
-            && OperatingSystem.IsWindowsVersionAtLeast(6, 2))
-        {
-            var vectorsByteLength = (long)_count * vectorBytesPerEntry;
-            TryPrefetch((IntPtr)_vectors, (ulong)vectorsByteLength);
-        }
+    /// <summary>
+    ///     Throws unless <paramref name="count"/> items of <paramref name="itemSize"/> bytes fit in the file from
+    ///     <paramref name="offset"/>. Divides the space left instead of multiplying, so a corrupt count cannot wrap
+    ///     around to a small size; a value above <see cref="long.MaxValue"/> arrives negative and is refused too.
+    /// </summary>
+    private static void RequireSection(string name, long offset, long count, long itemSize, ulong fileLength)
+    {
+        if ((ulong)offset <= fileLength && (ulong)count <= (fileLength - (ulong)offset) / (ulong)itemSize) return;
+        throw new InvalidDataException(
+            $"OPTK file is truncated or corrupt: the {name} section ({(ulong)count} x {itemSize} bytes at offset " +
+            $"{(ulong)offset}) does not fit in {fileLength} bytes. Copy or rebuild the index.");
     }
 
     private static void TryPrefetch(IntPtr address, ulong byteLength)
@@ -214,8 +250,8 @@ public sealed unsafe class OptickIndexReader : IDisposable
             _accessor.SafeMemoryMappedViewHandle.ReleasePointer();
             _basePtr = null;
         }
-        _accessor.Dispose();
-        _mmf.Dispose();
+        _accessor?.Dispose(); // both are null when the constructor refuses the file early
+        _mmf?.Dispose();
     }
 
     private uint ReadU32(long off) => MemoryMarshal.Read<uint>(new ReadOnlySpan<byte>(_basePtr + off, 4));
