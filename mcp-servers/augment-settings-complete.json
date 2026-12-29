@@ -22,44 +22,9 @@
       "autoApprove": [],
       "alwaysAllow": []
     },
-    "redis": {
-      "command": "docker",
-      "args": [
-        "run",
-        "-i",
-        "--rm",
-        "--network=ga_ga-network",
-        "node:18-alpine",
-        "npx",
-        "-y",
-        "redis-mcp-server",
-        "--url",
-        "redis://ga-falkordb:6379"
-      ],
-      "disabled": false,
-      "autoApprove": [],
-      "alwaysAllow": []
-    },
     "blender": {
       "command": "uvx",
       "args": ["blender-mcp"],
-      "disabled": false,
-      "autoApprove": [],
-      "alwaysAllow": []
-    },
-    "meshy-ai": {
-      "command": "docker",
-      "args": [
-        "run",
-        "-i",
-        "--rm",
-        "-e",
-        "MESHY_API_KEY=msy_ntI4R9Qk4x4c9v7BDvH6wJ7cwcyUUvMAMr0S",
-        "ga-meshy-mcp",
-        "npm",
-        "start"
-      ],
-      "env": {},
       "disabled": false,
       "autoApprove": [],
       "alwaysAllow": []

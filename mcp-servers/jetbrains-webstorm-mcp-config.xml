@@ -2,26 +2,6 @@
   <component name="McpToolsStoreService">
     <mcpServers>
       <mcpServer>
-        <option name="name" value="meshy-ai" />
-        <option name="command" value="docker" />
-        <option name="args">
-          <list>
-            <option value="run" />
-            <option value="-i" />
-            <option value="--rm" />
-            <option value="-e" />
-            <option value="MESHY_API_KEY=msy_ntI4R9Qk4x4c9v7BDvH6wJ7cwcyUUvMAMr0S" />
-            <option value="ga-meshy-mcp" />
-            <option value="npm" />
-            <option value="start" />
-          </list>
-        </option>
-        <option name="env">
-          <map />
-        </option>
-        <option name="disabled" value="false" />
-      </mcpServer>
-      <mcpServer>
         <option name="name" value="mongodb" />
         <option name="command" value="docker" />
         <option name="args">
@@ -35,28 +15,6 @@
             <option value="-y" />
             <option value="@modelcontextprotocol/server-mongodb" />
             <option value="mongodb://admin:changeme@ga-mongodb:27017" />
-          </list>
-        </option>
-        <option name="env">
-          <map />
-        </option>
-        <option name="disabled" value="false" />
-      </mcpServer>
-      <mcpServer>
-        <option name="name" value="redis" />
-        <option name="command" value="docker" />
-        <option name="args">
-          <list>
-            <option value="run" />
-            <option value="-i" />
-            <option value="--rm" />
-            <option value="--network=ga_ga-network" />
-            <option value="node:18-alpine" />
-            <option value="npx" />
-            <option value="-y" />
-            <option value="redis-mcp-server" />
-            <option value="--url" />
-            <option value="redis://ga-falkordb:6379" />
           </list>
         </option>
         <option name="env">

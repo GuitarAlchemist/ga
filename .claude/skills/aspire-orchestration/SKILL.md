@@ -1,6 +1,6 @@
 ---
 name: aspire-orchestration
-description: "Use when touching AllProjects.AppHost/Program.cs, debugging service startup, or onboarding a new dependency. Knows GA's Aspire AppHost topology (MongoDB, Redis, FalkorDB, GaApi, microservices, ga-client, MCP, Python sidecars), how connection strings flow via WithReference, and how to add new .NET projects, Python containers, or infrastructure resources. Invoke for Aspire, AppHost, DistributedApplication, AddProject, AddRedis, AddMongoDB, WithReference, start-all.ps1, Aspire dashboard."
+description: "Use when touching AllProjects.AppHost/Program.cs, debugging service startup, or onboarding a new dependency. Knows GA's Aspire AppHost topology (MongoDB, Redis, GaApi, microservices, ga-client, MCP, Python sidecars), how connection strings flow via WithReference, and how to add new .NET projects, Python containers, or infrastructure resources. Invoke for Aspire, AppHost, DistributedApplication, AddProject, AddRedis, AddMongoDB, WithReference, start-all.ps1, Aspire dashboard."
 license: MIT
 metadata:
   version: "1.0.0"
@@ -26,9 +26,7 @@ The dashboard is the canonical place to discover ports, follow logs, and trigger
 | Resource | Kind | Notes |
 |---|---|---|
 | `redis` | container | Redis + RedisCommander UI; data volume `ga-redis-data` |
-| `falkordb` | container | Redis-compatible graph DB for Graphiti; **port 6380** (avoids conflict with Docker/WSL Redis on 6379); volume `ga-falkordb-data` |
 | `mongodb` | container | MongoDB + MongoExpress UI; volume `ga-mongodb-data`; database `guitar-alchemist` |
-| `graphiti-service` | Python container | Temporal knowledge graph; port 8000; bound to `mongoDatabase` + `falkordb` |
 | `hand-pose-service` | Python container | MediaPipe hand pose; port 8081 |
 | `sound-bank-service` | Python container | MusicGen-based sound gen; port 8082; bound to `redis` + `mongoDatabase`; sample volume `ga-sound-samples` |
 | `music-theory-service` | .NET project | Microservice (port 7001 in launchSettings) |
@@ -87,11 +85,11 @@ builder.AddContainer("my-py-service", "my-py-service")
     .WithExternalHttpEndpoints();
 ```
 
-Pick a host port that doesn't collide with existing ones (8000 graphiti, 8081 hand-pose, 8082 sound-bank).
+Pick a host port that doesn't collide with existing ones (8081 hand-pose, 8082 sound-bank).
 
 ### A new infrastructure container
 
-Use the Aspire `Add*` extensions where one exists (`AddRedis`, `AddMongoDB`, `AddPostgres`, etc.). For anything else, fall back to `AddContainer` with an explicit image name + port mapping, like `falkordb`.
+Use the Aspire `Add*` extensions where one exists (`AddRedis`, `AddMongoDB`, `AddPostgres`, etc.). For anything else, fall back to `AddContainer` with an explicit image name + port mapping.
 
 ## Common failure modes
 

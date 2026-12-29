@@ -51,7 +51,7 @@ These docs exist in `docs/architecture/` today (status reflects each doc's own f
 
 These per-subsystem deep-dives were intended but **do not exist yet** — do not link to these paths until the files exist. Until then, [audit-2026-04-25.md](audit-2026-04-25.md) and [apps-and-processes.md](apps-and-processes.md) cover this ground:
 
-- `data-storage.md` — OPTIC-K mmap, MongoDB collections, FalkorDB, Qdrant, config YAMLs.
+- `data-storage.md` — OPTIC-K mmap, MongoDB collections, Qdrant, config YAMLs.
 - `rag-pipeline.md` — voicing-grounded + knowledge-grounded chat, partitioned RAG, agent grounding.
 - `frontends.md` — React, Angular, CLIs, MCP servers.
 - `llm-providers.md` — IChatClient, IChatService, embeddings, TTS, selection rules.
@@ -77,7 +77,6 @@ flowchart LR
   subgraph Data
     optk[(OPTK mmap 175MB)]
     mongo[(MongoDB :27017)]
-    falkor[(FalkorDB :6379)]
     qdrant[(Qdrant :6333 ORPHAN)]
   end
 
@@ -96,7 +95,6 @@ flowchart LR
   api --> ollama
   api --> anthropic
   mcp --> optk
-  api --> falkor
 ```
 
 ## Status snapshot

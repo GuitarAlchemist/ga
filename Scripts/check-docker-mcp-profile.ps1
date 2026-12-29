@@ -67,23 +67,10 @@ else
     }
 }
 
-$catalog = docker mcp catalog show docker-mcp 2>&1
-$meshyInCatalog = ($catalog | Where-Object { (Remove-Ansi $_) -match "\bmeshy-ai\b" }).Count -gt 0
-
-Write-Host ""
-if ($meshyInCatalog)
-{
-    Write-Host "Meshy catalog status: available in Docker MCP catalog" -ForegroundColor Green
-}
-else
-{
-    Write-Host "Meshy catalog status: NOT in Docker MCP catalog (use local/custom bridge)" -ForegroundColor Yellow
-}
-
 Write-Host ""
 Write-Host "Container health snapshot:" -ForegroundColor Cyan
 $dockerPs = docker ps --format "{{.Names}}|{{.Status}}|{{.Ports}}" 2>$null
-$interesting = @("ga-mongodb", "ga-falkordb", "ga-meshy-mcp")
+$interesting = @("ga-mongodb")
 foreach ($name in $interesting)
 {
     $line = $dockerPs | Where-Object { $_ -like "$name|*" } | Select-Object -First 1
@@ -135,11 +122,7 @@ if (-not $mongoOk)
 }
 if (-not $redisOk)
 {
-    Write-Host "  Ensure Redis is running (container ga-falkordb or local redis)" -ForegroundColor Gray
-}
-if (-not $meshyInCatalog)
-{
-    Write-Host "  Use mcp-servers/meshy-ai as local/custom MCP bridge until catalog support exists" -ForegroundColor Gray
+    Write-Host "  Ensure Redis is running (local redis)" -ForegroundColor Gray
 }
 
 if ($missingServers.Count -gt 0 -or -not $mongoOk -or -not $redisOk)

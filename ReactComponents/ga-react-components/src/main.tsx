@@ -41,7 +41,6 @@ import SandDunesTest from './pages/SandDunesTest';
 import CheeseAvalancheTest from './pages/CheeseAvalancheTest';
 import StonehengeTest from './pages/StonehengeTest';
 import FluffyAnimalsTest from './pages/FluffyAnimalsTest';
-import { GraphitiDemo } from './components/GraphitiDemo/GraphitiDemo';
 import Guitar3DTest from './pages/Guitar3DTest';
 import HandAnimationTest from './pages/HandAnimationTest';
 import Models3DTest from './pages/Models3DTest';
@@ -342,22 +341,6 @@ const DemoApp = () => {
   );
 };
 
-const GraphitiDemoTest: React.FC = () => {
-  return (
-    <App>
-      <Container maxWidth="xl" sx={{ py: 4 }}>
-        <Typography variant="h4" component="h1" gutterBottom>
-          🎸 Graphiti Temporal Knowledge Graphs Demo
-        </Typography>
-        <Typography variant="body1" sx={{ mb: 3 }}>
-          Experience the power of temporal knowledge graphs for music learning with real-time AI recommendations and progress tracking.
-        </Typography>
-        <GraphitiDemo />
-      </Container>
-    </App>
-  );
-};
-
 // ── AG-UI pages ──────────────────────────────────────────────────────────────
 
 const GA_API_URL = import.meta.env.VITE_GA_API_URL ?? 'https://localhost:7001';
@@ -437,7 +420,6 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         <Route path="/test/guitar-fretboard" element={<App><GuitarFretboardTest /></App>} />
         <Route path="/test/webgpu-fretboard" element={<App><WebGPUFretboardTest /></App>} />
         <Route path="/test/capo" element={<App><CapoTest /></App>} />
-        <Route path="/test/graphiti-demo" element={<App><GraphitiDemoTest /></App>} />
         <Route path="/test/capo-model" element={<App><CapoModelTest /></App>} />
         <Route path="/test/bsp" element={<App><BSPTest /></App>} />
         <Route path="/test/music-hierarchy" element={<App><MusicHierarchyDemo /></App>} />

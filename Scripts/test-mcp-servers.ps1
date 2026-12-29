@@ -191,11 +191,6 @@ $results += Test-McpServer -Name "godot" -Command "node" -Arguments @("C:/Users/
     "GODOT_PATH" = "C:/Users/spare/Downloads/Godot_v4.5-stable_mono_win64/Godot_v4.5-stable_mono_win64/Godot_v4.5-stable_mono_win64.exe"
 }
 
-# Test 5: Meshy AI
-$results += Test-McpServer -Name "meshy-ai" -Command "python" -Arguments @("C:/Users/spare/source/repos/ga/mcp-servers/meshy-ai/src/server.py") -Env @{
-    "MESHY_API_KEY" = "msy_ntI4R9Qk4x4c9v7BDvH6wJ7cwcyUUvMAMr0S"
-}
-
 # Summary
 Write-Host "=" * 80 -ForegroundColor Cyan
 Write-Host "📊 Test Summary" -ForegroundColor Cyan

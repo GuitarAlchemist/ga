@@ -15,7 +15,6 @@ Tests/
 │   └── GuitarAlchemistChatbot.Tests/
 ├── Common/
 │   ├── GA.Business.Core.Tests/
-│   ├── GA.Business.Core.Graphiti.Tests/
 │   ├── GA.Core.Tests/
 │   ├── GA.InteractiveExtension.Tests/
 │   └── GA.MusicTheory.DSL.Tests/

@@ -78,14 +78,11 @@ services:
       - ASPNETCORE_URLS=http://+:8080;http://+:8081
       - MongoDB__ConnectionString=mongodb://admin:${MONGO_ROOT_PASSWORD:-changeme}@mongodb:27017
       - MongoDB__DatabaseName=guitaralchemist
-      - Graphiti__BaseUrl=http://graphiti-service:8000
       - Ollama__BaseUrl=http://ollama:11434
       - Ollama__Model=qwen:0.5b
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4317
     depends_on:
       mongodb:
-        condition: service_healthy
-      graphiti-service:
         condition: service_healthy
     volumes:
       - ./Common/GA.Business.ML/Documentation:/app/Documentation:ro
@@ -118,11 +115,8 @@ services:
       - MongoDB__ConnectionString=mongodb://admin:${MONGO_ROOT_PASSWORD:-changeme}@mongodb:27017
       - MongoDB__DatabaseName=guitaralchemist
       - GaApi__BaseUrl=http://gaapi:8080
-      - Graphiti__BaseUrl=http://graphiti-service:8000
     depends_on:
       gaapi:
-        condition: service_healthy
-      graphiti-service:
         condition: service_healthy
     networks:
       - ga-network
@@ -190,68 +184,6 @@ services:
     tmpfs:
       - /var/run/nginx
       - /var/cache/nginx
-
-  # ============================================
-  # FALKORDB (Graph Database for Graphiti)
-  # ============================================
-  falkordb:
-    image: falkordb/falkordb:4.0.0
-    container_name: ga-falkordb
-    restart: unless-stopped
-    ports:
-      - "6379:6379"
-      - "3000:3000"
-    volumes:
-      - falkordb-data:/data
-    networks:
-      - ga-network
-    healthcheck:
-      test: [ "CMD", "redis-cli", "-p", "6379", "ping" ]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
-    mem_limit: 512m
-    cpus: "1"
-
-  # ============================================
-  # GRAPHITI SERVICE (Knowledge Graph)
-  # ============================================
-  graphiti-service:
-    build:
-      context: ./Apps/ga-graphiti-service
-      dockerfile: Dockerfile
-    container_name: ga-graphiti-service
-    restart: unless-stopped
-    ports:
-      - "8000:8000"
-    environment:
-      - GRAPH_DB_TYPE=falkordb
-      - FALKORDB_HOST=falkordb
-      - FALKORDB_PORT=6379
-      - FALKORDB_DATABASE=graphiti
-      - OLLAMA_BASE_URL=http://ollama:11434/v1
-      - OLLAMA_CHAT_MODEL=qwen:0.5b
-      - OLLAMA_EMBEDDING_MODEL=nomic-embed-text
-      - MONGODB_CONNECTION_STRING=mongodb://admin:${MONGO_ROOT_PASSWORD:-changeme}@mongodb:27017
-      - MONGODB_DATABASE_NAME=guitaralchemist
-      - GRAPHITI_TELEMETRY_ENABLED=false
-      - SEMAPHORE_LIMIT=10
-    depends_on:
-      falkordb:
-        condition: service_healthy
-      mongodb:
-        condition: service_healthy
-    networks:
-      - ga-network
-    healthcheck:
-      test: [ "CMD", "curl", "-f", "http://localhost:8000/health" ]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
-    mem_limit: 1.5g
-    cpus: "1.5"
 
   # ============================================
   # JAEGER (Distributed Tracing - Optional)
@@ -329,36 +261,16 @@ services:
     command:
       - --transport=sse
       - --port=8811
-      - --servers=mongodb,redis,memory
+      - --servers=mongodb,memory
     ports:
       - "8811:8811"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - ga-network
-  # ============================================
-  # MESHY AI MCP SERVER (Custom Python Server)
-  # ============================================
-  meshy-mcp:
-    build:
-      context: ./mcp-servers/meshy-ai
-      dockerfile: Dockerfile
-    container_name: ga-meshy-mcp
-    restart: unless-stopped
-    environment:
-      - MESHY_API_KEY=${MESHY_API_KEY:-msy_ntI4R9Qk4x4c9v7BDvH6wJ7cwcyUUvMAMr0S}
-    # Command to run over SSE instead of standard IO if supported, 
-    # but the script may only support stdio by default.
-    # In stdio mode, Docker MCP Gateway can connect to it by executing docker run.
-    # We will keep the container running so it can be mapped or executed into.
-    command: ["tail", "-f", "/dev/null"] # Idle container for easy IDE stdio proxy
-    networks:
-      - ga-network
 
 volumes:
   mongodb-data:
-    driver: local
-  falkordb-data:
     driver: local
   qdrant-data:
     driver: local
