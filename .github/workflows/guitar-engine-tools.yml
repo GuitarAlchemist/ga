@@ -5,9 +5,9 @@ name: Guitar engine tools
 on:
   pull_request:
     paths:
-      - 'Rust/guitar-web-wasm-demo/rust-engine/**'
-      - 'Rust/guitar-web-wasm-demo/tools/damping-fit/**'
-      - 'Rust/guitar-web-wasm-demo/src/atoms/**'
+      - 'Experiments/Rust/guitar-web-wasm-demo/rust-engine/**'
+      - 'Experiments/Rust/guitar-web-wasm-demo/tools/damping-fit/**'
+      - 'Experiments/Rust/guitar-web-wasm-demo/src/atoms/**'
       - '.github/workflows/guitar-engine-tools.yml'
   workflow_dispatch:
 
@@ -28,7 +28,7 @@ jobs:
           targets: wasm32-unknown-unknown
 
       - name: Build engine WASM (release) and check size against the baseline
-        working-directory: Rust/guitar-web-wasm-demo/rust-engine
+        working-directory: Experiments/Rust/guitar-web-wasm-demo/rust-engine
         run: |
           cargo build --release --target wasm32-unknown-unknown
           size=$(stat -c %s target/wasm32-unknown-unknown/release/guitar_engine.wasm)
@@ -47,5 +47,5 @@ jobs:
           fi
 
       - name: Test damping-fit (stability, long renders, UI table, noise floor)
-        working-directory: Rust/guitar-web-wasm-demo/tools/damping-fit
+        working-directory: Experiments/Rust/guitar-web-wasm-demo/tools/damping-fit
         run: cargo test --release --locked

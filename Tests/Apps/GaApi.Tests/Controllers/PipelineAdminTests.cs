@@ -44,13 +44,14 @@ public class PipelineAdminTests
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
 
-    [TestCase("/api/pipeline/run")]
-    [TestCase("/chatbot/api/pipeline/run")]
-    public async Task ATunnelledRequest_IsNotAnAdmin(string path)
+    // Under the /chatbot mount the route is not exposed at all (ChatbotMountScopeTests), hence 404.
+    [TestCase("/api/pipeline/run", HttpStatusCode.Unauthorized)]
+    [TestCase("/chatbot/api/pipeline/run", HttpStatusCode.NotFound)]
+    public async Task ATunnelledRequest_IsNotAnAdmin(string path, HttpStatusCode expected)
     {
         using var response = await PostUnknownStage(path, cfConnectingIp: "203.0.113.7");
 
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+        Assert.That(response.StatusCode, Is.EqualTo(expected));
     }
 
     private Task<HttpResponseMessage> PostUnknownStage(string path, string? cfConnectingIp)

@@ -10,6 +10,7 @@ AI-augmented music theory and guitar learning platform — **.NET 10 / C# 14 bac
 - [**Inverse Kinematics**](https://demos.guitaralchemist.com/test/inverse-kinematics) — 3D anatomically-modeled left hand on a fretboard, MCP-controllable via `window.__gaIK`.
 - [**Prime Radiant**](https://demos.guitaralchemist.com/test/prime-radiant) — 3D governance + solar system visualization with Demerzel AI overlay.
 - [**Component test pages**](https://demos.guitaralchemist.com/test) — fretboard, OPTIC-K embedding browser, nature simulations, more.
+- [**.NET console demos**](Demos/README.md) — what each one shows, how to run it and whether it works.
 
 ## Architecture (breadcrumb)
 
