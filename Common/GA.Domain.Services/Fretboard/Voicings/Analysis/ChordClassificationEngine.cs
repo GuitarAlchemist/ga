@@ -72,8 +72,10 @@ public static class ChordClassificationEngine
         var hasDrop = ctx.DropVoicing is not null;
         var midiMean = ctx.MeanMidi ?? 0;
 
-        // "tense" — high dissonance overrides everything.
-        if (ctx.DissonanceScore > 0.65)
+        // "tense" — one tritone, or a cluster of semitones, overrides everything. Follows the
+        // SemanticNomenclature clues (dim7, dom7b9, tritone, half-diminished). A single semitone is not
+        // enough: it only means the major seventh of a chord sounds below its root (Cmaj7 in inversion).
+        if (ctx.TritoneCount >= 1 || ctx.SemitoneCount >= 2)
         {
             yield return "tense";
             yield break;

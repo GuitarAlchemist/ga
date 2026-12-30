@@ -64,6 +64,34 @@ public class VoicingCharacterizationTests
         });
     }
 
+    // The notes go through the real analyzer: the score it computes and the rule that reads it must agree.
+    [TestCase(new[] { 60, 64, 67, 71 }, false, TestName = "Tense_Cmaj7_RootPosition_No")]
+    [TestCase(new[] { 59, 60, 64, 67 }, false, TestName = "Tense_Cmaj7_SeventhInBass_No")]
+    [TestCase(new[] { 67, 71, 72, 76 }, false, TestName = "Tense_Cmaj7_FifthInBass_No")]
+    [TestCase(new[] { 62, 65, 69, 72 }, false, TestName = "Tense_Dm7_No")]
+    [TestCase(new[] { 67, 71, 74, 77 }, true, TestName = "Tense_G7_Yes")]
+    [TestCase(new[] { 43, 47, 50, 55, 59, 65 }, true, TestName = "Tense_G7_OpenWithDoublings_Yes")]
+    [TestCase(new[] { 71, 74, 77, 81 }, true, TestName = "Tense_Bm7b5_Yes")]
+    [TestCase(new[] { 60, 63, 66, 69 }, true, TestName = "Tense_Cdim7_Yes")]
+    [TestCase(new[] { 60, 61, 62 }, true, TestName = "Tense_SemitoneCluster_Yes")]
+    public void Tense_NeedsATritoneOrACluster(int[] midiValues, bool isTense)
+    {
+        var tags = VoicingAnalyzer.Analyze(BuildVoicingFromMidiValues(midiValues)).SemanticTags;
+        Assert.That(tags.Contains("tense"), Is.EqualTo(isTense), string.Join(", ", tags));
+    }
+
+    [Test]
+    public void Cmaj7_KeepsTheSameMoodInEveryInversion()
+    {
+        string[] moods = ["tense", "stable"];
+        int[][] inversions = [[60, 64, 67, 71], [64, 67, 71, 72], [67, 71, 72, 76], [59, 60, 64, 67]];
+        foreach (var notes in inversions)
+        {
+            var tags = VoicingAnalyzer.Analyze(BuildVoicingFromMidiValues(notes)).SemanticTags;
+            Assert.That(tags.Intersect(moods), Is.EqualTo(new[] { "stable" }), string.Join(" ", notes));
+        }
+    }
+
     [Test]
     public void SlashChord_DetectsInversion_WhenAvailable()
     {

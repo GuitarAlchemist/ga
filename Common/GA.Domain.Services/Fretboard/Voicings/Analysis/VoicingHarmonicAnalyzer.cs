@@ -96,6 +96,25 @@ public static class VoicingHarmonicAnalyzer
     }
 
     /// <summary>
+    ///     Counts the tritones and the semitones (minor ninths included) between distinct pitch classes, so
+    ///     doubling a note leaves the counts unchanged.
+    /// </summary>
+    public static (int Tritones, int Semitones) CountClashes(IReadOnlyCollection<int> midiNotes)
+    {
+        var notes = midiNotes.Distinct().Order().ToArray();
+        var pairs = notes
+            .SelectMany((low, i) => notes.Skip(i + 1).Select(high => (Low: low % 12, High: high % 12)))
+            .Distinct()
+            .ToList();
+
+        // A tritone reads the same both ways, so it is counted from its lower pitch class only
+        var tritones = pairs.Select(p => (Math.Min(p.Low, p.High), Math.Max(p.Low, p.High))).Distinct()
+            .Count(p => p.Item2 - p.Item1 == 6);
+        var semitones = pairs.Count(p => (p.High - p.Low + 12) % 12 == 1);
+        return (tritones, semitones);
+    }
+
+    /// <summary>
     ///     Phase D: Identifies a chord using the content-enumerated
     ///     <see cref="CanonicalChordRecognizer" /> instead of the legacy first-match-wins
     ///     template search. The returned <see cref="ChordIdentification" /> has both the

@@ -26,12 +26,14 @@ public static class VoicingTagEnricher
     {
         if (characteristics is null) return [];
 
+        var (tritones, semitones) = VoicingHarmonicAnalyzer.CountClashes(sortedMidiNotes ?? []);
         var ctx = new ChordClassificationContext
         {
             Quality = characteristics.ChordId.Quality ?? "",
             HasSeventhOrBeyond = characteristics.ChordId.HasSeventhOrBeyond,
             Consonance = characteristics.Consonance,
-            DissonanceScore = characteristics.DissonanceScore,
+            TritoneCount = tritones,
+            SemitoneCount = semitones,
             IsRootless = characteristics.IsRootless,
             IsOpenVoicing = characteristics.IsOpenVoicing,
             DropVoicing = characteristics.DropVoicing,

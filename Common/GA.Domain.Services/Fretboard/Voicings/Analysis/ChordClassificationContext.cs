@@ -16,7 +16,13 @@ public sealed record ChordClassificationContext
     public bool HasSeventhOrBeyond { get; init; }
 
     public double Consonance { get; init; }
-    public double DissonanceScore { get; init; }
+
+    /// <summary>Distinct pitch-class pairs sounding a tritone; doubled notes count once.</summary>
+    public int TritoneCount { get; init; }
+
+    /// <summary>Distinct pitch-class pairs sounding a semitone or a minor ninth; doubled notes count once.</summary>
+    public int SemitoneCount { get; init; }
+
     public bool IsRootless { get; init; }
     public bool IsOpenVoicing { get; init; }
     public string? DropVoicing { get; init; }
