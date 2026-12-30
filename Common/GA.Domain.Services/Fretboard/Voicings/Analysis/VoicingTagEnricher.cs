@@ -32,6 +32,7 @@ public static class VoicingTagEnricher
             Quality = characteristics.ChordId.Quality ?? "",
             HasSeventhOrBeyond = characteristics.ChordId.HasSeventhOrBeyond,
             Consonance = characteristics.Consonance,
+            DissonanceScore = characteristics.DissonanceScore,
             TritoneCount = tritones,
             SemitoneCount = semitones,
             IsRootless = characteristics.IsRootless,

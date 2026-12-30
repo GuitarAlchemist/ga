@@ -96,22 +96,16 @@ public static class VoicingHarmonicAnalyzer
     }
 
     /// <summary>
-    ///     Counts the tritones and the semitones (minor ninths included) between distinct pitch classes, so
-    ///     doubling a note leaves the counts unchanged.
+    ///     Counts the pitch-class pairs a tritone apart and a semitone apart (interval classes 6 and 1). Only the
+    ///     pitch classes matter: a major seventh and a minor ninth count as a semitone, and a doubling, an octave
+    ///     move or an inversion leaves both counts unchanged.
     /// </summary>
     public static (int Tritones, int Semitones) CountClashes(IReadOnlyCollection<int> midiNotes)
     {
-        var notes = midiNotes.Distinct().Order().ToArray();
-        var pairs = notes
-            .SelectMany((low, i) => notes.Skip(i + 1).Select(high => (Low: low % 12, High: high % 12)))
-            .Distinct()
-            .ToList();
+        var pitchClasses = midiNotes.Select(note => note % 12).ToHashSet();
 
-        // A tritone reads the same both ways, so it is counted from its lower pitch class only
-        var tritones = pairs.Select(p => (Math.Min(p.Low, p.High), Math.Max(p.Low, p.High))).Distinct()
-            .Count(p => p.Item2 - p.Item1 == 6);
-        var semitones = pairs.Count(p => (p.High - p.Low + 12) % 12 == 1);
-        return (tritones, semitones);
+        // Upper partner only (6 to 11 for a tritone, the next pitch class for a semitone), so a pair counts once
+        return (pitchClasses.Count(pc => pitchClasses.Contains(pc + 6)), pitchClasses.Count(pc => pitchClasses.Contains((pc + 1) % 12)));
     }
 
     /// <summary>
