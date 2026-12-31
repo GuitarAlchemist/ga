@@ -1,0 +1,20 @@
+[package]
+name = "measured-guitar"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Research prototype: a steel and a nylon guitar measured on 326 CC0 notes, natively and as WASM. No dependencies. Not used by the demo."
+
+# Standalone, like tools/damping-fit: not part of any parent workspace, never built by the demo.
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.dev]
+opt-level = 3
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
