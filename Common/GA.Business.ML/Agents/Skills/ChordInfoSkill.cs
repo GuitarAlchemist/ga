@@ -488,6 +488,8 @@ public sealed partial class ChordInfoSkill(ILogger<ChordInfoSkill> logger) : IOr
             _ => $"{string.Join(", ", notes.Take(notes.Count - 1))}, and {notes[^1]}"
         };
 
+    // @ai:contract splits "C minor 7 chord" into "C", "minor 7"; rejects "Cm7 chord", "C Major chord", "chords in C" [T:test conf:1.0 src:examples]
+    // @ai:hint splits "what is a chord" into "a", "" (the article reads as A: IsArticle removes it) [T:test conf:1.0 src:examples]
     [GeneratedRegex(@"\b(?<root>[A-Ga-g][#b]?)\s*(?<quality>major 13|minor 13|dominant 13|major 11|minor 11|dominant 11|major 9|minor 9|dominant 9|major 7|minor 7|dominant 7|major 6|minor 6|half[- ]diminished|altered dominant|major|minor|maj|min|diminished|dim|augmented|aug|sus[24]?|add9|7alt|alt|13|11|9|7|6)?\s*(?:chord|triad)\b", RegexOptions.CultureInvariant)]
     private static partial Regex ChordQuestionRegex();
 
@@ -501,6 +503,8 @@ public sealed partial class ChordInfoSkill(ILogger<ChordInfoSkill> logger) : IOr
     // "a" in "Show me a Cmaj9 chord" matched as root="a" quality="" → "A
     // major" before the regex ever reached the real "Cmaj9". Caught
     // 2026-05-13 during the extended-chord-parser probe.
+    // @ai:contract splits "what is a C7b9" into "C", "7b9"; splits "Bm7b5" into "B", "m7b5" [T:test conf:1.0 src:examples]
+    // @ai:smell rejects "what is C+", "C5" (the comment above lists both); finds "am" in "at 9 am"; finds "Cmaj7" in "Cmaj7#11" [T:test conf:1.0 src:examples]
     [GeneratedRegex(@"\b(?<root>[A-Ga-g][#b]?)(?<quality>maj13|min13|m13|maj11|min11|m11|maj9|min9|m9|maj7|min7|maj6|min6|m6|m7b5|m7|dim7|7b5|7#5|7b9|7#9|7alt|alt|13|11|9|7|6|maj|min|dim|aug|sus2|sus4|sus|add9|m|\+)\b(?![A-Za-z])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex CompactChordRegex();
 
@@ -516,6 +520,8 @@ public sealed partial class ChordInfoSkill(ILogger<ChordInfoSkill> logger) : IOr
     [GeneratedRegex(@"\b(?:which|what)\s+(?:(?:common|possible|basic|simple|standard|the)\s+){0,2}chord(?<plural>s)?\s+(?:is|contains?|containing|has|have|uses?|includes?)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex NoteSetQuestionRegex();
 
+    // @ai:contract finds "C", "E", "G#" in "C E G#"; rejects "Cm", "Bbm" [T:test conf:1.0 src:examples]
+    // @ai:smell finds "C" in "C#m" (the sharp is given back) [T:test conf:1.0 src:examples]
     [GeneratedRegex(@"(?<![A-Za-z])(?<note>[A-Ga-g][#b]?)(?![A-Za-z])", RegexOptions.CultureInvariant)]
     private static partial Regex NoteTokenRegex();
 

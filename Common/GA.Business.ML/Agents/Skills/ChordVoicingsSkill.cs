@@ -172,6 +172,8 @@ public sealed partial class ChordVoicingsSkill(
     // letter+number tokens like "B12" (vitamin) and "A4" (paper size) that the
     // old \d branch matched — see ga#261. 4 (needs sus/add) and stray multi-digit
     // numbers no longer parse as chords.
+    // @ai:contract accepts "Cmaj7", "F#m", "E5", "C°7"; rejects "C", "B12", "A4", "show me a shape" [T:test conf:1.0 src:examples]
+    // @ai:smell accepts "Amy", "Gmail"; rejects "C°", "C+"; finds "C7" in "C7#9" [T:test conf:1.0 src:examples]
     [GeneratedRegex(@"\b[A-G][#b]?(?:maj|min|m|M|dim|aug|sus|add|alt|°|Δ|11|13|5|6|7|9)\w*\b")]
     private static partial Regex ChordSuffixRegex();
 

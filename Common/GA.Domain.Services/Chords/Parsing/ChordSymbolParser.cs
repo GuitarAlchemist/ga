@@ -13,16 +13,20 @@ using Core.Primitives.Notes;
 public class ChordSymbolParser
 {
     // The root is a capital letter, as chord symbols write it: "a", "am" or "and" in a sentence are not chords
+    // @ai:contract splits "F#m7" into "F#", "m7"; splits "Bb5" into "Bb", "5"; rejects "am", "H7", " C" [T:test conf:1.0 src:examples]
+    // @ai:hint accepts "Band" (any suffix passes: KnownSuffix does the refusing) [T:test conf:1.0 src:examples]
     private static readonly Regex _chordSymbolRegex = new(
         @"^([A-G][#b]?)(.*)$", RegexOptions.Compiled);
 
     // A bass note after a slash, as in "C/E"; "6/9" has none
+    // @ai:contract splits "m7/G#" into "m7", "G#"; splits "6/9/E" into "6/9", "E"; rejects "6/9", "/e" [T:test conf:1.0 src:examples]
     private static readonly Regex _bassRegex = new(@"^(.*)/([A-G][#b]?)$", RegexOptions.Compiled);
 
     // A capital M alone or before a number is major, as in "CM7"; lower-cased, it would read as minor
     private static readonly Regex _majorMRegex = new(@"^M(?=\d|$)", RegexOptions.Compiled);
 
     // An altered fifth, ninth, eleventh or thirteenth, read where the previous one ends
+    // @ai:contract finds "#9", "b13" in "#9b13"; rejects "b7"; finds "b9" in "b99" (the caller sees the leftover "9" and refuses) [T:test conf:1.0 src:examples]
     private static readonly Regex _alterationRegex = new(@"\G([b#])(5|9|11|13)", RegexOptions.Compiled);
 
     /// <summary>

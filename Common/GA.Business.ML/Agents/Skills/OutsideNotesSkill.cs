@@ -288,6 +288,8 @@ public sealed partial class OutsideNotesSkill(ILogger<OutsideNotesSkill> logger)
 
     // "<prep> <root><quality>" — prep is over/against/on; root is A–G + optional
     // accidental; quality is the trailing chord-symbol run (letters/digits/#/b/°/ø/+).
+    // @ai:contract splits "F# over C7" into "over", "C", "7"; splits "Bb against an A7" into "against", "A", "7" [T:test conf:1.0 src:examples]
+    // @ai:smell finds "on b" in "C on beat 2"; finds "over the c" in "G over the changes" (IgnoreCase also applies to the root) [T:test conf:1.0 src:examples]
     [GeneratedRegex(@"(?<prep>\bover\b|\bagainst\b|\bon\b)\s+(?:a\s+|an\s+|the\s+)?(?<root>[A-G][#b]?)(?<qual>(?:maj|min|m|M|dim|aug|sus|add|alt|ø|°|Δ|\+|\d|#|b)*)",
         RegexOptions.IgnoreCase)]
     private static partial Regex ChordAfterPrepRegex();
