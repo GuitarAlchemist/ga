@@ -1,6 +1,6 @@
 # Context decay report
 
-_Generated: 2026-12-31T16:07:30Z_
+_Generated: 2027-01-01T16:28:42Z_
 
 - `Common/GA.Business.Core.Orchestration/Plugins/CONTEXT.md` → missing: `../../../docs/plans/2026-05-03-chatbot-agent-framework-migration-recommendation.md`
 - `Common/GA.Business.Core.Orchestration/Plugins/CONTEXT.md` → missing: `.cs`
@@ -43,22 +43,6 @@ _Generated: 2026-12-31T16:07:30Z_
 - `Common/GA.Business.ML/Agents/CONTEXT.md` → missing: `docs/solutions/runtime-errors/enricher-substring-on-wrong-field-cmaj7-jazz.md`
 - `Common/GA.Business.ML/Agents/CONTEXT.md` → missing: `prompts.yaml`
 - `Common/GA.Business.ML/Agents/CONTEXT.md` → missing: `skills/<name>/SKILL.md`
-- `CONTEXT.md` → missing: `/dev-data/*`
-- `CONTEXT.md` → missing: `/diagnose`
-- `CONTEXT.md` → missing: `/grill-with-docs`
-- `CONTEXT.md` → missing: `/improve-codebase-architecture`
-- `CONTEXT.md` → missing: `/tdd`
-- `CONTEXT.md` → missing: `GA.AI.Service`
-- `CONTEXT.md` → missing: `GA.Domain.Services`
-- `CONTEXT.md` → missing: `GaChatbot.Api`
-- `CONTEXT.md` → missing: `SCHEMA.json`
-- `CONTEXT.md` → missing: `demos.guitaralchemist.com/test#dev/...`
-- `CONTEXT.md` → missing: `dev-process-overseer.ps1`
-- `CONTEXT.md` → missing: `docs/contracts/*.schema.json`
-- `CONTEXT.md` → missing: `state/.loop-halted`
-- `CONTEXT.md` → missing: `state/quality/<domain>/`
-- `CONTEXT.md` → missing: `wide/close-voicing`
-- `CONTEXT.md` → missing: `~/.demerzel/HALT-ALL`
 - `ReactComponents/ga-react-components/CONTEXT.md` → missing: `${VITE_GA_API_URL ?? 'https://localhost:7001'}`
 - `ReactComponents/ga-react-components/CONTEXT.md` → missing: `.agent/skills/react-frontend-engineering/SKILL.md`
 - `ReactComponents/ga-react-components/CONTEXT.md` → missing: `.claude/skills/r3f-best-practices/`
@@ -94,3 +78,19 @@ _Generated: 2026-12-31T16:07:30Z_
 - `ReactComponents/ga-react-components/CONTEXT.md` → missing: `optimizeDeps.include`
 - `ReactComponents/ga-react-components/CONTEXT.md` → missing: `src/components/GAChatPanel/`
 - `ReactComponents/ga-react-components/CONTEXT.md` → missing: `src/pages/<Name>Test.tsx`
+- `CONTEXT.md` → missing: `/dev-data/*`
+- `CONTEXT.md` → missing: `/diagnose`
+- `CONTEXT.md` → missing: `/grill-with-docs`
+- `CONTEXT.md` → missing: `/improve-codebase-architecture`
+- `CONTEXT.md` → missing: `/tdd`
+- `CONTEXT.md` → missing: `GA.AI.Service`
+- `CONTEXT.md` → missing: `GA.Domain.Services`
+- `CONTEXT.md` → missing: `GaChatbot.Api`
+- `CONTEXT.md` → missing: `SCHEMA.json`
+- `CONTEXT.md` → missing: `demos.guitaralchemist.com/test#dev/...`
+- `CONTEXT.md` → missing: `dev-process-overseer.ps1`
+- `CONTEXT.md` → missing: `docs/contracts/*.schema.json`
+- `CONTEXT.md` → missing: `state/.loop-halted`
+- `CONTEXT.md` → missing: `state/quality/<domain>/`
+- `CONTEXT.md` → missing: `wide/close-voicing`
+- `CONTEXT.md` → missing: `~/.demerzel/HALT-ALL`
