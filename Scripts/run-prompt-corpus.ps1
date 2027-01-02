@@ -42,8 +42,18 @@ $args = @(
 )
 if ($NoBuild) { $args += "--no-build" }
 
-$runnerLines = & dotnet @args 2>&1
-$dotnetExitCode = $LASTEXITCODE
+# Per-prompt verdicts come from this file (PromptCorpusTests writes one JSON line per prompt),
+# not from the failure text: an outage reads like a wrong answer there.
+$resultsFile = Join-Path ([System.IO.Path]::GetTempPath()) "ga-corpus-$([guid]::NewGuid().ToString('N')).jsonl"
+$env:GA_CORPUS_RESULTS = $resultsFile
+try {
+    $runnerLines = & dotnet @args 2>&1
+    $dotnetExitCode = $LASTEXITCODE
+    $promptResults = @(if (Test-Path $resultsFile) { Get-Content $resultsFile -Encoding UTF8 | ForEach-Object { $_ | ConvertFrom-Json } })
+} finally {
+    Remove-Item Env:GA_CORPUS_RESULTS -ErrorAction SilentlyContinue
+    Remove-Item $resultsFile -ErrorAction SilentlyContinue
+}
 $runnerOut = ($runnerLines | ForEach-Object { $_.ToString() }) -join "`n"
 $out = $runnerOut
 
@@ -127,8 +137,47 @@ if ($runnerOut -match "Warnings \(\d+\):") {
 # not complete or failed without the corpus verdict block.
 $oracleUsable = $runnerCompleted -and ($dotnetExitCode -eq 0 -or $failureMatch.Success)
 
+# ── Verdicts ──
+# PASS          the answer satisfied every invariant
+# FAIL          the chatbot answered, and the answer is wrong
+# HOLD          the backend did not answer (outage); run it again
+# NOT_MEASURED  no result for the prompt, or a wrong answer from a run whose environment was
+#               declared incomplete (GA_CORPUS_ENV_DEGRADED): it cannot be blamed on the chatbot
+$promptRoster = [System.Collections.ArrayList]::new()
+$skippedPrompts = 0
+$current = $null
+foreach ($line in @(Get-Content (Join-Path $repoRoot "Tests/Apps/GaApi.Tests/Corpus/prompts.yaml") -Encoding UTF8) + '- prompt: <end>') {
+    if ($line -match '^\s*-\s*prompt:\s*(?:"(?<q>.*)"|(?<p>\S.*?))\s*(#.*)?$') {
+        $text = if ($Matches.q) { $Matches.q } else { $Matches.p }
+        if ($current) { if ($current.skip) { $skippedPrompts++ } else { [void]$promptRoster.Add($current) } }
+        $current = [pscustomobject]@{ prompt = $text; category = $null; skip = $false; verdict = $null; reason = $null }
+    }
+    elseif ($current -and -not $current.category -and $line -match '^\s+category:\s*"?([^"#]+?)"?\s*(#.*)?$') { $current.category = $Matches[1].Trim() }
+    elseif ($current -and $line -match '^\s+skip:\s*true') { $current.skip = $true }
+}
+
+$declaredIncomplete = $env:GA_CORPUS_ENV_DEGRADED -in @('1', 'true', 'yes')
+$resultByPrompt = @{}
+foreach ($res in $promptResults) { $resultByPrompt[$res.prompt] = $res }
+foreach ($entry in $promptRoster) {
+    $res = $resultByPrompt[$entry.prompt]
+    if (-not $res) { $entry.verdict = 'NOT_MEASURED'; $entry.reason = 'no result for this prompt' }
+    elseif ($res.verdict -eq 'FAIL' -and $declaredIncomplete) { $entry.verdict = 'NOT_MEASURED'; $entry.reason = "environment incomplete; observed: $($res.reason)" }
+    else { $entry.verdict = $res.verdict; $entry.reason = $res.reason }
+}
+$totalPrompts = $promptRoster.Count
+$counts = [ordered]@{}
+foreach ($v in 'PASS', 'FAIL', 'HOLD', 'NOT_MEASURED') { $counts[$v] = @($promptRoster | Where-Object verdict -eq $v).Count }
+
+# A pass rate exists only when every active prompt was measured.
+$fullyMeasured = $totalPrompts -gt 0 -and ($counts.PASS + $counts.FAIL) -eq $totalPrompts
+$overallPassPct = if ($fullyMeasured) { [math]::Round($counts.PASS / $totalPrompts * 100, 2) } else { $null }
+$runVerdict = if ($fullyMeasured) { if ($overallPassPct -ge 90) { 'PASS' } else { 'FAIL' } }
+              elseif ($counts.HOLD -gt 0) { 'HOLD' } else { 'NOT_MEASURED' }
+
 # Summary
 Write-Host ""
+Write-Host "Verdict: $runVerdict  (PASS $($counts.PASS), FAIL $($counts.FAIL), HOLD $($counts.HOLD), NOT_MEASURED $($counts.NOT_MEASURED) of $totalPrompts)"
 if (-not $oracleUsable) {
     Write-Host "✗ Oracle did NOT run cleanly." -ForegroundColor Red
     Write-Host "  dotnet test exit=$dotnetExitCode; runner_completed=$runnerCompleted; total_tests_ran=$(if ($null -eq $totalTestsRan) { '<unknown>' } else { $totalTestsRan })." -ForegroundColor Red
@@ -193,37 +242,13 @@ if ($Json) {
             exitCode              = $dotnetExitCode
         }
     } else {
-        # Walk prompts.yaml once to recover the active-prompt total so
-        # we can express metric_value as pass-rate. Mirrors the walk in
-        # the -Snapshot branch below; kept inline to avoid changing the
-        # snapshot logic in this fix.
-        $promptsYamlForMetric = Join-Path $repoRoot "Tests/Apps/GaApi.Tests/Corpus/prompts.yaml"
-        $totalActive = 0
-        $inBlock = $false
-        $blockSkipped = $false
-        foreach ($line in Get-Content $promptsYamlForMetric) {
-            if ($line -match '^\s*-\s*prompt:') {
-                if ($inBlock -and -not $blockSkipped) { $totalActive++ }
-                $inBlock = $true
-                $blockSkipped = $false
-            } elseif ($inBlock -and $line -match '^\s+skip:\s*true') {
-                $blockSkipped = $true
-            }
-        }
-        if ($inBlock -and -not $blockSkipped) { $totalActive++ }
-
-        # Tighter regex than `^\s+skip:\s*true$` — handles YAML booleans
-        # case-insensitively (skip: True, skip: TRUE) and trailing comments.
-        # If the denominator is 0 (prompts.yaml missing / all skipped / parse
-        # drift), emit `denominator_unavailable` instead of `ok` so the loop
-        # sees explicit "metric not measurable" rather than silent null.
-        if ($totalActive -lt 1) {
-            $oracleStatus = 'denominator_unavailable'
-            $metricValue  = $null
-        } else {
-            $oracleStatus = 'ok'
-            $metricValue  = [math]::Round((($totalActive - $failures.Count) / $totalActive), 4)
-        }
+        # metric_value stays null unless every prompt was measured, so /auto-optimize refuses to
+        # read an outage as a regression (or as progress).
+        $oracleStatus = if ($fullyMeasured) { 'ok' }
+                        elseif ($totalPrompts -lt 1) { 'denominator_unavailable' }
+                        elseif ($runVerdict -eq 'HOLD') { 'backend_unavailable' }
+                        else { 'not_measured' }
+        $metricValue = if ($fullyMeasured) { [math]::Round($counts.PASS / $totalPrompts, 4) } else { $null }
         # rel-007: renamed from $worst — case-insensitive collision with the
         # [int]$Worst parameter (line 24) coerced this failure STRING to Int32
         # and crashed the -Json write whenever a prompt failed (the one moment
@@ -234,10 +259,12 @@ if ($Json) {
         $summary = [ordered]@{
             timestamp             = (Get-Date -Format "o")
             oracle_status         = $oracleStatus
+            verdict               = $runVerdict
+            counts                = $counts
             metric_value          = $metricValue
             worst_item            = $worstItem
             worst_item_diagnostic = $worstItem
-            totalActivePrompts    = $totalActive
+            totalActivePrompts    = $totalPrompts
             totalTestsRan         = $totalTestsRan
             totalFailures         = $failures.Count
             totalWarnings         = $warnings.Count
@@ -269,138 +296,12 @@ if ($Snapshot) {
         exit $dotnetExitCode
     }
 
-    # Walk prompts.yaml to recover totals and per-category populations.
-    # The corpus is the source of truth for "what was attempted"; the
-    # parsed test output gives us "what failed".
-    $promptsYaml = Join-Path $repoRoot "Tests/Apps/GaApi.Tests/Corpus/prompts.yaml"
-    $categoryTotals = @{}
-    $totalPrompts = 0
-    $skippedPrompts = 0
-    $inPromptBlock = $false
-    $currentCategory = $null
-    $currentSkip = $false
-    # Per-prompt roster. The aggregates above reduce this away; the verdict
-    # ledger below needs the individual entries, so retain them here.
-    $currentPrompt = $null
-    $promptRoster = [System.Collections.ArrayList]::new()
-
-    function _Flush {
-        if (-not $script:inPromptBlock) { return }
-        if ($script:currentSkip) {
-            $script:skippedPrompts++
-        } else {
-            $script:totalPrompts++
-            if ($script:currentCategory) {
-                if (-not $script:categoryTotals.ContainsKey($script:currentCategory)) {
-                    $script:categoryTotals[$script:currentCategory] = 0
-                }
-                $script:categoryTotals[$script:currentCategory]++
-            }
-            if ($script:currentPrompt) {
-                [void]$script:promptRoster.Add([pscustomobject]@{
-                    prompt   = $script:currentPrompt
-                    category = $script:currentCategory
-                })
-            }
-        }
-    }
-
-    Get-Content $promptsYaml | ForEach-Object {
-        if ($_ -match '^\s*-\s*prompt:') {
-            _Flush
-            $script:inPromptBlock = $true
-            $script:currentCategory = $null
-            $script:currentSkip = $false
-            # Prompt text is the join key against the "[category] 'prompt'"
-            # failure labels from PromptCorpusTests.EvaluatePromptAsync.
-            $script:currentPrompt = if ($_ -match '^\s*-\s*prompt:\s*"(.*)"\s*(#.*)?$') {
-                $matches[1]
-            } elseif ($_ -match '^\s*-\s*prompt:\s*(\S.*?)\s*(#.*)?$') {
-                $matches[1]
-            } else {
-                $null
-            }
-        }
-        elseif ($script:inPromptBlock -and $_ -match '^\s+category:\s*"?([^"#]+?)"?\s*(#.*)?$') {
-            if ($null -eq $script:currentCategory) {
-                $script:currentCategory = $matches[1].Trim()
-            }
-        }
-        elseif ($script:inPromptBlock -and $_ -match '^\s+skip:\s*true') {
-            $script:currentSkip = $true
-        }
-    }
-    _Flush  # flush the last entry
-
-    # Failures carry their category in a "[category] 'prompt'" prefix
-    # emitted by PromptCorpusTests.EvaluatePromptAsync (line ~160).
-    $categoryFailures = @{}
-    foreach ($f in $failures) {
-        if ($f -match '^\[([^\]]+)\]') {
-            $cat = $matches[1].Trim()
-            if (-not $categoryFailures.ContainsKey($cat)) {
-                $categoryFailures[$cat] = 0
-            }
-            $categoryFailures[$cat]++
-        }
-    }
-
     $byCategory = [ordered]@{}
-    foreach ($k in ($categoryTotals.Keys | Sort-Object)) {
-        $total = $categoryTotals[$k]
-        $fails = if ($categoryFailures.ContainsKey($k)) { $categoryFailures[$k] } else { 0 }
-        $passPct = if ($total -gt 0) {
-            [math]::Round((($total - $fails) / $total) * 100, 2)
-        } else { 0 }
-        $byCategory[$k] = [ordered]@{
-            pass_pct = $passPct
-            total   = $total
+    foreach ($group in $promptRoster | Group-Object category | Sort-Object Name) {
+        $byCategory[$group.Name] = [ordered]@{
+            pass_pct = [math]::Round(@($group.Group | Where-Object verdict -eq 'PASS').Count / $group.Count * 100, 2)
+            total    = $group.Count
         }
-    }
-
-    $overallPassPct = if ($totalPrompts -gt 0) {
-        [math]::Round((($totalPrompts - $failures.Count) / $totalPrompts) * 100, 2)
-    } else { 0 }
-
-    # Detect "environment failure" — when nearly every failure is an HTTP
-    # 500/connection error, the chatbot backend (Ollama, OPTIC-K index,
-    # ...) is unavailable rather than the chatbot answering badly.
-    # Recording pass_pct=0 in that case actively pollutes the trend line
-    # with a false floor. Emit null + a note instead so the dashboard
-    # shows "no useful signal" rather than "the chatbot collapsed."
-    # BACKEND_DEGRADED (added 2026-07-20): the transport-error patterns below only
-    # catch HARD failures. The chatbot degrades GRACEFULLY — with no chat model
-    # configured (model-less CI), a failing readiness probe, or an unloadable
-    # SKILL.md, it returns polite fallback prose, so every prompt failed as an
-    # ordinary "missing substring" mismatch and this heuristic never fired. That
-    # published `pass_pct: 7.69, degraded: false` daily for a month while the
-    # chatbot actually scored 98.08% against a real model. PromptCorpusTests now
-    # stamps BACKEND_DEGRADED into such failures; match it here so the run is
-    # classified as no-signal instead of a fabricated pass-rate.
-    $envFailureFailures = @($failures | Where-Object {
-        $_ -match 'BACKEND_DEGRADED' -or `
-        $_ -match 'HTTP 5\d\d' -or `
-        $_ -match 'connection refused' -or `
-        $_ -match 'timed out' -or `
-        $_ -match 'SocketException' -or `
-        $_ -match 'No such host'
-    })
-    $envFailureRatio = if ($failures.Count -gt 0) {
-        $envFailureFailures.Count / $failures.Count
-    } else { 0 }
-    # Primary signal: an EXPLICIT declaration that the environment is incomplete.
-    # The CI preflight already computes ollama_ok / optic_ok and warns "DEGRADED",
-    # but that verdict never reached this writer, which re-derived degradation from
-    # failure TEXT. A runner with a real model but no OPTIC-K index produces ordinary
-    # invariant failures (not transport errors), so the heuristic below returned
-    # false and the snapshot published `pass_pct: 7.69, degraded: false` daily for a
-    # month — a real measurement of a knowingly-incomplete environment, presented as
-    # the chatbot's quality. (Measured against a complete local backend the same
-    # corpus scores 98.08%.) Don't infer what the caller already knows.
-    $declaredDegraded = ($env:GA_CORPUS_ENV_DEGRADED -in @('1', 'true', 'TRUE', 'yes', 'YES'))
-    $environmentDegraded = $declaredDegraded -or ($envFailureRatio -ge 0.9)
-    if ($declaredDegraded) {
-        Write-Host "Environment declared degraded via GA_CORPUS_ENV_DEGRADED — snapshot will carry degraded=true." -ForegroundColor Yellow
     }
 
     $date = Get-Date -Format "yyyy-MM-dd"
@@ -481,13 +382,17 @@ if ($Snapshot) {
     $snap = [ordered]@{
         timestamp     = (Get-Date -Format "o")
         total_prompts = $totalPrompts
+        verdict       = $runVerdict
+        counts        = $counts
     }
-    if ($environmentDegraded) {
+    if (-not $fullyMeasured) {
         $lkg = _FindLastKnownGood -Dir $snapshotDir -TodayStem $date
         $snap.pass_pct = $null
         $snap.degraded = $true
-        $snap.degraded_reason = "backend_unavailable"
-        $snap.note = "Environment degraded: $($envFailureFailures.Count)/$($failures.Count) failures were HTTP 5xx / network errors. pass_pct omitted — backend (Ollama / OPTIC-K index / deps) was unavailable, not the chatbot itself failing."
+        $snap.degraded_reason = if ($runVerdict -eq 'HOLD') { 'backend_unavailable' }
+                                elseif ($declaredIncomplete) { 'environment_incomplete' }
+                                else { 'not_measured' }
+        $snap.note = "pass_pct omitted: $($counts.HOLD) of $totalPrompts prompts got no answer from the backend and $($counts.NOT_MEASURED) were not measured. Reasons per prompt: verdicts/$date.jsonl."
         if ($lkg) {
             $snap.last_known_good_pass_pct   = $lkg.pass_pct
             $snap.last_known_good_date       = $lkg.date
@@ -531,35 +436,19 @@ if ($Snapshot) {
     }
     $verdictPath = Join-Path $verdictDir "$date.jsonl"
 
-    # Failure labels are "[category] 'prompt'" — index the prompt text so the
-    # roster join is exact rather than a substring scan.
-    $failedPrompts = [System.Collections.Generic.HashSet[string]]::new()
-    foreach ($f in $failures) {
-        if ($f -match "^\[[^\]]*\]\s*'(.*)'") {
-            [void]$failedPrompts.Add($matches[1])
-        }
-    }
-
     $verdictLines = foreach ($entry in $promptRoster) {
-        # Degraded runs are recorded as "unknown", not dropped: "the backend was
-        # incomplete" is real evidence ABOUT the observation, and omitting the day
-        # would let a consumer misread the gap as agreement. Uses the same
-        # $environmentDegraded computed above, so it inherits both the declared
-        # GA_CORPUS_ENV_DEGRADED verdict and the BACKEND_DEGRADED marker.
-        $verdict = if ($environmentDegraded) {
-            "unknown"
-        } elseif ($failedPrompts.Contains($entry.prompt)) {
-            "fail"
-        } else {
-            "pass"
-        }
+        # `verdict` keeps its three values for existing readers. HOLD and NOT_MEASURED are recorded
+        # as "unknown", not dropped: a gap could be misread as agreement. `status` tells them apart.
+        $verdict = switch ($entry.verdict) { 'PASS' { 'pass' } 'FAIL' { 'fail' } default { 'unknown' } }
         ([pscustomobject]@{
             date      = $date
             timestamp = $snap.timestamp
             prompt    = $entry.prompt
             category  = $entry.category
             verdict   = $verdict
-            degraded  = [bool]$environmentDegraded
+            status    = $entry.verdict
+            reason    = $entry.reason
+            degraded  = -not $fullyMeasured
         } | ConvertTo-Json -Depth 3 -Compress)
     }
     $verdictLines | Set-Content $verdictPath -Encoding UTF8
@@ -585,7 +474,7 @@ if ($Snapshot) {
                 EvidenceRef  = "state/quality/chatbot-qa/$date.json"
                 RepoRoot     = $repoRoot
             }
-            if ($environmentDegraded) {
+            if (-not $fullyMeasured) {
                 $ledgerArgs.Decision    = 'skip'
                 $ledgerArgs.MetricValue = if ($null -ne $snap.last_known_good_pass_pct) {
                     [double]$snap.last_known_good_pass_pct
@@ -612,16 +501,16 @@ if ($Snapshot) {
         Write-Warning "gate-ledger v1 emit failed (snapshot still written): $_"
     }
 
-    if ($environmentDegraded) {
+    if (-not $fullyMeasured) {
         $lkgPctDisplay = if ($snap.last_known_good_pass_pct -ne $null) { "$($snap.last_known_good_pass_pct)% (from $($snap.last_known_good_date))" } else { "<none on disk>" }
-        Write-Host "  DEGRADED: backend unavailable; pass_pct=null; last_known_good=$lkgPctDisplay" -ForegroundColor Yellow
+        Write-Host "  ${runVerdict}: $($snap.degraded_reason); pass_pct=null; last_known_good=$lkgPctDisplay" -ForegroundColor Yellow
         # Exit code 2 = degraded-but-snapshot-written. The workflow uses this
         # to decide whether to emit an algedonic signal. We still want the
         # snapshot file committed (the carryforward IS the dashboard signal),
         # but we want the workflow to flag the run as needing attention.
         exit 2
     } else {
-        Write-Host "  total=$totalPrompts (+$skippedPrompts skipped)  failed=$($failures.Count)  pass_pct=$overallPassPct%" -ForegroundColor Cyan
+        Write-Host "  total=$totalPrompts (+$skippedPrompts skipped)  failed=$($counts.FAIL)  pass_pct=$overallPassPct%" -ForegroundColor Cyan
     }
 }
 

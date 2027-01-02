@@ -374,7 +374,15 @@ jobs:
             exit 0
           fi
           git commit -m "chore(quality): chatbot-qa snapshot ${DATE} [skip ci]"
-          git push
+          # Retry on a non-fast-forward race. fleet-status.yml runs on the same 06:00 cron and commits
+          # while the corpus runs: from 2026-12-02 on, every push here was rejected and the snapshot lost.
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            echo "::warning::push failed (attempt ${attempt}); rebasing on origin/main and retrying."
+            git pull --rebase --autostash origin main || true   # autostash: gate-ledger.jsonl is left modified
+          done
+          echo "::error::Could not push the chatbot-qa snapshot after 3 attempts."
+          exit 1
 
       - name: Upload snapshot artifact
         if: always()

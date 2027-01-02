@@ -86,6 +86,30 @@ public class CanonicalSignatureCheckerTests
         Assert.That(Compare(trace, sig), Is.Null);
     }
 
+    [TestCase("skill.modes", true)]
+    [TestCase("skill.relativekey", false)]
+    public void Compare_SignatureOfTheRetiredHost_ChecksTheAgentOnAGaApiTrace(string answeredBy, bool matches)
+    {
+        // The shape of the 45 committed signatures, and the shape GaApi emits.
+        var sig = new Signature(1, "test", "x", "test",
+        [
+            new StepSignature("chat.request",          "completed", null),
+            new StepSignature("orchestration.answer",  "completed", "skill.modes"),
+            new StepSignature("orchestration.route",   "completed", "skill.modes"),
+            new StepSignature("agent.semantic_result", "completed", "skill.modes"),
+            new StepSignature("notation.vextab",       "completed", null),
+            new StepSignature("response.emit",         "completed", null),
+        ]);
+
+        var trace = ToTrace(
+            ("readiness.check",      null),
+            ("chat.request",         null),
+            ("routing.candidates",   null),
+            ("orchestration.answer", new Dictionary<string, string?> { ["agent.id"] = answeredBy }));
+
+        Assert.That(Compare(trace, sig) is null, Is.EqualTo(matches));
+    }
+
     [Test]
     public void Compare_AgentIdMismatch_Diagnostic()
     {

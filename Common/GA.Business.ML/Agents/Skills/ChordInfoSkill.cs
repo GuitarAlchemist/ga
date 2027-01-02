@@ -105,6 +105,12 @@ public sealed partial class ChordInfoSkill(ILogger<ChordInfoSkill> logger) : IOr
             return false;
         }
 
+        // "is A a tension or a chord tone over Cmaj7" says "chord" and names one, but asks about A.
+        if (OutsideNotesSkill.IsNoteOverChordQuestion(message))
+        {
+            return false;
+        }
+
         return ChordQuestionRegex().IsMatch(message) ||
                (HasChordIntent(message) && CompactChordRegex().IsMatch(message)) ||
                NoteSetQuestionRegex().IsMatch(message);

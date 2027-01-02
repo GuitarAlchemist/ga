@@ -152,6 +152,15 @@ public class OutsideNotesSkillTests
         Assert.That(MakeSkill().CanHandle(message), Is.True, $"should claim: {message}");
     }
 
+    // The keyword fallback takes the first skill that claims the message, and ChordInfo registers earlier.
+    // It listed the notes of Cmaj7 instead of answering about A.
+    [TestCase("is A a tension or a chord tone over Cmaj7", false)]
+    [TestCase("why does F sound outside over Cmaj7", false)]
+    [TestCase("What notes are in a G7 chord", true)]
+    [TestCase("What is C7b9", true)]
+    public void ChordInfoSkill_YieldsNoteOverChordQuestions(string message, bool claimed) =>
+        Assert.That(new ChordInfoSkill(NullLogger<ChordInfoSkill>.Instance).CanHandle(message), Is.EqualTo(claimed));
+
     [TestCase("what notes are in Cmaj7")]         // no outside intent
     [TestCase("what scale can I solo over G7")]   // improvisation, not note-classification
     [TestCase("transpose C E G up a fifth")]
