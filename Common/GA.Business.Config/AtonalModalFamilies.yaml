@@ -5,13 +5,13 @@
 # cross-referenced against GA.Business.Config/Modes.yaml for tonal analogs.
 #
 # - Families are keyed by IntervalClassVector (atonal invariant).
-# - Forte numbers come from ProgrammaticForteCatalog (Rahn ordering).
+# - Forte numbers come from ForteCatalog (canonical Allen Forte 1973; e.g. major triad = 3-11).
 # - Tonal analogs are imported from Modes.yaml via PitchClassSetId matching
 #   (resilient to ICV string drift in the curated data).
 # - Unnamed families use positional modes (no coined names).
 #
 # Schema version : 1
-# Generated      : 2026-04-17 03:10:57 UTC
+# Generated      : 2026-12-25 16:12:59 UTC
 # Generator      : Demos/AtonalModalFamiliesGenerator (GA ecosystem)
 # Curated source : Modes.yaml (GA-owned, human-authored)
 # Atonal source  : GA.Domain.Core.Theory.Atonal.ModalFamily (auto-enumerated)
@@ -34,8 +34,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<0 0 0 0 0 1>"
-    FamilyName: "Family-2-1"
-    ForteNumbers: ["2-1"]
+    FamilyName: "Family-2-6"
+    ForteNumbers: ["2-6"]
     TonalSubfamilies: []
     NoteCount: 2
     DistinctModeCount: 1
@@ -50,7 +50,7 @@ Families:
 
   - IntervalClassVector: "<0 0 0 0 1 0>"
     FamilyName: "Perfect Fourth Family"
-    ForteNumbers: ["2-2"]
+    ForteNumbers: ["2-5"]
     TonalSubfamilies: ["Perfect Fourth Family"]
     NoteCount: 2
     DistinctModeCount: 2
@@ -70,7 +70,7 @@ Families:
 
   - IntervalClassVector: "<0 0 0 1 0 0>"
     FamilyName: "Major Third Family"
-    ForteNumbers: ["2-3"]
+    ForteNumbers: ["2-4"]
     TonalSubfamilies: ["Major Third Family"]
     NoteCount: 2
     DistinctModeCount: 2
@@ -90,7 +90,7 @@ Families:
 
   - IntervalClassVector: "<0 0 1 0 0 0>"
     FamilyName: "Minor Third Family"
-    ForteNumbers: ["2-4"]
+    ForteNumbers: ["2-3"]
     TonalSubfamilies: ["Minor Third Family"]
     NoteCount: 2
     DistinctModeCount: 2
@@ -110,7 +110,7 @@ Families:
 
   - IntervalClassVector: "<0 1 0 0 0 0>"
     FamilyName: "Major Second Family"
-    ForteNumbers: ["2-5"]
+    ForteNumbers: ["2-2"]
     TonalSubfamilies: ["Major Second Family"]
     NoteCount: 2
     DistinctModeCount: 2
@@ -130,7 +130,7 @@ Families:
 
   - IntervalClassVector: "<1 0 0 0 0 0>"
     FamilyName: "Minor Second Family"
-    ForteNumbers: ["2-6"]
+    ForteNumbers: ["2-1"]
     TonalSubfamilies: ["Minor Second Family"]
     NoteCount: 2
     DistinctModeCount: 2
@@ -150,7 +150,7 @@ Families:
 
   - IntervalClassVector: "<0 0 0 3 0 0>"
     FamilyName: "Augmented Triad Family"
-    ForteNumbers: ["3-1"]
+    ForteNumbers: ["3-12"]
     TonalSubfamilies: ["Augmented Triad Family"]
     NoteCount: 3
     DistinctModeCount: 1
@@ -165,7 +165,7 @@ Families:
 
   - IntervalClassVector: "<0 0 1 1 1 0>"
     FamilyName: "Major Triad Family"
-    ForteNumbers: ["3-2"]
+    ForteNumbers: ["3-11"]
     TonalSubfamilies: ["Major Triad Family"]
     NoteCount: 3
     DistinctModeCount: 6
@@ -185,27 +185,27 @@ Families:
       - Position: 2
         PitchClasses: "0 3 8"
         PitchClassSetId: 265
-        TonalAnalog: "Minor Triad First Inversion"
-        Aliases: ["Minor 6/4"]
+        TonalAnalog: "Major Triad First Inversion"
+        Aliases: ["Major 6/3"]
       - Position: 3
         PitchClasses: "0 5 8"
         PitchClassSetId: 289
-        TonalAnalog: "Major Triad First Inversion"
-        Aliases: ["Major 6/4"]
+        TonalAnalog: "Minor Triad Second Inversion"
+        Aliases: ["Minor 6/4"]
       - Position: 4
         PitchClasses: "0 4 9"
         PitchClassSetId: 529
-        TonalAnalog: "Major Triad Second Inversion"
-        Aliases: ["Major 6/4"]
+        TonalAnalog: "Minor Triad First Inversion"
+        Aliases: ["Minor 6/3"]
       - Position: 5
         PitchClasses: "0 5 9"
         PitchClassSetId: 545
-        TonalAnalog: "Minor Triad Second Inversion"
-        Aliases: ["Minor 6/4"]
+        TonalAnalog: "Major Triad Second Inversion"
+        Aliases: ["Major 6/4"]
 
   - IntervalClassVector: "<0 0 2 0 0 1>"
     FamilyName: "Diminished Triad Family"
-    ForteNumbers: ["3-3"]
+    ForteNumbers: ["3-10"]
     TonalSubfamilies: ["Diminished Triad Family"]
     NoteCount: 3
     DistinctModeCount: 3
@@ -220,17 +220,17 @@ Families:
       - Position: 1
         PitchClasses: "0 3 9"
         PitchClassSetId: 521
-        TonalAnalog: null
-        Aliases: []
+        TonalAnalog: "Diminished Triad First Inversion"
+        Aliases: ["Diminished 6/3"]
       - Position: 2
         PitchClasses: "0 6 9"
         PitchClassSetId: 577
-        TonalAnalog: null
-        Aliases: []
+        TonalAnalog: "Diminished Triad Second Inversion"
+        Aliases: ["Diminished 6/4"]
 
   - IntervalClassVector: "<0 1 0 0 2 0>"
-    FamilyName: "Family-3-4"
-    ForteNumbers: ["3-4"]
+    FamilyName: "Family-3-9"
+    ForteNumbers: ["3-9"]
     TonalSubfamilies: []
     NoteCount: 3
     DistinctModeCount: 3
@@ -254,9 +254,9 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<0 1 0 1 0 1>"
-    FamilyName: "Diminished Triad Family"
-    ForteNumbers: ["3-5"]
-    TonalSubfamilies: ["Diminished Triad Family"]
+    FamilyName: "Family-3-8"
+    ForteNumbers: ["3-8"]
+    TonalSubfamilies: []
     NoteCount: 3
     DistinctModeCount: 6
     IsSymmetric: false
@@ -290,12 +290,12 @@ Families:
       - Position: 5
         PitchClasses: "0 6 10"
         PitchClassSetId: 1089
-        TonalAnalog: "Diminished Triad Second Inversion"
-        Aliases: ["Diminished 6/4"]
+        TonalAnalog: null
+        Aliases: []
 
   - IntervalClassVector: "<0 1 1 0 1 0>"
-    FamilyName: "Family-3-6"
-    ForteNumbers: ["3-6"]
+    FamilyName: "Family-3-7"
+    ForteNumbers: ["3-7"]
     TonalSubfamilies: []
     NoteCount: 3
     DistinctModeCount: 6
@@ -334,8 +334,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<0 2 0 1 0 0>"
-    FamilyName: "Family-3-7"
-    ForteNumbers: ["3-7"]
+    FamilyName: "Family-3-6"
+    ForteNumbers: ["3-6"]
     TonalSubfamilies: []
     NoteCount: 3
     DistinctModeCount: 3
@@ -359,8 +359,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<1 0 0 0 1 1>"
-    FamilyName: "Family-3-8"
-    ForteNumbers: ["3-8"]
+    FamilyName: "Family-3-5"
+    ForteNumbers: ["3-5"]
     TonalSubfamilies: []
     NoteCount: 3
     DistinctModeCount: 6
@@ -399,8 +399,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<1 0 0 1 1 0>"
-    FamilyName: "Family-3-9"
-    ForteNumbers: ["3-9"]
+    FamilyName: "Family-3-4"
+    ForteNumbers: ["3-4"]
     TonalSubfamilies: []
     NoteCount: 3
     DistinctModeCount: 6
@@ -439,8 +439,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<1 0 1 1 0 0>"
-    FamilyName: "Family-3-10"
-    ForteNumbers: ["3-10"]
+    FamilyName: "Family-3-3"
+    ForteNumbers: ["3-3"]
     TonalSubfamilies: []
     NoteCount: 3
     DistinctModeCount: 6
@@ -479,8 +479,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<1 1 1 0 0 0>"
-    FamilyName: "Family-3-11"
-    ForteNumbers: ["3-11"]
+    FamilyName: "Family-3-2"
+    ForteNumbers: ["3-2"]
     TonalSubfamilies: []
     NoteCount: 3
     DistinctModeCount: 6
@@ -519,8 +519,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 1 0 0 0 0>"
-    FamilyName: "Family-3-12"
-    ForteNumbers: ["3-12"]
+    FamilyName: "Family-3-1"
+    ForteNumbers: ["3-1"]
     TonalSubfamilies: []
     NoteCount: 3
     DistinctModeCount: 3
@@ -545,7 +545,7 @@ Families:
 
   - IntervalClassVector: "<0 0 4 0 0 2>"
     FamilyName: "Major Seventh Chord Family"
-    ForteNumbers: ["4-1"]
+    ForteNumbers: ["4-28"]
     TonalSubfamilies: ["Major Seventh Chord Family"]
     NoteCount: 4
     DistinctModeCount: 1
@@ -560,7 +560,7 @@ Families:
 
   - IntervalClassVector: "<0 1 2 1 1 1>"
     FamilyName: "Major Seventh Chord Family"
-    ForteNumbers: ["4-2"]
+    ForteNumbers: ["4-27"]
     TonalSubfamilies: ["All Interval Tetrachord Family", "Major Seventh Chord Family"]
     NoteCount: 4
     DistinctModeCount: 8
@@ -610,7 +610,7 @@ Families:
 
   - IntervalClassVector: "<0 1 2 1 2 0>"
     FamilyName: "All Interval Tetrachord Family"
-    ForteNumbers: ["4-3"]
+    ForteNumbers: ["4-26"]
     TonalSubfamilies: ["All Interval Tetrachord Family", "Major Seventh Chord Family"]
     NoteCount: 4
     DistinctModeCount: 4
@@ -639,8 +639,8 @@ Families:
         Aliases: ["m7"]
 
   - IntervalClassVector: "<0 2 0 2 0 2>"
-    FamilyName: "Family-4-4"
-    ForteNumbers: ["4-4"]
+    FamilyName: "Family-4-25"
+    ForteNumbers: ["4-25"]
     TonalSubfamilies: []
     NoteCount: 4
     DistinctModeCount: 2
@@ -660,7 +660,7 @@ Families:
 
   - IntervalClassVector: "<0 2 0 3 0 1>"
     FamilyName: "All Interval Tetrachord Family"
-    ForteNumbers: ["4-5"]
+    ForteNumbers: ["4-24"]
     TonalSubfamilies: ["All Interval Tetrachord Family", "Major Seventh Chord Family"]
     NoteCount: 4
     DistinctModeCount: 4
@@ -690,7 +690,7 @@ Families:
 
   - IntervalClassVector: "<0 2 1 0 3 0>"
     FamilyName: "All Interval Tetrachord Family"
-    ForteNumbers: ["4-6"]
+    ForteNumbers: ["4-23"]
     TonalSubfamilies: ["All Interval Tetrachord Family"]
     NoteCount: 4
     DistinctModeCount: 4
@@ -720,7 +720,7 @@ Families:
 
   - IntervalClassVector: "<0 2 1 1 2 0>"
     FamilyName: "All Interval Tetrachord Family"
-    ForteNumbers: ["4-7"]
+    ForteNumbers: ["4-22"]
     TonalSubfamilies: ["All Interval Tetrachord Family"]
     NoteCount: 4
     DistinctModeCount: 8
@@ -769,8 +769,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<0 3 0 2 0 1>"
-    FamilyName: "Family-4-8"
-    ForteNumbers: ["4-8"]
+    FamilyName: "Family-4-21"
+    ForteNumbers: ["4-21"]
     TonalSubfamilies: []
     NoteCount: 4
     DistinctModeCount: 4
@@ -800,7 +800,7 @@ Families:
 
   - IntervalClassVector: "<1 0 1 2 2 0>"
     FamilyName: "All Interval Tetrachord Family"
-    ForteNumbers: ["4-9"]
+    ForteNumbers: ["4-20"]
     TonalSubfamilies: ["All Interval Tetrachord Family", "Major Seventh Chord Family"]
     NoteCount: 4
     DistinctModeCount: 4
@@ -830,7 +830,7 @@ Families:
 
   - IntervalClassVector: "<1 0 1 3 1 0>"
     FamilyName: "Major Seventh Chord Family"
-    ForteNumbers: ["4-10"]
+    ForteNumbers: ["4-19"]
     TonalSubfamilies: ["Major Seventh Chord Family"]
     NoteCount: 4
     DistinctModeCount: 8
@@ -880,7 +880,7 @@ Families:
 
   - IntervalClassVector: "<1 0 2 1 1 1>"
     FamilyName: "All Interval Tetrachord Family"
-    ForteNumbers: ["4-11"]
+    ForteNumbers: ["4-18"]
     TonalSubfamilies: ["All Interval Tetrachord Family"]
     NoteCount: 4
     DistinctModeCount: 8
@@ -930,7 +930,7 @@ Families:
 
   - IntervalClassVector: "<1 0 2 2 1 0>"
     FamilyName: "All Interval Tetrachord Family"
-    ForteNumbers: ["4-12"]
+    ForteNumbers: ["4-17"]
     TonalSubfamilies: ["All Interval Tetrachord Family"]
     NoteCount: 4
     DistinctModeCount: 4
@@ -960,7 +960,7 @@ Families:
 
   - IntervalClassVector: "<1 1 0 1 2 1>"
     FamilyName: "All Interval Tetrachord Family"
-    ForteNumbers: ["4-13"]
+    ForteNumbers: ["4-16"]
     TonalSubfamilies: ["All Interval Tetrachord Family"]
     NoteCount: 4
     DistinctModeCount: 8
@@ -1010,7 +1010,7 @@ Families:
 
   - IntervalClassVector: "<1 1 1 1 1 1>"
     FamilyName: "All Interval Tetrachord Family"
-    ForteNumbers: ["4-14", "4-15"]
+    ForteNumbers: ["4-Z15", "4-Z29"]
     TonalSubfamilies: ["All Interval Tetrachord Family"]
     NoteCount: 4
     DistinctModeCount: 16
@@ -1099,8 +1099,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<1 1 1 1 2 0>"
-    FamilyName: "Family-4-16"
-    ForteNumbers: ["4-16"]
+    FamilyName: "Family-4-14"
+    ForteNumbers: ["4-14"]
     TonalSubfamilies: []
     NoteCount: 4
     DistinctModeCount: 8
@@ -1149,8 +1149,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<1 1 2 0 1 1>"
-    FamilyName: "Family-4-17"
-    ForteNumbers: ["4-17"]
+    FamilyName: "Family-4-13"
+    ForteNumbers: ["4-13"]
     TonalSubfamilies: []
     NoteCount: 4
     DistinctModeCount: 8
@@ -1199,8 +1199,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<1 1 2 1 0 1>"
-    FamilyName: "Family-4-18"
-    ForteNumbers: ["4-18"]
+    FamilyName: "Family-4-12"
+    ForteNumbers: ["4-12"]
     TonalSubfamilies: []
     NoteCount: 4
     DistinctModeCount: 8
@@ -1249,8 +1249,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<1 2 1 1 1 0>"
-    FamilyName: "Family-4-19"
-    ForteNumbers: ["4-19"]
+    FamilyName: "Family-4-11"
+    ForteNumbers: ["4-11"]
     TonalSubfamilies: []
     NoteCount: 4
     DistinctModeCount: 8
@@ -1299,8 +1299,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<1 2 2 0 1 0>"
-    FamilyName: "Family-4-20"
-    ForteNumbers: ["4-20"]
+    FamilyName: "Family-4-10"
+    ForteNumbers: ["4-10"]
     TonalSubfamilies: []
     NoteCount: 4
     DistinctModeCount: 4
@@ -1329,8 +1329,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 0 0 0 2 2>"
-    FamilyName: "Family-4-21"
-    ForteNumbers: ["4-21"]
+    FamilyName: "Family-4-9"
+    ForteNumbers: ["4-9"]
     TonalSubfamilies: []
     NoteCount: 4
     DistinctModeCount: 2
@@ -1350,7 +1350,7 @@ Families:
 
   - IntervalClassVector: "<2 0 0 1 2 1>"
     FamilyName: "All Interval Tetrachord Family"
-    ForteNumbers: ["4-22"]
+    ForteNumbers: ["4-8"]
     TonalSubfamilies: ["All Interval Tetrachord Family"]
     NoteCount: 4
     DistinctModeCount: 4
@@ -1379,8 +1379,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 0 1 2 1 0>"
-    FamilyName: "Family-4-23"
-    ForteNumbers: ["4-23"]
+    FamilyName: "Family-4-7"
+    ForteNumbers: ["4-7"]
     TonalSubfamilies: []
     NoteCount: 4
     DistinctModeCount: 4
@@ -1409,8 +1409,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 1 0 0 2 1>"
-    FamilyName: "Family-4-24"
-    ForteNumbers: ["4-24"]
+    FamilyName: "Family-4-6"
+    ForteNumbers: ["4-6"]
     TonalSubfamilies: []
     NoteCount: 4
     DistinctModeCount: 4
@@ -1439,8 +1439,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 1 0 1 1 1>"
-    FamilyName: "Family-4-25"
-    ForteNumbers: ["4-25"]
+    FamilyName: "Family-4-5"
+    ForteNumbers: ["4-5"]
     TonalSubfamilies: []
     NoteCount: 4
     DistinctModeCount: 8
@@ -1489,8 +1489,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 1 1 1 1 0>"
-    FamilyName: "Family-4-26"
-    ForteNumbers: ["4-26"]
+    FamilyName: "Family-4-4"
+    ForteNumbers: ["4-4"]
     TonalSubfamilies: []
     NoteCount: 4
     DistinctModeCount: 8
@@ -1539,8 +1539,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 1 2 1 0 0>"
-    FamilyName: "Family-4-27"
-    ForteNumbers: ["4-27"]
+    FamilyName: "Family-4-3"
+    ForteNumbers: ["4-3"]
     TonalSubfamilies: []
     NoteCount: 4
     DistinctModeCount: 4
@@ -1569,8 +1569,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 2 1 1 0 0>"
-    FamilyName: "Family-4-28"
-    ForteNumbers: ["4-28"]
+    FamilyName: "Family-4-2"
+    ForteNumbers: ["4-2"]
     TonalSubfamilies: []
     NoteCount: 4
     DistinctModeCount: 8
@@ -1619,8 +1619,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<3 2 1 0 0 0>"
-    FamilyName: "Family-4-29"
-    ForteNumbers: ["4-29"]
+    FamilyName: "Family-4-1"
+    ForteNumbers: ["4-1"]
     TonalSubfamilies: []
     NoteCount: 4
     DistinctModeCount: 4
@@ -1650,7 +1650,7 @@ Families:
 
   - IntervalClassVector: "<0 3 2 1 4 0>"
     FamilyName: "Major Pentatonic Family"
-    ForteNumbers: ["5-1"]
+    ForteNumbers: ["5-35"]
     TonalSubfamilies: ["Major Pentatonic Family"]
     NoteCount: 5
     DistinctModeCount: 5
@@ -1665,8 +1665,8 @@ Families:
       - Position: 1
         PitchClasses: "0 2 5 7 9"
         PitchClassSetId: 677
-        TonalAnalog: "Minor Pentatonic"
-        Aliases: ["Man Gong"]
+        TonalAnalog: "Blues Major"
+        Aliases: ["Ritusen"]
       - Position: 2
         PitchClasses: "0 2 5 7 10"
         PitchClassSetId: 1189
@@ -1675,17 +1675,17 @@ Families:
       - Position: 3
         PitchClasses: "0 3 5 7 10"
         PitchClassSetId: 1193
-        TonalAnalog: "Blues Minor"
-        Aliases: ["Minor Pentatonic"]
+        TonalAnalog: "Minor Pentatonic"
+        Aliases: ["Pentatonic Minor"]
       - Position: 4
         PitchClasses: "0 3 5 8 10"
         PitchClassSetId: 1321
-        TonalAnalog: null
-        Aliases: []
+        TonalAnalog: "Blues Minor"
+        Aliases: ["Man Gong"]
 
   - IntervalClassVector: "<0 3 2 2 2 1>"
-    FamilyName: "Family-5-2"
-    ForteNumbers: ["5-2"]
+    FamilyName: "Family-5-34"
+    ForteNumbers: ["5-34"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 5
@@ -1719,8 +1719,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<0 4 0 4 0 2>"
-    FamilyName: "Family-5-3"
-    ForteNumbers: ["5-3"]
+    FamilyName: "Family-5-33"
+    ForteNumbers: ["5-33"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 5
@@ -1754,8 +1754,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<1 1 3 2 2 1>"
-    FamilyName: "Family-5-4"
-    ForteNumbers: ["5-4"]
+    FamilyName: "Family-5-32"
+    ForteNumbers: ["5-32"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 10
@@ -1814,8 +1814,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<1 1 4 1 1 2>"
-    FamilyName: "Family-5-5"
-    ForteNumbers: ["5-5"]
+    FamilyName: "Family-5-31"
+    ForteNumbers: ["5-31"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 10
@@ -1874,9 +1874,9 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<1 2 1 3 2 1>"
-    FamilyName: "In Sen Family"
-    ForteNumbers: ["5-6"]
-    TonalSubfamilies: ["In Sen Family"]
+    FamilyName: "Family-5-30"
+    ForteNumbers: ["5-30"]
+    TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 10
     IsSymmetric: false
@@ -1895,7 +1895,7 @@ Families:
       - Position: 2
         PitchClasses: "0 1 5 7 9"
         PitchClassSetId: 675
-        TonalAnalog: "In Sen Mode 3"
+        TonalAnalog: null
         Aliases: []
       - Position: 3
         PitchClasses: "0 2 4 8 9"
@@ -1920,7 +1920,7 @@ Families:
       - Position: 7
         PitchClasses: "0 4 5 8 10"
         PitchClassSetId: 1329
-        TonalAnalog: "In Sen Mode 2"
+        TonalAnalog: null
         Aliases: []
       - Position: 8
         PitchClasses: "0 3 5 7 11"
@@ -1935,7 +1935,7 @@ Families:
 
   - IntervalClassVector: "<1 2 2 1 3 1>"
     FamilyName: "In Sen Family"
-    ForteNumbers: ["5-7"]
+    ForteNumbers: ["5-29"]
     TonalSubfamilies: ["In Sen Family"]
     NoteCount: 5
     DistinctModeCount: 10
@@ -1950,12 +1950,12 @@ Families:
       - Position: 1
         PitchClasses: "0 2 5 7 8"
         PitchClassSetId: 421
-        TonalAnalog: null
+        TonalAnalog: "In Sen Mode 3"
         Aliases: []
       - Position: 2
         PitchClasses: "0 2 3 7 9"
         PitchClassSetId: 653
-        TonalAnalog: null
+        TonalAnalog: "In Sen Mode 5"
         Aliases: []
       - Position: 3
         PitchClasses: "0 2 6 7 9"
@@ -1965,7 +1965,7 @@ Families:
       - Position: 4
         PitchClasses: "0 3 5 6 10"
         PitchClassSetId: 1129
-        TonalAnalog: null
+        TonalAnalog: "In Sen Mode 4"
         Aliases: []
       - Position: 5
         PitchClasses: "0 1 5 7 10"
@@ -1990,12 +1990,12 @@ Families:
       - Position: 9
         PitchClasses: "0 4 6 9 11"
         PitchClassSetId: 2641
-        TonalAnalog: null
+        TonalAnalog: "In Sen Mode 2"
         Aliases: []
 
   - IntervalClassVector: "<1 2 2 2 1 2>"
-    FamilyName: "Family-5-8"
-    ForteNumbers: ["5-8"]
+    FamilyName: "Family-5-28"
+    ForteNumbers: ["5-28"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 10
@@ -2054,8 +2054,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<1 2 2 2 3 0>"
-    FamilyName: "Family-5-9"
-    ForteNumbers: ["5-9"]
+    FamilyName: "Family-5-27"
+    ForteNumbers: ["5-27"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 10
@@ -2114,8 +2114,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<1 2 2 3 1 1>"
-    FamilyName: "Family-5-10"
-    ForteNumbers: ["5-10"]
+    FamilyName: "Family-5-26"
+    ForteNumbers: ["5-26"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 10
@@ -2174,8 +2174,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<1 2 3 1 2 1>"
-    FamilyName: "Family-5-11"
-    ForteNumbers: ["5-11"]
+    FamilyName: "Family-5-25"
+    ForteNumbers: ["5-25"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 10
@@ -2234,8 +2234,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<1 3 1 2 2 1>"
-    FamilyName: "Family-5-12"
-    ForteNumbers: ["5-12"]
+    FamilyName: "Family-5-24"
+    ForteNumbers: ["5-24"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 10
@@ -2294,8 +2294,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<1 3 2 1 3 0>"
-    FamilyName: "Family-5-13"
-    ForteNumbers: ["5-13"]
+    FamilyName: "Family-5-23"
+    ForteNumbers: ["5-23"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 10
@@ -2354,8 +2354,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 0 2 3 2 1>"
-    FamilyName: "Family-5-14"
-    ForteNumbers: ["5-14"]
+    FamilyName: "Family-5-22"
+    ForteNumbers: ["5-22"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 5
@@ -2389,8 +2389,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 0 2 4 2 0>"
-    FamilyName: "Family-5-15"
-    ForteNumbers: ["5-15"]
+    FamilyName: "Family-5-21"
+    ForteNumbers: ["5-21"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 10
@@ -2450,8 +2450,8 @@ Families:
 
   - IntervalClassVector: "<2 1 1 2 3 1>"
     FamilyName: "Hirajoshi Family"
-    ForteNumbers: ["5-16"]
-    TonalSubfamilies: ["Hirajoshi Family", "In Sen Family", "Major Pentatonic Family"]
+    ForteNumbers: ["5-20"]
+    TonalSubfamilies: ["Hirajoshi Family"]
     NoteCount: 5
     DistinctModeCount: 10
     IsSymmetric: false
@@ -2465,7 +2465,7 @@ Families:
       - Position: 1
         PitchClasses: "0 1 3 7 8"
         PitchClassSetId: 395
-        TonalAnalog: "In Sen Mode 5"
+        TonalAnalog: null
         Aliases: []
       - Position: 2
         PitchClasses: "0 2 3 7 8"
@@ -2485,12 +2485,12 @@ Families:
       - Position: 5
         PitchClasses: "0 4 5 9 10"
         PitchClassSetId: 1585
-        TonalAnalog: "Blues Major"
-        Aliases: ["Ritusen"]
+        TonalAnalog: null
+        Aliases: []
       - Position: 6
         PitchClasses: "0 4 5 7 11"
         PitchClassSetId: 2225
-        TonalAnalog: "In Sen Mode 4"
+        TonalAnalog: null
         Aliases: []
       - Position: 7
         PitchClasses: "0 2 6 7 11"
@@ -2509,8 +2509,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 1 2 1 2 2>"
-    FamilyName: "Family-5-17"
-    ForteNumbers: ["5-17"]
+    FamilyName: "Family-5-19"
+    ForteNumbers: ["5-19"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 10
@@ -2569,8 +2569,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 1 2 2 2 1>"
-    FamilyName: "Family-5-18"
-    ForteNumbers: ["5-18", "5-19"]
+    FamilyName: "Family-5-Z18"
+    ForteNumbers: ["5-Z18", "5-Z38"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 20
@@ -2679,8 +2679,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 1 2 3 2 0>"
-    FamilyName: "Family-5-20"
-    ForteNumbers: ["5-20", "5-21"]
+    FamilyName: "Family-5-Z17"
+    ForteNumbers: ["5-Z17", "5-Z37"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 10
@@ -2739,8 +2739,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 1 3 2 1 1>"
-    FamilyName: "Family-5-22"
-    ForteNumbers: ["5-22"]
+    FamilyName: "Family-5-16"
+    ForteNumbers: ["5-16"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 10
@@ -2799,8 +2799,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 2 0 2 2 2>"
-    FamilyName: "Family-5-23"
-    ForteNumbers: ["5-23"]
+    FamilyName: "Family-5-15"
+    ForteNumbers: ["5-15"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 5
@@ -2834,8 +2834,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 2 1 1 3 1>"
-    FamilyName: "Family-5-24"
-    ForteNumbers: ["5-24"]
+    FamilyName: "Family-5-14"
+    ForteNumbers: ["5-14"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 10
@@ -2894,8 +2894,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 2 1 3 1 1>"
-    FamilyName: "Family-5-25"
-    ForteNumbers: ["5-25"]
+    FamilyName: "Family-5-13"
+    ForteNumbers: ["5-13"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 10
@@ -2954,8 +2954,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 2 2 1 2 1>"
-    FamilyName: "Family-5-26"
-    ForteNumbers: ["5-26", "5-27"]
+    FamilyName: "Family-5-Z12"
+    ForteNumbers: ["5-Z12", "5-Z36"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 15
@@ -3039,8 +3039,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 2 2 2 2 0>"
-    FamilyName: "Family-5-28"
-    ForteNumbers: ["5-28"]
+    FamilyName: "Family-5-11"
+    ForteNumbers: ["5-11"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 10
@@ -3099,8 +3099,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 2 3 1 1 1>"
-    FamilyName: "Family-5-29"
-    ForteNumbers: ["5-29"]
+    FamilyName: "Family-5-10"
+    ForteNumbers: ["5-10"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 10
@@ -3159,8 +3159,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 3 1 2 1 1>"
-    FamilyName: "Family-5-30"
-    ForteNumbers: ["5-30"]
+    FamilyName: "Family-5-9"
+    ForteNumbers: ["5-9"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 10
@@ -3219,8 +3219,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 3 2 2 0 1>"
-    FamilyName: "Family-5-31"
-    ForteNumbers: ["5-31"]
+    FamilyName: "Family-5-8"
+    ForteNumbers: ["5-8"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 5
@@ -3254,8 +3254,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<3 1 0 1 3 2>"
-    FamilyName: "Family-5-32"
-    ForteNumbers: ["5-32"]
+    FamilyName: "Family-5-7"
+    ForteNumbers: ["5-7"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 10
@@ -3314,8 +3314,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<3 1 1 2 2 1>"
-    FamilyName: "Family-5-33"
-    ForteNumbers: ["5-33"]
+    FamilyName: "Family-5-6"
+    ForteNumbers: ["5-6"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 10
@@ -3374,8 +3374,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<3 2 1 1 2 1>"
-    FamilyName: "Family-5-34"
-    ForteNumbers: ["5-34"]
+    FamilyName: "Family-5-5"
+    ForteNumbers: ["5-5"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 10
@@ -3434,8 +3434,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<3 2 2 1 1 1>"
-    FamilyName: "Family-5-35"
-    ForteNumbers: ["5-35"]
+    FamilyName: "Family-5-4"
+    ForteNumbers: ["5-4"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 10
@@ -3494,8 +3494,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<3 2 2 2 1 0>"
-    FamilyName: "Family-5-36"
-    ForteNumbers: ["5-36"]
+    FamilyName: "Family-5-3"
+    ForteNumbers: ["5-3"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 10
@@ -3554,8 +3554,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<3 3 2 1 1 0>"
-    FamilyName: "Family-5-37"
-    ForteNumbers: ["5-37"]
+    FamilyName: "Family-5-2"
+    ForteNumbers: ["5-2"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 10
@@ -3614,8 +3614,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<4 3 2 1 0 0>"
-    FamilyName: "Family-5-38"
-    ForteNumbers: ["5-38"]
+    FamilyName: "Family-5-1"
+    ForteNumbers: ["5-1"]
     TonalSubfamilies: []
     NoteCount: 5
     DistinctModeCount: 5
@@ -3650,7 +3650,7 @@ Families:
 
   - IntervalClassVector: "<0 6 0 6 0 3>"
     FamilyName: "Whole Tone Family"
-    ForteNumbers: ["6-1"]
+    ForteNumbers: ["6-35"]
     TonalSubfamilies: ["Whole Tone Family"]
     NoteCount: 6
     DistinctModeCount: 1
@@ -3665,8 +3665,8 @@ Families:
 
   - IntervalClassVector: "<1 4 2 4 2 2>"
     FamilyName: "Prometheus Family"
-    ForteNumbers: ["6-2"]
-    TonalSubfamilies: ["Neapolitan Major Family", "Prometheus Family"]
+    ForteNumbers: ["6-34"]
+    TonalSubfamilies: ["Prometheus Family"]
     NoteCount: 6
     DistinctModeCount: 12
     IsSymmetric: false
@@ -3675,7 +3675,7 @@ Families:
       - Position: 0
         PitchClasses: "0 1 3 5 7 9"
         PitchClassSetId: 683
-        TonalAnalog: null
+        TonalAnalog: "Prometheus Mode 5"
         Aliases: []
       - Position: 1
         PitchClasses: "0 2 4 6 8 9"
@@ -3705,7 +3705,7 @@ Families:
       - Position: 6
         PitchClasses: "0 3 4 6 8 10"
         PitchClassSetId: 1369
-        TonalAnalog: "Altered bb3"
+        TonalAnalog: "Prometheus Mode 4"
         Aliases: []
       - Position: 7
         PitchClasses: "0 2 5 6 8 10"
@@ -3725,7 +3725,7 @@ Families:
       - Position: 10
         PitchClasses: "0 2 4 6 8 11"
         PitchClassSetId: 2389
-        TonalAnalog: null
+        TonalAnalog: "Prometheus Mode 6"
         Aliases: []
       - Position: 11
         PitchClasses: "0 3 5 7 9 11"
@@ -3734,8 +3734,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<1 4 3 2 4 1>"
-    FamilyName: "Family-6-3"
-    ForteNumbers: ["6-3"]
+    FamilyName: "Family-6-33"
+    ForteNumbers: ["6-33"]
     TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 12
@@ -3804,8 +3804,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<1 4 3 2 5 0>"
-    FamilyName: "Family-6-4"
-    ForteNumbers: ["6-4"]
+    FamilyName: "Family-6-32"
+    ForteNumbers: ["6-32"]
     TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 6
@@ -3844,9 +3844,9 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 2 3 4 3 1>"
-    FamilyName: "Prometheus Family"
-    ForteNumbers: ["6-5"]
-    TonalSubfamilies: ["Prometheus Family"]
+    FamilyName: "Family-6-31"
+    ForteNumbers: ["6-31"]
+    TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 12
     IsSymmetric: false
@@ -3870,7 +3870,7 @@ Families:
       - Position: 3
         PitchClasses: "0 1 4 6 8 9"
         PitchClassSetId: 851
-        TonalAnalog: "Prometheus Mode 5"
+        TonalAnalog: null
         Aliases: []
       - Position: 4
         PitchClasses: "0 2 3 6 7 10"
@@ -3905,7 +3905,7 @@ Families:
       - Position: 10
         PitchClasses: "0 3 5 7 8 11"
         PitchClassSetId: 2473
-        TonalAnalog: "Prometheus Mode 6"
+        TonalAnalog: null
         Aliases: []
       - Position: 11
         PitchClasses: "0 3 4 7 9 11"
@@ -3914,8 +3914,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 2 4 2 2 3>"
-    FamilyName: "Family-6-6"
-    ForteNumbers: ["6-6"]
+    FamilyName: "Family-6-30"
+    ForteNumbers: ["6-30"]
     TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 6
@@ -3954,9 +3954,9 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 2 4 2 3 2>"
-    FamilyName: "Prometheus Family"
-    ForteNumbers: ["6-7", "6-8"]
-    TonalSubfamilies: ["Prometheus Family"]
+    FamilyName: "Family-6-Z29"
+    ForteNumbers: ["6-Z29", "6-Z50"]
+    TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 12
     IsSymmetric: false
@@ -4000,7 +4000,7 @@ Families:
       - Position: 7
         PitchClasses: "0 3 4 7 9 10"
         PitchClassSetId: 1689
-        TonalAnalog: "Prometheus Mode 4"
+        TonalAnalog: null
         Aliases: []
       - Position: 8
         PitchClasses: "0 3 5 6 8 11"
@@ -4024,9 +4024,9 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 2 4 3 2 2>"
-    FamilyName: "Double Harmonic Family"
-    ForteNumbers: ["6-10", "6-9"]
-    TonalSubfamilies: ["Double Harmonic Family"]
+    FamilyName: "Family-6-Z28"
+    ForteNumbers: ["6-Z28", "6-Z49"]
+    TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 12
     IsSymmetric: false
@@ -4050,7 +4050,7 @@ Families:
       - Position: 3
         PitchClasses: "0 2 5 6 8 9"
         PitchClassSetId: 869
-        TonalAnalog: "Locrian bb3 bb7"
+        TonalAnalog: null
         Aliases: []
       - Position: 4
         PitchClasses: "0 3 4 6 7 10"
@@ -4094,9 +4094,9 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 2 5 2 2 2>"
-    FamilyName: "Neapolitan Minor Family"
-    ForteNumbers: ["6-11"]
-    TonalSubfamilies: ["Neapolitan Minor Family"]
+    FamilyName: "Family-6-27"
+    ForteNumbers: ["6-27"]
+    TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 12
     IsSymmetric: false
@@ -4120,7 +4120,7 @@ Families:
       - Position: 3
         PitchClasses: "0 3 5 6 8 9"
         PitchClassSetId: 873
-        TonalAnalog: "Ultralocrian bb3"
+        TonalAnalog: null
         Aliases: []
       - Position: 4
         PitchClasses: "0 1 3 4 7 10"
@@ -4164,8 +4164,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 3 2 3 4 1>"
-    FamilyName: "Family-6-12"
-    ForteNumbers: ["6-12", "6-13"]
+    FamilyName: "Family-6-Z26"
+    ForteNumbers: ["6-Z26", "6-Z48"]
     TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 12
@@ -4235,7 +4235,7 @@ Families:
 
   - IntervalClassVector: "<2 3 3 2 4 1>"
     FamilyName: "Blues Scale Family"
-    ForteNumbers: ["6-14", "6-15"]
+    ForteNumbers: ["6-Z25", "6-Z47"]
     TonalSubfamilies: ["Blues Scale Family"]
     NoteCount: 6
     DistinctModeCount: 24
@@ -4364,8 +4364,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 3 3 3 3 1>"
-    FamilyName: "Family-6-16"
-    ForteNumbers: ["6-16", "6-17"]
+    FamilyName: "Family-6-Z24"
+    ForteNumbers: ["6-Z24", "6-Z46"]
     TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 24
@@ -4494,8 +4494,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 3 4 2 2 2>"
-    FamilyName: "Family-6-18"
-    ForteNumbers: ["6-18", "6-19"]
+    FamilyName: "Family-6-Z23"
+    ForteNumbers: ["6-Z23", "6-Z45"]
     TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 12
@@ -4564,9 +4564,9 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<2 4 1 4 2 2>"
-    FamilyName: "Family-6-20"
-    ForteNumbers: ["6-20"]
-    TonalSubfamilies: []
+    FamilyName: "Enigmatic Family"
+    ForteNumbers: ["6-22"]
+    TonalSubfamilies: ["Enigmatic Family"]
     NoteCount: 6
     DistinctModeCount: 12
     IsSymmetric: false
@@ -4595,7 +4595,7 @@ Families:
       - Position: 4
         PitchClasses: "0 1 2 6 8 10"
         PitchClassSetId: 1351
-        TonalAnalog: null
+        TonalAnalog: "Enigmatic Mode 6"
         Aliases: []
       - Position: 5
         PitchClasses: "0 4 5 6 8 10"
@@ -4705,7 +4705,7 @@ Families:
 
   - IntervalClassVector: "<3 0 3 6 3 0>"
     FamilyName: "Augmented (Hexatonic) Family"
-    ForteNumbers: ["6-22"]
+    ForteNumbers: ["6-20"]
     TonalSubfamilies: ["Augmented (Hexatonic) Family"]
     NoteCount: 6
     DistinctModeCount: 2
@@ -4724,8 +4724,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<3 1 3 4 3 1>"
-    FamilyName: "Family-6-23"
-    ForteNumbers: ["6-23", "6-24"]
+    FamilyName: "Family-6-Z19"
+    ForteNumbers: ["6-Z19", "6-Z44"]
     TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 24
@@ -4854,8 +4854,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<3 2 2 2 4 2>"
-    FamilyName: "Family-6-25"
-    ForteNumbers: ["6-25"]
+    FamilyName: "Family-6-18"
+    ForteNumbers: ["6-18"]
     TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 12
@@ -4924,8 +4924,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<3 2 2 3 3 2>"
-    FamilyName: "Family-6-26"
-    ForteNumbers: ["6-26", "6-27"]
+    FamilyName: "Family-6-Z17"
+    ForteNumbers: ["6-Z17", "6-Z43"]
     TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 24
@@ -5054,8 +5054,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<3 2 2 4 3 1>"
-    FamilyName: "Family-6-28"
-    ForteNumbers: ["6-28"]
+    FamilyName: "Family-6-16"
+    ForteNumbers: ["6-16"]
     TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 12
@@ -5124,8 +5124,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<3 2 3 4 2 1>"
-    FamilyName: "Family-6-29"
-    ForteNumbers: ["6-29"]
+    FamilyName: "Family-6-15"
+    ForteNumbers: ["6-15"]
     TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 12
@@ -5194,8 +5194,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<3 2 3 4 3 0>"
-    FamilyName: "Family-6-30"
-    ForteNumbers: ["6-30"]
+    FamilyName: "Family-6-14"
+    ForteNumbers: ["6-14"]
     TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 12
@@ -5264,8 +5264,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<3 2 4 2 2 2>"
-    FamilyName: "Family-6-31"
-    ForteNumbers: ["6-31", "6-32"]
+    FamilyName: "Family-6-Z13"
+    ForteNumbers: ["6-Z13", "6-Z42"]
     TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 12
@@ -5334,8 +5334,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<3 3 2 2 3 2>"
-    FamilyName: "Family-6-33"
-    ForteNumbers: ["6-33", "6-34"]
+    FamilyName: "Family-6-Z12"
+    ForteNumbers: ["6-Z12", "6-Z41"]
     TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 24
@@ -5464,8 +5464,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<3 3 3 2 3 1>"
-    FamilyName: "Family-6-35"
-    ForteNumbers: ["6-35", "6-36"]
+    FamilyName: "Family-6-Z11"
+    ForteNumbers: ["6-Z11", "6-Z40"]
     TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 24
@@ -5594,8 +5594,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<3 3 3 3 2 1>"
-    FamilyName: "Family-6-37"
-    ForteNumbers: ["6-37", "6-38"]
+    FamilyName: "Family-6-Z10"
+    ForteNumbers: ["6-Z10", "6-Z39"]
     TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 24
@@ -5724,8 +5724,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<3 4 2 2 3 1>"
-    FamilyName: "Family-6-39"
-    ForteNumbers: ["6-39"]
+    FamilyName: "Family-6-9"
+    ForteNumbers: ["6-9"]
     TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 12
@@ -5794,8 +5794,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<3 4 3 2 3 0>"
-    FamilyName: "Family-6-40"
-    ForteNumbers: ["6-40"]
+    FamilyName: "Family-6-8"
+    ForteNumbers: ["6-8"]
     TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 6
@@ -5834,8 +5834,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<4 2 0 2 4 3>"
-    FamilyName: "Family-6-41"
-    ForteNumbers: ["6-41"]
+    FamilyName: "Family-6-7"
+    ForteNumbers: ["6-7"]
     TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 3
@@ -5859,8 +5859,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<4 2 1 2 4 2>"
-    FamilyName: "Family-6-42"
-    ForteNumbers: ["6-42", "6-43"]
+    FamilyName: "Family-6-Z38"
+    ForteNumbers: ["6-Z38", "6-Z6"]
     TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 12
@@ -5929,8 +5929,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<4 2 2 2 3 2>"
-    FamilyName: "Family-6-44"
-    ForteNumbers: ["6-44"]
+    FamilyName: "Family-6-5"
+    ForteNumbers: ["6-5"]
     TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 12
@@ -5999,8 +5999,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<4 3 2 3 2 1>"
-    FamilyName: "Family-6-45"
-    ForteNumbers: ["6-45", "6-46"]
+    FamilyName: "Family-6-Z37"
+    ForteNumbers: ["6-Z37", "6-Z4"]
     TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 12
@@ -6069,8 +6069,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<4 3 3 2 2 1>"
-    FamilyName: "Family-6-47"
-    ForteNumbers: ["6-47", "6-48"]
+    FamilyName: "Family-6-Z3"
+    ForteNumbers: ["6-Z3", "6-Z36"]
     TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 24
@@ -6199,8 +6199,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<4 4 3 2 1 1>"
-    FamilyName: "Family-6-49"
-    ForteNumbers: ["6-49"]
+    FamilyName: "Family-6-2"
+    ForteNumbers: ["6-2"]
     TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 12
@@ -6269,8 +6269,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<5 4 3 2 1 0>"
-    FamilyName: "Family-6-50"
-    ForteNumbers: ["6-50"]
+    FamilyName: "Family-6-1"
+    ForteNumbers: ["6-1"]
     TonalSubfamilies: []
     NoteCount: 6
     DistinctModeCount: 6
@@ -6310,7 +6310,7 @@ Families:
 
   - IntervalClassVector: "<2 5 4 3 6 1>"
     FamilyName: "Major Scale Family"
-    ForteNumbers: ["7-1"]
+    ForteNumbers: ["7-35"]
     TonalSubfamilies: ["Major Scale Family"]
     NoteCount: 7
     DistinctModeCount: 7
@@ -6326,7 +6326,7 @@ Families:
         PitchClasses: "0 1 3 5 7 8 10"
         PitchClassSetId: 1451
         TonalAnalog: "Phrygian"
-        Aliases: ["Phrygian Mode"]
+        Aliases: ["Phrygian Mode", "Bhairavi", "Indian Phrygian"]
       - Position: 2
         PitchClasses: "0 2 3 5 7 8 10"
         PitchClassSetId: 1453
@@ -6355,8 +6355,8 @@ Families:
 
   - IntervalClassVector: "<2 5 4 4 4 2>"
     FamilyName: "Melodic Minor Family"
-    ForteNumbers: ["7-2"]
-    TonalSubfamilies: ["Harmonic Minor Family", "Melodic Minor Family"]
+    ForteNumbers: ["7-34"]
+    TonalSubfamilies: ["Melodic Minor Family"]
     NoteCount: 7
     DistinctModeCount: 7
     IsSymmetric: false
@@ -6365,13 +6365,13 @@ Families:
       - Position: 0
         PitchClasses: "0 1 3 4 6 8 10"
         PitchClassSetId: 1371
-        TonalAnalog: "Ultralocrian"
-        Aliases: ["Superlocrian bb7", "Altered bb7"]
+        TonalAnalog: "Altered"
+        Aliases: ["Super Locrian", "Diminished Whole Tone"]
       - Position: 1
         PitchClasses: "0 2 3 5 6 8 10"
         PitchClassSetId: 1389
         TonalAnalog: "Locrian #2"
-        Aliases: ["Half Diminished", "Aeolian b5"]
+        Aliases: ["Half Diminished", "Aeolian b5", "Locrian Natural 2"]
       - Position: 2
         PitchClasses: "0 2 4 5 7 8 10"
         PitchClassSetId: 1461
@@ -6400,8 +6400,8 @@ Families:
 
   - IntervalClassVector: "<2 6 2 6 2 3>"
     FamilyName: "Neapolitan Major Family"
-    ForteNumbers: ["7-3"]
-    TonalSubfamilies: ["Enigmatic Family", "Neapolitan Major Family"]
+    ForteNumbers: ["7-33"]
+    TonalSubfamilies: ["Neapolitan Major Family"]
     NoteCount: 7
     DistinctModeCount: 7
     IsSymmetric: false
@@ -6410,27 +6410,27 @@ Families:
       - Position: 0
         PitchClasses: "0 1 2 4 6 8 10"
         PitchClassSetId: 1367
-        TonalAnalog: null
+        TonalAnalog: "Altered bb3"
         Aliases: []
       - Position: 1
         PitchClasses: "0 2 3 4 6 8 10"
         PitchClassSetId: 1373
-        TonalAnalog: null
+        TonalAnalog: "Altered Dominant n2 (Locrian n2 b4)"
         Aliases: []
       - Position: 2
         PitchClasses: "0 2 4 5 6 8 10"
         PitchClassSetId: 1397
-        TonalAnalog: null
+        TonalAnalog: "Major Locrian"
         Aliases: []
       - Position: 3
         PitchClasses: "0 2 4 6 7 8 10"
         PitchClassSetId: 1493
-        TonalAnalog: "Enigmatic Mode 3"
+        TonalAnalog: "Lydian Minor (Lydian b6 b7)"
         Aliases: []
       - Position: 4
         PitchClasses: "0 2 4 6 8 9 10"
         PitchClassSetId: 1877
-        TonalAnalog: "Lydian Dominant"
+        TonalAnalog: "Lydian Dominant #5"
         Aliases: []
       - Position: 5
         PitchClasses: "0 1 3 5 7 9 11"
@@ -6440,12 +6440,12 @@ Families:
       - Position: 6
         PitchClasses: "0 2 4 6 8 10 11"
         PitchClassSetId: 3413
-        TonalAnalog: "Lydian Augmented"
+        TonalAnalog: "Lydian Augmented #6"
         Aliases: []
 
   - IntervalClassVector: "<3 3 5 4 4 2>"
     FamilyName: "Harmonic Major Family"
-    ForteNumbers: ["7-4"]
+    ForteNumbers: ["7-32"]
     TonalSubfamilies: ["Harmonic Major Family", "Harmonic Minor Family"]
     NoteCount: 7
     DistinctModeCount: 14
@@ -6455,8 +6455,8 @@ Families:
       - Position: 0
         PitchClasses: "0 1 3 4 6 8 9"
         PitchClassSetId: 859
-        TonalAnalog: null
-        Aliases: []
+        TonalAnalog: "Ultralocrian"
+        Aliases: ["Superlocrian bb7", "Altered bb7"]
       - Position: 1
         PitchClasses: "0 1 3 5 6 8 9"
         PitchClassSetId: 875
@@ -6471,7 +6471,7 @@ Families:
         PitchClasses: "0 1 4 5 7 8 10"
         PitchClassSetId: 1459
         TonalAnalog: "Phrygian Dominant"
-        Aliases: ["Spanish Phrygian", "Jewish Scale"]
+        Aliases: ["Spanish Phrygian", "Jewish Scale", "Hijaz", "Maqam Hijaz", "Freygish", "Ahava Rabbah", "Spanish Gypsy"]
       - Position: 4
         PitchClasses: "0 1 3 5 6 9 10"
         PitchClassSetId: 1643
@@ -6491,7 +6491,7 @@ Families:
         PitchClasses: "0 2 3 6 7 9 10"
         PitchClassSetId: 1741
         TonalAnalog: "Dorian #4"
-        Aliases: ["Romanian", "Ukrainian Dorian"]
+        Aliases: ["Romanian", "Ukrainian Dorian", "Dorian Sharp 4"]
       - Position: 8
         PitchClasses: "0 2 3 5 7 8 11"
         PitchClassSetId: 2477
@@ -6511,7 +6511,7 @@ Families:
         PitchClasses: "0 3 4 6 7 9 11"
         PitchClassSetId: 2777
         TonalAnalog: "Lydian #2"
-        Aliases: ["Lydian Augmented #2"]
+        Aliases: ["Lydian Sharp 2"]
       - Position: 12
         PitchClasses: "0 2 4 5 8 9 11"
         PitchClassSetId: 2869
@@ -6520,13 +6520,13 @@ Families:
       - Position: 13
         PitchClasses: "0 3 4 6 8 9 11"
         PitchClassSetId: 2905
-        TonalAnalog: "Lydian Augmented"
+        TonalAnalog: "Lydian Augmented #2"
         Aliases: []
 
   - IntervalClassVector: "<3 3 6 3 3 3>"
     FamilyName: "Hungarian Major Family"
-    ForteNumbers: ["7-5"]
-    TonalSubfamilies: ["Hungarian Major Family", "Neapolitan Major Family"]
+    ForteNumbers: ["7-31"]
+    TonalSubfamilies: ["Hungarian Major Family"]
     NoteCount: 7
     DistinctModeCount: 14
     IsSymmetric: false
@@ -6535,7 +6535,7 @@ Families:
       - Position: 0
         PitchClasses: "0 1 3 4 6 7 9"
         PitchClassSetId: 731
-        TonalAnalog: null
+        TonalAnalog: "Hungarian Major Mode 2"
         Aliases: []
       - Position: 1
         PitchClasses: "0 2 3 5 6 8 9"
@@ -6550,7 +6550,7 @@ Families:
       - Position: 3
         PitchClasses: "0 1 3 4 6 9 10"
         PitchClassSetId: 1627
-        TonalAnalog: null
+        TonalAnalog: "Hungarian Major Mode 4"
         Aliases: []
       - Position: 4
         PitchClasses: "0 1 3 4 7 9 10"
@@ -6560,7 +6560,7 @@ Families:
       - Position: 5
         PitchClasses: "0 1 3 6 7 9 10"
         PitchClassSetId: 1739
-        TonalAnalog: null
+        TonalAnalog: "Hungarian Major Mode 6"
         Aliases: []
       - Position: 6
         PitchClasses: "0 1 4 6 7 9 10"
@@ -6575,7 +6575,7 @@ Families:
       - Position: 8
         PitchClasses: "0 2 3 5 6 8 11"
         PitchClassSetId: 2413
-        TonalAnalog: "Altered Dominant n2 (Locrian n2 n7)"
+        TonalAnalog: "Hungarian Major Mode 3"
         Aliases: []
       - Position: 9
         PitchClasses: "0 2 3 5 6 9 11"
@@ -6585,7 +6585,7 @@ Families:
       - Position: 10
         PitchClasses: "0 2 3 5 8 9 11"
         PitchClassSetId: 2861
-        TonalAnalog: null
+        TonalAnalog: "Hungarian Major Mode 5"
         Aliases: []
       - Position: 11
         PitchClasses: "0 2 3 6 8 9 11"
@@ -6595,7 +6595,7 @@ Families:
       - Position: 12
         PitchClasses: "0 2 5 6 8 9 11"
         PitchClassSetId: 2917
-        TonalAnalog: null
+        TonalAnalog: "Hungarian Major Mode 7"
         Aliases: []
       - Position: 13
         PitchClasses: "0 3 5 6 8 9 11"
@@ -6605,7 +6605,7 @@ Families:
 
   - IntervalClassVector: "<3 4 3 5 4 2>"
     FamilyName: "Neapolitan Minor Family"
-    ForteNumbers: ["7-6"]
+    ForteNumbers: ["7-30"]
     TonalSubfamilies: ["Neapolitan Minor Family"]
     NoteCount: 7
     DistinctModeCount: 14
@@ -6615,7 +6615,7 @@ Families:
       - Position: 0
         PitchClasses: "0 1 2 4 6 8 9"
         PitchClassSetId: 855
-        TonalAnalog: null
+        TonalAnalog: "Ultralocrian bb3"
         Aliases: []
       - Position: 1
         PitchClasses: "0 1 3 5 7 8 9"
@@ -6640,7 +6640,7 @@ Families:
       - Position: 5
         PitchClasses: "0 2 3 6 7 8 10"
         PitchClassSetId: 1485
-        TonalAnalog: "Aeolian"
+        TonalAnalog: "Aeolian #4 (Lydian Diminished)"
         Aliases: []
       - Position: 6
         PitchClasses: "0 2 4 5 6 9 10"
@@ -6670,12 +6670,12 @@ Families:
       - Position: 11
         PitchClasses: "0 3 4 5 7 9 11"
         PitchClassSetId: 2745
-        TonalAnalog: "Ionian"
+        TonalAnalog: "Ionian #2"
         Aliases: []
       - Position: 12
         PitchClasses: "0 2 4 6 7 10 11"
         PitchClassSetId: 3285
-        TonalAnalog: "Lydian"
+        TonalAnalog: "Lydian #6"
         Aliases: []
       - Position: 13
         PitchClasses: "0 3 4 6 8 10 11"
@@ -6684,8 +6684,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<3 4 4 3 5 2>"
-    FamilyName: "Family-7-7"
-    ForteNumbers: ["7-7"]
+    FamilyName: "Family-7-29"
+    ForteNumbers: ["7-29"]
     TonalSubfamilies: []
     NoteCount: 7
     DistinctModeCount: 14
@@ -6764,9 +6764,9 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<3 4 4 4 3 3>"
-    FamilyName: "Enigmatic Family"
-    ForteNumbers: ["7-8"]
-    TonalSubfamilies: ["Enigmatic Family"]
+    FamilyName: "Family-7-28"
+    ForteNumbers: ["7-28"]
+    TonalSubfamilies: []
     NoteCount: 7
     DistinctModeCount: 14
     IsSymmetric: false
@@ -6815,7 +6815,7 @@ Families:
       - Position: 8
         PitchClasses: "0 2 4 5 6 8 11"
         PitchClassSetId: 2421
-        TonalAnalog: "Enigmatic Mode 4"
+        TonalAnalog: null
         Aliases: []
       - Position: 9
         PitchClasses: "0 1 3 5 6 9 11"
@@ -6844,9 +6844,9 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<3 4 4 4 5 1>"
-    FamilyName: "Enigmatic Family"
-    ForteNumbers: ["7-9"]
-    TonalSubfamilies: ["Enigmatic Family"]
+    FamilyName: "Family-7-27"
+    ForteNumbers: ["7-27"]
+    TonalSubfamilies: []
     NoteCount: 7
     DistinctModeCount: 14
     IsSymmetric: false
@@ -6915,7 +6915,7 @@ Families:
       - Position: 12
         PitchClasses: "0 2 3 5 7 10 11"
         PitchClassSetId: 3245
-        TonalAnalog: "Enigmatic Mode 5"
+        TonalAnalog: null
         Aliases: []
       - Position: 13
         PitchClasses: "0 3 5 7 8 10 11"
@@ -6924,9 +6924,9 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<3 4 4 5 3 2>"
-    FamilyName: "Enigmatic Family"
-    ForteNumbers: ["7-10"]
-    TonalSubfamilies: ["Enigmatic Family"]
+    FamilyName: "Family-7-26"
+    ForteNumbers: ["7-26"]
+    TonalSubfamilies: []
     NoteCount: 7
     DistinctModeCount: 14
     IsSymmetric: false
@@ -6985,7 +6985,7 @@ Families:
       - Position: 10
         PitchClasses: "0 1 3 5 8 9 11"
         PitchClassSetId: 2859
-        TonalAnalog: "Enigmatic Mode 6"
+        TonalAnalog: null
         Aliases: []
       - Position: 11
         PitchClasses: "0 3 5 7 8 9 11"
@@ -7004,8 +7004,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<3 4 5 3 4 2>"
-    FamilyName: "Family-7-11"
-    ForteNumbers: ["7-11"]
+    FamilyName: "Family-7-25"
+    ForteNumbers: ["7-25"]
     TonalSubfamilies: []
     NoteCount: 7
     DistinctModeCount: 14
@@ -7085,7 +7085,7 @@ Families:
 
   - IntervalClassVector: "<3 5 3 4 4 2>"
     FamilyName: "Enigmatic Family"
-    ForteNumbers: ["7-12"]
+    ForteNumbers: ["7-24"]
     TonalSubfamilies: ["Enigmatic Family"]
     NoteCount: 7
     DistinctModeCount: 14
@@ -7100,17 +7100,17 @@ Families:
       - Position: 1
         PitchClasses: "0 2 4 6 7 8 9"
         PitchClassSetId: 981
-        TonalAnalog: null
+        TonalAnalog: "Enigmatic Mode 3"
         Aliases: []
       - Position: 2
         PitchClasses: "0 2 4 5 6 7 10"
         PitchClassSetId: 1269
-        TonalAnalog: null
+        TonalAnalog: "Enigmatic Mode 4"
         Aliases: []
       - Position: 3
         PitchClasses: "0 2 3 4 5 8 10"
         PitchClassSetId: 1341
-        TonalAnalog: null
+        TonalAnalog: "Enigmatic Mode 5"
         Aliases: []
       - Position: 4
         PitchClasses: "0 1 2 3 6 8 10"
@@ -7140,7 +7140,7 @@ Families:
       - Position: 9
         PitchClasses: "0 1 2 5 7 9 11"
         PitchClassSetId: 2727
-        TonalAnalog: null
+        TonalAnalog: "Enigmatic Mode 7"
         Aliases: []
       - Position: 10
         PitchClasses: "0 1 3 5 7 10 11"
@@ -7164,8 +7164,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<3 5 4 3 5 1>"
-    FamilyName: "Family-7-13"
-    ForteNumbers: ["7-13"]
+    FamilyName: "Family-7-23"
+    ForteNumbers: ["7-23"]
     TonalSubfamilies: []
     NoteCount: 7
     DistinctModeCount: 14
@@ -7245,7 +7245,7 @@ Families:
 
   - IntervalClassVector: "<4 2 4 5 4 2>"
     FamilyName: "Double Harmonic Family"
-    ForteNumbers: ["7-14"]
+    ForteNumbers: ["7-22"]
     TonalSubfamilies: ["Double Harmonic Family"]
     NoteCount: 7
     DistinctModeCount: 7
@@ -7255,7 +7255,7 @@ Families:
       - Position: 0
         PitchClasses: "0 1 2 5 6 8 9"
         PitchClassSetId: 871
-        TonalAnalog: null
+        TonalAnalog: "Locrian bb3 bb7"
         Aliases: []
       - Position: 1
         PitchClasses: "0 1 3 4 7 8 9"
@@ -7266,7 +7266,7 @@ Families:
         PitchClasses: "0 1 4 5 6 9 10"
         PitchClassSetId: 1651
         TonalAnalog: "Oriental"
-        Aliases: []
+        Aliases: ["Persian", "Arabic"]
       - Position: 3
         PitchClasses: "0 1 4 5 7 8 11"
         PitchClassSetId: 2483
@@ -7276,21 +7276,21 @@ Families:
         PitchClasses: "0 2 3 6 7 8 11"
         PitchClassSetId: 2509
         TonalAnalog: "Hungarian Minor"
-        Aliases: []
+        Aliases: ["Gypsy Minor", "Roma Minor", "Romani Minor", "Double Harmonic Minor"]
       - Position: 5
         PitchClasses: "0 3 4 5 8 9 11"
         PitchClassSetId: 2873
-        TonalAnalog: "Ionian Augmented"
+        TonalAnalog: "Ionian Augmented #2"
         Aliases: []
       - Position: 6
         PitchClasses: "0 3 4 6 7 10 11"
         PitchClassSetId: 3289
-        TonalAnalog: "Lydian"
+        TonalAnalog: "Lydian #2 #6"
         Aliases: []
 
   - IntervalClassVector: "<4 2 4 6 4 1>"
-    FamilyName: "Family-7-15"
-    ForteNumbers: ["7-15"]
+    FamilyName: "Family-7-21"
+    ForteNumbers: ["7-21"]
     TonalSubfamilies: []
     NoteCount: 7
     DistinctModeCount: 14
@@ -7369,8 +7369,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<4 3 3 4 5 2>"
-    FamilyName: "Family-7-16"
-    ForteNumbers: ["7-16"]
+    FamilyName: "Family-7-20"
+    ForteNumbers: ["7-20"]
     TonalSubfamilies: []
     NoteCount: 7
     DistinctModeCount: 14
@@ -7449,8 +7449,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<4 3 4 3 4 3>"
-    FamilyName: "Family-7-17"
-    ForteNumbers: ["7-17"]
+    FamilyName: "Family-7-19"
+    ForteNumbers: ["7-19"]
     TonalSubfamilies: []
     NoteCount: 7
     DistinctModeCount: 14
@@ -7529,8 +7529,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<4 3 4 4 4 2>"
-    FamilyName: "Family-7-18"
-    ForteNumbers: ["7-18", "7-19"]
+    FamilyName: "Family-7-Z18"
+    ForteNumbers: ["7-Z18", "7-Z38"]
     TonalSubfamilies: []
     NoteCount: 7
     DistinctModeCount: 28
@@ -7679,8 +7679,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<4 3 4 5 4 1>"
-    FamilyName: "Family-7-20"
-    ForteNumbers: ["7-20", "7-21"]
+    FamilyName: "Family-7-Z17"
+    ForteNumbers: ["7-Z17", "7-Z37"]
     TonalSubfamilies: []
     NoteCount: 7
     DistinctModeCount: 14
@@ -7759,8 +7759,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<4 3 5 4 3 2>"
-    FamilyName: "Family-7-22"
-    ForteNumbers: ["7-22"]
+    FamilyName: "Family-7-16"
+    ForteNumbers: ["7-16"]
     TonalSubfamilies: []
     NoteCount: 7
     DistinctModeCount: 14
@@ -7839,8 +7839,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<4 4 2 4 4 3>"
-    FamilyName: "Family-7-23"
-    ForteNumbers: ["7-23"]
+    FamilyName: "Family-7-15"
+    ForteNumbers: ["7-15"]
     TonalSubfamilies: []
     NoteCount: 7
     DistinctModeCount: 7
@@ -7884,8 +7884,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<4 4 3 3 5 2>"
-    FamilyName: "Family-7-24"
-    ForteNumbers: ["7-24"]
+    FamilyName: "Family-7-14"
+    ForteNumbers: ["7-14"]
     TonalSubfamilies: []
     NoteCount: 7
     DistinctModeCount: 14
@@ -7964,8 +7964,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<4 4 3 5 3 2>"
-    FamilyName: "Family-7-25"
-    ForteNumbers: ["7-25"]
+    FamilyName: "Family-7-13"
+    ForteNumbers: ["7-13"]
     TonalSubfamilies: []
     NoteCount: 7
     DistinctModeCount: 14
@@ -8044,8 +8044,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<4 4 4 3 4 2>"
-    FamilyName: "Family-7-26"
-    ForteNumbers: ["7-26", "7-27"]
+    FamilyName: "Family-7-Z12"
+    ForteNumbers: ["7-Z12", "7-Z36"]
     TonalSubfamilies: []
     NoteCount: 7
     DistinctModeCount: 21
@@ -8159,8 +8159,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<4 4 4 4 4 1>"
-    FamilyName: "Family-7-28"
-    ForteNumbers: ["7-28"]
+    FamilyName: "Family-7-11"
+    ForteNumbers: ["7-11"]
     TonalSubfamilies: []
     NoteCount: 7
     DistinctModeCount: 14
@@ -8239,8 +8239,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<4 4 5 3 3 2>"
-    FamilyName: "Family-7-29"
-    ForteNumbers: ["7-29"]
+    FamilyName: "Family-7-10"
+    ForteNumbers: ["7-10"]
     TonalSubfamilies: []
     NoteCount: 7
     DistinctModeCount: 14
@@ -8319,8 +8319,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<4 5 3 4 3 2>"
-    FamilyName: "Family-7-30"
-    ForteNumbers: ["7-30"]
+    FamilyName: "Family-7-9"
+    ForteNumbers: ["7-9"]
     TonalSubfamilies: []
     NoteCount: 7
     DistinctModeCount: 14
@@ -8399,8 +8399,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<4 5 4 4 2 2>"
-    FamilyName: "Family-7-31"
-    ForteNumbers: ["7-31"]
+    FamilyName: "Family-7-8"
+    ForteNumbers: ["7-8"]
     TonalSubfamilies: []
     NoteCount: 7
     DistinctModeCount: 7
@@ -8444,8 +8444,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<5 3 2 3 5 3>"
-    FamilyName: "Family-7-32"
-    ForteNumbers: ["7-32"]
+    FamilyName: "Family-7-7"
+    ForteNumbers: ["7-7"]
     TonalSubfamilies: []
     NoteCount: 7
     DistinctModeCount: 14
@@ -8524,8 +8524,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<5 3 3 4 4 2>"
-    FamilyName: "Family-7-33"
-    ForteNumbers: ["7-33"]
+    FamilyName: "Family-7-6"
+    ForteNumbers: ["7-6"]
     TonalSubfamilies: []
     NoteCount: 7
     DistinctModeCount: 14
@@ -8604,8 +8604,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<5 4 3 3 4 2>"
-    FamilyName: "Family-7-34"
-    ForteNumbers: ["7-34"]
+    FamilyName: "Family-7-5"
+    ForteNumbers: ["7-5"]
     TonalSubfamilies: []
     NoteCount: 7
     DistinctModeCount: 14
@@ -8684,8 +8684,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<5 4 4 3 3 2>"
-    FamilyName: "Family-7-35"
-    ForteNumbers: ["7-35"]
+    FamilyName: "Family-7-4"
+    ForteNumbers: ["7-4"]
     TonalSubfamilies: []
     NoteCount: 7
     DistinctModeCount: 14
@@ -8764,8 +8764,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<5 4 4 4 3 1>"
-    FamilyName: "Family-7-36"
-    ForteNumbers: ["7-36"]
+    FamilyName: "Family-7-3"
+    ForteNumbers: ["7-3"]
     TonalSubfamilies: []
     NoteCount: 7
     DistinctModeCount: 14
@@ -8844,8 +8844,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<5 5 4 3 3 1>"
-    FamilyName: "Family-7-37"
-    ForteNumbers: ["7-37"]
+    FamilyName: "Family-7-2"
+    ForteNumbers: ["7-2"]
     TonalSubfamilies: []
     NoteCount: 7
     DistinctModeCount: 14
@@ -8924,8 +8924,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<6 5 4 3 2 1>"
-    FamilyName: "Family-7-38"
-    ForteNumbers: ["7-38"]
+    FamilyName: "Family-7-1"
+    ForteNumbers: ["7-1"]
     TonalSubfamilies: []
     NoteCount: 7
     DistinctModeCount: 7
@@ -8970,7 +8970,7 @@ Families:
 
   - IntervalClassVector: "<4 4 8 4 4 4>"
     FamilyName: "Diminished Family"
-    ForteNumbers: ["8-1"]
+    ForteNumbers: ["8-28"]
     TonalSubfamilies: ["Diminished Family"]
     NoteCount: 8
     DistinctModeCount: 2
@@ -8989,9 +8989,9 @@ Families:
         Aliases: ["Whole-Half Diminished", "Dominant Diminished"]
 
   - IntervalClassVector: "<4 5 6 5 5 3>"
-    FamilyName: "Major Bebop Family"
-    ForteNumbers: ["8-2"]
-    TonalSubfamilies: ["Major Bebop Family"]
+    FamilyName: "Family-8-27"
+    ForteNumbers: ["8-27"]
+    TonalSubfamilies: []
     NoteCount: 8
     DistinctModeCount: 16
     IsSymmetric: false
@@ -9065,7 +9065,7 @@ Families:
       - Position: 13
         PitchClasses: "0 2 3 5 7 8 9 11"
         PitchClassSetId: 2989
-        TonalAnalog: "Major Bebop Mode 4"
+        TonalAnalog: null
         Aliases: []
       - Position: 14
         PitchClasses: "0 2 3 5 6 8 10 11"
@@ -9080,7 +9080,7 @@ Families:
 
   - IntervalClassVector: "<4 5 6 5 6 2>"
     FamilyName: "Major Bebop Family"
-    ForteNumbers: ["8-3"]
+    ForteNumbers: ["8-26"]
     TonalSubfamilies: ["Major Bebop Family"]
     NoteCount: 8
     DistinctModeCount: 8
@@ -9095,7 +9095,7 @@ Families:
       - Position: 1
         PitchClasses: "0 1 2 4 5 7 9 10"
         PitchClassSetId: 1719
-        TonalAnalog: null
+        TonalAnalog: "Major Bebop Mode 5"
         Aliases: []
       - Position: 2
         PitchClasses: "0 2 3 5 6 7 9 10"
@@ -9105,17 +9105,17 @@ Families:
       - Position: 3
         PitchClasses: "0 1 3 5 6 8 9 10"
         PitchClassSetId: 1899
-        TonalAnalog: null
+        TonalAnalog: "Major Bebop Mode 8"
         Aliases: []
       - Position: 4
         PitchClasses: "0 2 3 4 6 7 9 11"
         PitchClassSetId: 2781
-        TonalAnalog: null
+        TonalAnalog: "Major Bebop Mode 4"
         Aliases: []
       - Position: 5
         PitchClasses: "0 1 3 4 6 8 9 11"
         PitchClassSetId: 2907
-        TonalAnalog: null
+        TonalAnalog: "Major Bebop Mode 6"
         Aliases: []
       - Position: 6
         PitchClasses: "0 2 4 5 7 8 9 11"
@@ -9125,12 +9125,12 @@ Families:
       - Position: 7
         PitchClasses: "0 2 3 5 7 8 10 11"
         PitchClassSetId: 3501
-        TonalAnalog: null
+        TonalAnalog: "Major Bebop Mode 7"
         Aliases: []
 
   - IntervalClassVector: "<4 6 4 6 4 4>"
-    FamilyName: "Family-8-4"
-    ForteNumbers: ["8-4"]
+    FamilyName: "Family-8-25"
+    ForteNumbers: ["8-25"]
     TonalSubfamilies: []
     NoteCount: 8
     DistinctModeCount: 4
@@ -9159,8 +9159,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<4 6 4 7 4 3>"
-    FamilyName: "Family-8-5"
-    ForteNumbers: ["8-5"]
+    FamilyName: "Family-8-24"
+    ForteNumbers: ["8-24"]
     TonalSubfamilies: []
     NoteCount: 8
     DistinctModeCount: 8
@@ -9210,7 +9210,7 @@ Families:
 
   - IntervalClassVector: "<4 6 5 4 7 2>"
     FamilyName: "Dominant Bebop Family"
-    ForteNumbers: ["8-6"]
+    ForteNumbers: ["8-23"]
     TonalSubfamilies: ["Dominant Bebop Family"]
     NoteCount: 8
     DistinctModeCount: 8
@@ -9220,7 +9220,7 @@ Families:
       - Position: 0
         PitchClasses: "0 1 2 3 5 7 8 10"
         PitchClassSetId: 1455
-        TonalAnalog: null
+        TonalAnalog: "Dominant Bebop Mode 6"
         Aliases: []
       - Position: 1
         PitchClasses: "0 1 3 5 6 7 8 10"
@@ -9240,7 +9240,7 @@ Families:
       - Position: 4
         PitchClasses: "0 1 2 4 6 7 9 11"
         PitchClassSetId: 2775
-        TonalAnalog: null
+        TonalAnalog: "Dominant Bebop Mode 7"
         Aliases: []
       - Position: 5
         PitchClasses: "0 2 4 5 6 7 9 11"
@@ -9250,7 +9250,7 @@ Families:
       - Position: 6
         PitchClasses: "0 1 3 5 6 8 10 11"
         PitchClassSetId: 3435
-        TonalAnalog: null
+        TonalAnalog: "Dominant Bebop Mode 8"
         Aliases: []
       - Position: 7
         PitchClasses: "0 2 4 5 7 9 10 11"
@@ -9259,9 +9259,9 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<4 6 5 5 6 2>"
-    FamilyName: "Dominant Bebop Family"
-    ForteNumbers: ["8-7"]
-    TonalSubfamilies: ["Dominant Bebop Family"]
+    FamilyName: "Family-8-22"
+    ForteNumbers: ["8-22"]
+    TonalSubfamilies: []
     NoteCount: 8
     DistinctModeCount: 16
     IsSymmetric: false
@@ -9290,7 +9290,7 @@ Families:
       - Position: 4
         PitchClasses: "0 1 2 3 5 7 9 10"
         PitchClassSetId: 1711
-        TonalAnalog: "Dominant Bebop Mode 6"
+        TonalAnalog: null
         Aliases: []
       - Position: 5
         PitchClasses: "0 2 4 5 6 7 9 10"
@@ -9310,7 +9310,7 @@ Families:
       - Position: 8
         PitchClasses: "0 1 2 4 5 7 9 11"
         PitchClassSetId: 2743
-        TonalAnalog: "Dominant Bebop Mode 7"
+        TonalAnalog: null
         Aliases: []
       - Position: 9
         PitchClasses: "0 2 3 4 5 7 9 11"
@@ -9330,7 +9330,7 @@ Families:
       - Position: 12
         PitchClasses: "0 1 3 4 6 8 10 11"
         PitchClassSetId: 3419
-        TonalAnalog: "Dominant Bebop Mode 8"
+        TonalAnalog: null
         Aliases: []
       - Position: 13
         PitchClasses: "0 1 3 5 7 8 10 11"
@@ -9349,8 +9349,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<4 7 4 6 4 3>"
-    FamilyName: "Family-8-8"
-    ForteNumbers: ["8-8"]
+    FamilyName: "Family-8-21"
+    ForteNumbers: ["8-21"]
     TonalSubfamilies: []
     NoteCount: 8
     DistinctModeCount: 8
@@ -9399,8 +9399,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<5 4 5 6 6 2>"
-    FamilyName: "Family-8-9"
-    ForteNumbers: ["8-9"]
+    FamilyName: "Family-8-20"
+    ForteNumbers: ["8-20"]
     TonalSubfamilies: []
     NoteCount: 8
     DistinctModeCount: 8
@@ -9449,8 +9449,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<5 4 5 7 5 2>"
-    FamilyName: "Family-8-10"
-    ForteNumbers: ["8-10"]
+    FamilyName: "Family-8-19"
+    ForteNumbers: ["8-19"]
     TonalSubfamilies: []
     NoteCount: 8
     DistinctModeCount: 16
@@ -9539,8 +9539,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<5 4 6 5 5 3>"
-    FamilyName: "Family-8-11"
-    ForteNumbers: ["8-11"]
+    FamilyName: "Family-8-18"
+    ForteNumbers: ["8-18"]
     TonalSubfamilies: []
     NoteCount: 8
     DistinctModeCount: 16
@@ -9629,8 +9629,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<5 4 6 6 5 2>"
-    FamilyName: "Family-8-12"
-    ForteNumbers: ["8-12"]
+    FamilyName: "Family-8-17"
+    ForteNumbers: ["8-17"]
     TonalSubfamilies: []
     NoteCount: 8
     DistinctModeCount: 8
@@ -9679,9 +9679,9 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<5 5 4 5 6 3>"
-    FamilyName: "Major Bebop Family"
-    ForteNumbers: ["8-13"]
-    TonalSubfamilies: ["Major Bebop Family"]
+    FamilyName: "Family-8-16"
+    ForteNumbers: ["8-16"]
+    TonalSubfamilies: []
     NoteCount: 8
     DistinctModeCount: 16
     IsSymmetric: false
@@ -9715,7 +9715,7 @@ Families:
       - Position: 5
         PitchClasses: "0 2 3 4 7 8 9 10"
         PitchClassSetId: 1949
-        TonalAnalog: "Major Bebop Mode 7"
+        TonalAnalog: null
         Aliases: []
       - Position: 6
         PitchClasses: "0 1 2 4 6 7 8 11"
@@ -9740,7 +9740,7 @@ Families:
       - Position: 10
         PitchClasses: "0 1 3 5 6 7 10 11"
         PitchClassSetId: 3307
-        TonalAnalog: "Major Bebop Mode 5"
+        TonalAnalog: null
         Aliases: []
       - Position: 11
         PitchClasses: "0 2 4 5 6 7 10 11"
@@ -9760,7 +9760,7 @@ Families:
       - Position: 14
         PitchClasses: "0 2 4 5 6 9 10 11"
         PitchClassSetId: 3701
-        TonalAnalog: "Major Bebop Mode 6"
+        TonalAnalog: null
         Aliases: []
       - Position: 15
         PitchClasses: "0 3 4 5 7 9 10 11"
@@ -9769,8 +9769,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<5 5 5 5 5 3>"
-    FamilyName: "Family-8-14"
-    ForteNumbers: ["8-14", "8-15"]
+    FamilyName: "Family-8-Z15"
+    ForteNumbers: ["8-Z15", "8-Z29"]
     TonalSubfamilies: []
     NoteCount: 8
     DistinctModeCount: 32
@@ -9939,8 +9939,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<5 5 5 5 6 2>"
-    FamilyName: "Family-8-16"
-    ForteNumbers: ["8-16"]
+    FamilyName: "Family-8-14"
+    ForteNumbers: ["8-14"]
     TonalSubfamilies: []
     NoteCount: 8
     DistinctModeCount: 16
@@ -10029,8 +10029,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<5 5 6 4 5 3>"
-    FamilyName: "Family-8-17"
-    ForteNumbers: ["8-17"]
+    FamilyName: "Family-8-13"
+    ForteNumbers: ["8-13"]
     TonalSubfamilies: []
     NoteCount: 8
     DistinctModeCount: 16
@@ -10119,8 +10119,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<5 5 6 5 4 3>"
-    FamilyName: "Family-8-18"
-    ForteNumbers: ["8-18"]
+    FamilyName: "Family-8-12"
+    ForteNumbers: ["8-12"]
     TonalSubfamilies: []
     NoteCount: 8
     DistinctModeCount: 16
@@ -10209,8 +10209,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<5 6 5 5 5 2>"
-    FamilyName: "Family-8-19"
-    ForteNumbers: ["8-19"]
+    FamilyName: "Family-8-11"
+    ForteNumbers: ["8-11"]
     TonalSubfamilies: []
     NoteCount: 8
     DistinctModeCount: 16
@@ -10299,8 +10299,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<5 6 6 4 5 2>"
-    FamilyName: "Family-8-20"
-    ForteNumbers: ["8-20"]
+    FamilyName: "Family-8-10"
+    ForteNumbers: ["8-10"]
     TonalSubfamilies: []
     NoteCount: 8
     DistinctModeCount: 8
@@ -10349,9 +10349,9 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<6 4 4 4 6 4>"
-    FamilyName: "Major Bebop Family"
-    ForteNumbers: ["8-21"]
-    TonalSubfamilies: ["Major Bebop Family"]
+    FamilyName: "Family-8-9"
+    ForteNumbers: ["8-9"]
+    TonalSubfamilies: []
     NoteCount: 8
     DistinctModeCount: 4
     IsSymmetric: false
@@ -10365,7 +10365,7 @@ Families:
       - Position: 1
         PitchClasses: "0 1 2 5 6 7 8 11"
         PitchClassSetId: 2535
-        TonalAnalog: "Major Bebop Mode 8"
+        TonalAnalog: null
         Aliases: []
       - Position: 2
         PitchClasses: "0 1 4 5 6 7 10 11"
@@ -10379,8 +10379,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<6 4 4 5 6 3>"
-    FamilyName: "Family-8-22"
-    ForteNumbers: ["8-22"]
+    FamilyName: "Family-8-8"
+    ForteNumbers: ["8-8"]
     TonalSubfamilies: []
     NoteCount: 8
     DistinctModeCount: 8
@@ -10429,8 +10429,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<6 4 5 6 5 2>"
-    FamilyName: "Family-8-23"
-    ForteNumbers: ["8-23"]
+    FamilyName: "Family-8-7"
+    ForteNumbers: ["8-7"]
     TonalSubfamilies: []
     NoteCount: 8
     DistinctModeCount: 8
@@ -10479,8 +10479,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<6 5 4 4 6 3>"
-    FamilyName: "Family-8-24"
-    ForteNumbers: ["8-24"]
+    FamilyName: "Family-8-6"
+    ForteNumbers: ["8-6"]
     TonalSubfamilies: []
     NoteCount: 8
     DistinctModeCount: 8
@@ -10529,8 +10529,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<6 5 4 5 5 3>"
-    FamilyName: "Family-8-25"
-    ForteNumbers: ["8-25"]
+    FamilyName: "Family-8-5"
+    ForteNumbers: ["8-5"]
     TonalSubfamilies: []
     NoteCount: 8
     DistinctModeCount: 16
@@ -10619,8 +10619,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<6 5 5 5 5 2>"
-    FamilyName: "Family-8-26"
-    ForteNumbers: ["8-26"]
+    FamilyName: "Family-8-4"
+    ForteNumbers: ["8-4"]
     TonalSubfamilies: []
     NoteCount: 8
     DistinctModeCount: 16
@@ -10709,8 +10709,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<6 5 6 5 4 2>"
-    FamilyName: "Family-8-27"
-    ForteNumbers: ["8-27"]
+    FamilyName: "Family-8-3"
+    ForteNumbers: ["8-3"]
     TonalSubfamilies: []
     NoteCount: 8
     DistinctModeCount: 8
@@ -10759,8 +10759,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<6 6 5 5 4 2>"
-    FamilyName: "Family-8-28"
-    ForteNumbers: ["8-28"]
+    FamilyName: "Family-8-2"
+    ForteNumbers: ["8-2"]
     TonalSubfamilies: []
     NoteCount: 8
     DistinctModeCount: 16
@@ -10849,8 +10849,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<7 6 5 4 4 2>"
-    FamilyName: "Family-8-29"
-    ForteNumbers: ["8-29"]
+    FamilyName: "Family-8-1"
+    ForteNumbers: ["8-1"]
     TonalSubfamilies: []
     NoteCount: 8
     DistinctModeCount: 8
@@ -10899,8 +10899,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<6 6 6 9 6 3>"
-    FamilyName: "Family-9-1"
-    ForteNumbers: ["9-1"]
+    FamilyName: "Family-9-12"
+    ForteNumbers: ["9-12"]
     TonalSubfamilies: []
     NoteCount: 9
     DistinctModeCount: 3
@@ -10924,8 +10924,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<6 6 7 7 7 3>"
-    FamilyName: "Family-9-2"
-    ForteNumbers: ["9-2"]
+    FamilyName: "Family-9-11"
+    ForteNumbers: ["9-11"]
     TonalSubfamilies: []
     NoteCount: 9
     DistinctModeCount: 18
@@ -11024,8 +11024,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<6 6 8 6 6 4>"
-    FamilyName: "Family-9-3"
-    ForteNumbers: ["9-3"]
+    FamilyName: "Family-9-10"
+    ForteNumbers: ["9-10"]
     TonalSubfamilies: []
     NoteCount: 9
     DistinctModeCount: 9
@@ -11079,8 +11079,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<6 7 6 6 8 3>"
-    FamilyName: "Family-9-4"
-    ForteNumbers: ["9-4"]
+    FamilyName: "Family-9-9"
+    ForteNumbers: ["9-9"]
     TonalSubfamilies: []
     NoteCount: 9
     DistinctModeCount: 9
@@ -11134,8 +11134,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<6 7 6 7 6 4>"
-    FamilyName: "Family-9-5"
-    ForteNumbers: ["9-5"]
+    FamilyName: "Family-9-8"
+    ForteNumbers: ["9-8"]
     TonalSubfamilies: []
     NoteCount: 9
     DistinctModeCount: 18
@@ -11234,8 +11234,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<6 7 7 6 7 3>"
-    FamilyName: "Family-9-6"
-    ForteNumbers: ["9-6"]
+    FamilyName: "Family-9-7"
+    ForteNumbers: ["9-7"]
     TonalSubfamilies: []
     NoteCount: 9
     DistinctModeCount: 18
@@ -11334,8 +11334,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<6 8 6 7 6 3>"
-    FamilyName: "Family-9-7"
-    ForteNumbers: ["9-7"]
+    FamilyName: "Family-9-6"
+    ForteNumbers: ["9-6"]
     TonalSubfamilies: []
     NoteCount: 9
     DistinctModeCount: 9
@@ -11389,8 +11389,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<7 6 6 6 7 4>"
-    FamilyName: "Family-9-8"
-    ForteNumbers: ["9-8"]
+    FamilyName: "Family-9-5"
+    ForteNumbers: ["9-5"]
     TonalSubfamilies: []
     NoteCount: 9
     DistinctModeCount: 18
@@ -11489,8 +11489,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<7 6 6 7 7 3>"
-    FamilyName: "Family-9-9"
-    ForteNumbers: ["9-9"]
+    FamilyName: "Family-9-4"
+    ForteNumbers: ["9-4"]
     TonalSubfamilies: []
     NoteCount: 9
     DistinctModeCount: 18
@@ -11589,8 +11589,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<7 6 7 7 6 3>"
-    FamilyName: "Family-9-10"
-    ForteNumbers: ["9-10"]
+    FamilyName: "Family-9-3"
+    ForteNumbers: ["9-3"]
     TonalSubfamilies: []
     NoteCount: 9
     DistinctModeCount: 18
@@ -11689,8 +11689,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<7 7 7 6 6 3>"
-    FamilyName: "Family-9-11"
-    ForteNumbers: ["9-11"]
+    FamilyName: "Family-9-2"
+    ForteNumbers: ["9-2"]
     TonalSubfamilies: []
     NoteCount: 9
     DistinctModeCount: 18
@@ -11789,8 +11789,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<8 7 6 6 6 3>"
-    FamilyName: "Family-9-12"
-    ForteNumbers: ["9-12"]
+    FamilyName: "Family-9-1"
+    ForteNumbers: ["9-1"]
     TonalSubfamilies: []
     NoteCount: 9
     DistinctModeCount: 9
@@ -11844,8 +11844,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<8 8 8 8 8 5>"
-    FamilyName: "Family-10-1"
-    ForteNumbers: ["10-1"]
+    FamilyName: "Family-10-6"
+    ForteNumbers: ["10-6"]
     TonalSubfamilies: []
     NoteCount: 10
     DistinctModeCount: 5
@@ -11879,8 +11879,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<8 8 8 8 9 4>"
-    FamilyName: "Family-10-2"
-    ForteNumbers: ["10-2"]
+    FamilyName: "Family-10-5"
+    ForteNumbers: ["10-5"]
     TonalSubfamilies: []
     NoteCount: 10
     DistinctModeCount: 10
@@ -11939,8 +11939,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<8 8 8 9 8 4>"
-    FamilyName: "Family-10-3"
-    ForteNumbers: ["10-3"]
+    FamilyName: "Family-10-4"
+    ForteNumbers: ["10-4"]
     TonalSubfamilies: []
     NoteCount: 10
     DistinctModeCount: 10
@@ -11999,8 +11999,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<8 8 9 8 8 4>"
-    FamilyName: "Family-10-4"
-    ForteNumbers: ["10-4"]
+    FamilyName: "Family-10-3"
+    ForteNumbers: ["10-3"]
     TonalSubfamilies: []
     NoteCount: 10
     DistinctModeCount: 10
@@ -12059,8 +12059,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<8 9 8 8 8 4>"
-    FamilyName: "Family-10-5"
-    ForteNumbers: ["10-5"]
+    FamilyName: "Family-10-2"
+    ForteNumbers: ["10-2"]
     TonalSubfamilies: []
     NoteCount: 10
     DistinctModeCount: 10
@@ -12119,8 +12119,8 @@ Families:
         Aliases: []
 
   - IntervalClassVector: "<9 8 8 8 8 4>"
-    FamilyName: "Family-10-6"
-    ForteNumbers: ["10-6"]
+    FamilyName: "Family-10-1"
+    ForteNumbers: ["10-1"]
     TonalSubfamilies: []
     NoteCount: 10
     DistinctModeCount: 10
@@ -12243,7 +12243,7 @@ Families:
         TonalAnalog: null
         Aliases: []
 
-  - IntervalClassVector: "<1 1 1 1 0 6>"
+  - IntervalClassVector: "<12 12 12 12 12 6>"
     FamilyName: "Chromatic Family"
     ForteNumbers: ["12-1"]
     TonalSubfamilies: ["Chromatic Family"]
