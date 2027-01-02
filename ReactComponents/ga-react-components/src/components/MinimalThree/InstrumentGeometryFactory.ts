@@ -3,6 +3,11 @@
  * 
  * Procedurally generates 3D geometry for any stringed instrument based on InstrumentConfig.
  * Supports all instruments from the YAML database with adaptive geometry.
+ *
+ * Every piece shares one frame: the nut at z = 0, the bridge at +z, the playing
+ * face of the fretboard at y = 0, and index 0 of `instrument.tuning` at -x.
+ * Strings are laid out in tuning-array order, never sorted by pitch: re-entrant
+ * tunings (ukulele, banjo) are not monotonic.
  */
 
 import * as THREE from 'three';
@@ -25,6 +30,15 @@ export class InstrumentGeometryFactory {
   private static readonly FRET_CONSTANT = 17.817; // 12th root of 2, for fret spacing
   static readonly MM_TO_UNITS = 0.001;    // Convert mm to Three.js units (made public for capo positioning)
 
+  // Shared dimensions, in mm
+  private static readonly BOARD_THICKNESS = 8;
+  private static readonly BOARD_OVERHANG = 5;      // Fretboard beyond the last fret
+  private static readonly NUT_DEPTH = 4;           // Along the strings, centred on z = 0
+  private static readonly FRET_TOP = 2.5;          // Height of the fret tops above the face
+  private static readonly HEADSTOCK_DROP = 2;      // Headstock top below the playing face
+  private static readonly BODY_PAST_BRIDGE = 30;
+  private static readonly STRING_CLEARANCE_AT_NUT = 0.5; // Over the fret tops
+
   /**
    * Calculate fret positions using equal temperament
    */
@@ -37,6 +51,32 @@ export class InstrumentGeometryFactory {
     }
     
     return positions;
+  }
+
+  /**
+   * End of the fretboard in mm from the nut: just past the last fret
+   */
+  private static fretboardEnd(instrument: InstrumentConfig): number {
+    const { scaleLength, fretCount } = instrument;
+    return this.calculateFretPositions(scaleLength, fretCount)[fretCount] + this.BOARD_OVERHANG;
+  }
+
+  /**
+   * Position of a marker for a (tuning index, fret) pair, in scene units.
+   *
+   * A fretted marker sits where the finger goes, between fret n-1 and fret n.
+   * Left-handed only negates X: the tuning index stays the same.
+   */
+  static calculateMarkerPosition(
+    instrument: InstrumentConfig,
+    tuningIndex: number,
+    fret: number,
+    leftHanded: boolean
+  ): THREE.Vector3 {
+    const frets = this.calculateFretPositions(instrument.scaleLength, instrument.fretCount);
+    const x = this.calculateStringSpacing(instrument).positions[tuningIndex] * (leftHanded ? -1 : 1);
+    const z = fret === 0 ? 0 : (frets[fret - 1] + frets[fret]) / 2;
+    return new THREE.Vector3(x * this.MM_TO_UNITS, 0.01, z * this.MM_TO_UNITS);
   }
 
   /**
@@ -99,17 +139,13 @@ export class InstrumentGeometryFactory {
   }
 
   /**
-   * Create fretboard geometry
-   * Truncated to end around the typical pickup position (fret 19-20)
+   * Create fretboard geometry, from under the nut to just past the last fret
    */
   static createFretboard(instrument: InstrumentConfig): THREE.BufferGeometry {
-    const { scaleLength, nutWidth, bridgeWidth, fretCount } = instrument;
+    const { scaleLength, nutWidth, bridgeWidth } = instrument;
+    const fretboardLength = this.fretboardEnd(instrument);
 
-    // Calculate fretboard end position (around fret 19-20, typical neck pickup position)
-    const fretboardEndFret = Math.min(20, fretCount);
-    const fretPositions = this.calculateFretPositions(scaleLength, fretCount);
-    const fretboardLength = fretPositions[fretboardEndFret];
-
+    const start = (-this.NUT_DEPTH / 2) * this.MM_TO_UNITS;
     const length = fretboardLength * this.MM_TO_UNITS;
     const nutW = nutWidth * this.MM_TO_UNITS;
 
@@ -118,12 +154,12 @@ export class InstrumentGeometryFactory {
     const endWidth = nutWidth + (bridgeWidth - nutWidth) * lengthRatio;
     const endW = endWidth * this.MM_TO_UNITS;
 
-    const thickness = 0.008; // 8mm thickness
+    const thickness = this.BOARD_THICKNESS * this.MM_TO_UNITS;
 
     // Create tapered fretboard shape (XZ plane)
     const shape = new THREE.Shape();
-    shape.moveTo(-nutW / 2, 0);      // Left side at nut
-    shape.lineTo(nutW / 2, 0);       // Right side at nut
+    shape.moveTo(-nutW / 2, start);  // Left side at nut
+    shape.lineTo(nutW / 2, start);   // Right side at nut
     shape.lineTo(endW / 2, length);  // Right side at fretboard end
     shape.lineTo(-endW / 2, length); // Left side at fretboard end
     shape.closePath();
@@ -133,9 +169,8 @@ export class InstrumentGeometryFactory {
       bevelEnabled: false,
     });
 
-    // Rotate and position correctly
-    geometry.rotateX(-Math.PI / 2); // Rotate to XZ plane
-    geometry.translate(0, 0, 0);    // Keep at origin
+    // Lay flat: the outline runs towards +Z and the thickness goes down from the playing face
+    geometry.rotateX(Math.PI / 2);
 
     return geometry;
   }
@@ -145,12 +180,11 @@ export class InstrumentGeometryFactory {
    * Creates the rounded back of the neck that sits underneath the fretboard
    */
   static createNeckBack(instrument: InstrumentConfig): THREE.BufferGeometry {
-    const { scaleLength, nutWidth, fretCount } = instrument;
+    const { nutWidth } = instrument;
 
-    // Calculate neck length (same as truncated fretboard)
-    const fretboardEndFret = Math.min(20, fretCount);
-    const fretPositions = this.calculateFretPositions(scaleLength, fretCount);
-    const neckLength = fretPositions[fretboardEndFret] * this.MM_TO_UNITS;
+    // Same extent as the fretboard
+    const start = (-this.NUT_DEPTH / 2) * this.MM_TO_UNITS;
+    const neckLength = this.fretboardEnd(instrument) * this.MM_TO_UNITS - start;
 
     const neckWidth = nutWidth * this.MM_TO_UNITS * 0.95;
     const neckThickness = nutWidth * this.MM_TO_UNITS * 0.35; // Flatter profile
@@ -182,30 +216,22 @@ export class InstrumentGeometryFactory {
       steps: 1,
     });
 
-    // Rotate and position: neck back sits below fretboard
-    geometry.rotateY(Math.PI / 2);
-    geometry.rotateZ(Math.PI);
-    geometry.translate(0, -0.004, 0); // Position below fretboard surface
+    // The extrusion already runs along +Z: only move it under the fretboard
+    geometry.translate(0, -this.BOARD_THICKNESS * this.MM_TO_UNITS, start);
 
     return geometry;
   }
 
   /**
    * Create truncated body section
-   * Creates a small body section after the fretboard, truncated at the pickup position
+   * Creates a narrow body section from the end of the fretboard to just past the bridge
    */
   static createTruncatedBody(instrument: InstrumentConfig): THREE.BufferGeometry {
-    const { scaleLength, nutWidth, bridgeWidth, fretCount } = instrument;
+    const { scaleLength, nutWidth, bridgeWidth } = instrument;
+    const fretboardLength = this.fretboardEnd(instrument);
 
-    // Calculate fretboard end position (around fret 19-20)
-    const fretboardEndFret = Math.min(20, fretCount);
-    const fretPositions = this.calculateFretPositions(scaleLength, fretCount);
-    const fretboardLength = fretPositions[fretboardEndFret];
-
-    // Body section extends a short distance beyond fretboard
-    const bodyExtension = 50; // 50mm extension beyond fretboard
     const bodyStartZ = fretboardLength * this.MM_TO_UNITS;
-    const bodyLength = bodyExtension * this.MM_TO_UNITS;
+    const bodyLength = (scaleLength + this.BODY_PAST_BRIDGE - fretboardLength) * this.MM_TO_UNITS;
 
     // Calculate widths
     const lengthRatio = fretboardLength / scaleLength;
@@ -217,6 +243,7 @@ export class InstrumentGeometryFactory {
     const endW = endWidth * this.MM_TO_UNITS;
 
     const thickness = 0.015; // 15mm thickness (thicker than fretboard)
+    const bevel = 0.002;
 
     // Create body shape (XZ plane)
     const shape = new THREE.Shape();
@@ -229,14 +256,14 @@ export class InstrumentGeometryFactory {
     const geometry = new THREE.ExtrudeGeometry(shape, {
       depth: thickness,
       bevelEnabled: true,
-      bevelThickness: 0.002,
-      bevelSize: 0.002,
+      bevelThickness: bevel,
+      bevelSize: bevel,
       bevelSegments: 3,
     });
 
-    // Rotate and position correctly
-    geometry.rotateX(-Math.PI / 2);
-    geometry.translate(0, -thickness / 2, bodyStartZ); // Position after fretboard
+    // Lay flat after the fretboard, top (bevel included) level with the fretboard's underside
+    geometry.rotateX(Math.PI / 2);
+    geometry.translate(0, -this.BOARD_THICKNESS * this.MM_TO_UNITS - bevel, bodyStartZ);
 
     return geometry;
   }
@@ -246,12 +273,8 @@ export class InstrumentGeometryFactory {
    * This indicates where the player would strum or pick the strings
    */
   static createStrummingZone(instrument: InstrumentConfig): THREE.BufferGeometry {
-    const { scaleLength, nutWidth, bridgeWidth, fretCount } = instrument;
-
-    // Calculate fretboard end position (around fret 19-20)
-    const fretboardEndFret = Math.min(20, fretCount);
-    const fretPositions = this.calculateFretPositions(scaleLength, fretCount);
-    const fretboardLength = fretPositions[fretboardEndFret];
+    const { scaleLength, nutWidth, bridgeWidth } = instrument;
+    const fretboardLength = this.fretboardEnd(instrument);
 
     // Strumming zone starts at the end of the fretboard
     const zoneStartZ = fretboardLength * this.MM_TO_UNITS;
@@ -267,8 +290,8 @@ export class InstrumentGeometryFactory {
     // Rotate to lie flat on the fretboard (XZ plane)
     geometry.rotateX(-Math.PI / 2);
 
-    // Position above the strings (slightly elevated)
-    geometry.translate(0, 0.003, zoneStartZ + zoneLength / 2);
+    // Position above the strings, which are highest at the bridge
+    geometry.translate(0, 0.01, zoneStartZ + zoneLength / 2);
 
     return geometry;
   }
@@ -284,7 +307,7 @@ export class InstrumentGeometryFactory {
 
     // Main nut body dimensions
     const nutHeight = 0.006; // 6mm height
-    const nutDepth = 0.004; // 4mm depth (along fretboard)
+    const nutDepth = this.NUT_DEPTH * this.MM_TO_UNITS; // Along fretboard
     const width = nutWidth * this.MM_TO_UNITS;
 
     // Create main nut body
@@ -339,34 +362,34 @@ export class InstrumentGeometryFactory {
   }
 
   /**
-   * Create string geometries
-   * Strings extend to the end of the truncated body
+   * Create string geometries, one per tuning index
+   * Strings run from the nut to the bridge and rise gently so that they clear every fret
    */
   static createStrings(instrument: InstrumentConfig): THREE.BufferGeometry[] {
-    const { scaleLength, fretCount, bodyStyle } = instrument;
-
-    // Calculate string length to match truncated body
-    const fretboardEndFret = Math.min(20, fretCount);
-    const fretPositions = this.calculateFretPositions(scaleLength, fretCount);
-    const fretboardLength = fretPositions[fretboardEndFret];
-    const bodyExtension = 50; // 50mm extension (matches createTruncatedBody)
-    const totalLength = (fretboardLength + bodyExtension) * this.MM_TO_UNITS;
-
+    const { scaleLength, bodyStyle } = instrument;
+    const totalLength = scaleLength * this.MM_TO_UNITS;
     const spacing = this.calculateStringSpacing(instrument);
     const strings: THREE.BufferGeometry[] = [];
 
-    // String action (height above fretboard) varies by instrument type
-    // Electric guitars have lower action than acoustic/classical
-    const stringAction = bodyStyle === 'electric' ? 0.0012 : 0.002; // 1.2mm for electric, 2mm for others
+    // Clearance over the fret tops. Electric guitars have lower action than the others.
+    const clearanceAtBridge = bodyStyle === 'electric' ? 3.2 : 4; // mm
+    const rise = (clearanceAtBridge - this.STRING_CLEARANCE_AT_NUT) / scaleLength;
+    const undersideAtNut = (this.FRET_TOP + this.STRING_CLEARANCE_AT_NUT) * this.MM_TO_UNITS;
 
     for (let i = 0; i < spacing.positions.length; i++) {
       const xPos = spacing.positions[i] * this.MM_TO_UNITS; // X position, not Y
       const radius = spacing.gauges[i] * this.MM_TO_UNITS / 2;
 
-      // Create string along Z-axis (length to end of truncated body)
+      // Create string along Z-axis
       const geometry = new THREE.CylinderGeometry(radius, radius, totalLength, 6);
       geometry.rotateX(Math.PI / 2); // Rotate to align with Z-axis
-      geometry.translate(xPos, stringAction, totalLength / 2); // Position at string location, slightly above fretboard
+      geometry.translate(xPos, undersideAtNut + radius, totalLength / 2);
+
+      // Shear rather than rotate, so that both ends stay exactly at the nut and the bridge
+      const vertices = geometry.attributes.position;
+      for (let v = 0; v < vertices.count; v++) {
+        vertices.setY(v, vertices.getY(v) + rise * vertices.getZ(v));
+      }
 
       strings.push(geometry);
     }
@@ -397,24 +420,21 @@ export class InstrumentGeometryFactory {
       const boardWidth = (nutWidth + (bridgeWidth - nutWidth) * progress) * this.MM_TO_UNITS;
       
       const radius = Math.min(0.003, boardWidth / 8); // Adaptive size
-      const depth = 0.001; // 1mm deep
+      const depth = 0.001; // 1mm deep, half of it above the face (the cylinder's axis is already vertical)
       
       if (doubleInlayFrets.includes(fretNum)) {
         // Double dot inlay
         const inlay1 = new THREE.CylinderGeometry(radius, radius, depth, 8);
-        inlay1.rotateX(Math.PI / 2); // Rotate to lie flat on fretboard
-        inlay1.translate(boardWidth / 4, 0.001, midPos);
+        inlay1.translate(boardWidth / 4, 0, midPos);
         inlays.push(inlay1);
 
         const inlay2 = new THREE.CylinderGeometry(radius, radius, depth, 8);
-        inlay2.rotateX(Math.PI / 2); // Rotate to lie flat on fretboard
-        inlay2.translate(-boardWidth / 4, 0.001, midPos);
+        inlay2.translate(-boardWidth / 4, 0, midPos);
         inlays.push(inlay2);
       } else {
         // Single dot inlay
         const inlay = new THREE.CylinderGeometry(radius, radius, depth, 8);
-        inlay.rotateX(Math.PI / 2); // Rotate to lie flat on fretboard
-        inlay.translate(0, 0.001, midPos);
+        inlay.translate(0, 0, midPos);
         inlays.push(inlay);
       }
     }
@@ -458,8 +478,14 @@ export class InstrumentGeometryFactory {
         geometry = this.createGenericHeadstock(width, length, thickness);
     }
 
-    // Position headstock at the nut end (negative Z)
-    geometry.translate(0, thickness / 2, -length / 2);
+    // Lay flat behind the nut: the length runs towards -Z, the top just below the playing face
+    const bevel = 0.001; // Used by every headstock shape below
+    geometry.rotateX(-Math.PI / 2);
+    geometry.translate(
+      0,
+      -this.HEADSTOCK_DROP * this.MM_TO_UNITS - thickness - bevel,
+      (-this.NUT_DEPTH / 2) * this.MM_TO_UNITS - bevel
+    );
 
     return geometry;
   }
@@ -613,7 +639,7 @@ export class InstrumentGeometryFactory {
     for (let i = 0; i < stringCount; i++) {
       const pos = positions[i];
       const geometry = new THREE.CylinderGeometry(pegRadius, pegRadius, pegLength, 8);
-      geometry.translate(pos.x, pos.y, pos.z);
+      geometry.translate(pos.x, pos.y + pegLength / 2, pos.z); // Stands on the headstock
       pegs.push(geometry);
     }
 
@@ -630,6 +656,7 @@ export class InstrumentGeometryFactory {
     
     const headstockLength = this.getHeadstockDimensions(bodyStyle, stringCount).length * this.MM_TO_UNITS;
     const spacing = (nutWidth * this.MM_TO_UNITS) / (stringCount + 1);
+    const y = -this.HEADSTOCK_DROP * this.MM_TO_UNITS; // Headstock top
 
     switch (bodyStyle) {
       case 'classical':
@@ -637,7 +664,6 @@ export class InstrumentGeometryFactory {
         for (let i = 0; i < stringCount; i++) {
           const side = i % 2 === 0 ? -1 : 1;
           const x = side * (nutWidth * this.MM_TO_UNITS) / 3;
-          const y = 0.008;
           const z = -headstockLength * 0.3 - (Math.floor(i / 2) * 0.02);
           positions.push(new THREE.Vector3(x, y, z));
         }
@@ -650,7 +676,6 @@ export class InstrumentGeometryFactory {
         // Inline tuners
         for (let i = 0; i < stringCount; i++) {
           const x = (i - (stringCount - 1) / 2) * spacing;
-          const y = 0.008;
           const z = -headstockLength * 0.8;
           positions.push(new THREE.Vector3(x, y, z));
         }
