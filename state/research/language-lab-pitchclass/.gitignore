@@ -1,0 +1,9 @@
+**/bin/
+**/obj/
+**/.blood/
+**/db/
+*.dll
+*.exe
+*.theorem
+*.typing
+*.interface

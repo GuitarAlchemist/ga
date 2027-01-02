@@ -1,0 +1,36 @@
+query-v2 test scope=workspace
+model.all 4096 GA masks and signed shifts (depth 0, Direct) vm
+  fail cases=1: assertion_failed: 13 != 11
+  rerun: blood test 'model.all 4096 GA masks and signed shifts' --engine vm
+  stack:
+  model:model.all 4096 GA masks and signed shifts
+    local0 = 7
+    local1 = 7
+    local2 = 0
+    local3 = 4096
+    local4 = 13
+    local5 = 14
+    local6 = 13
+    local7 = 13
+    local8 = 13
+    local9 = 11
+    local10 = -12
+    local11 = 12
+    local12 = 12
+    local13 = 12
+    local14 = 11
+    ... (more locals omitted)
+  entry.report
+    idx = 0
+model.boundary and conventional triads (depth 0, Direct) vm
+  fail cases=1: assertion_failed: 145 != 137
+  rerun: blood test 'model.boundary and conventional triads' --engine vm
+  stack:
+  model:model.boundary and conventional triads
+  entry.report
+    idx = 0
+listed=0 picked=2 executed=2 passed=0 failed=2 skipped=0 refused=0
+
+real	0m1.327s
+user	0m0.712s
+sys	0m0.694s

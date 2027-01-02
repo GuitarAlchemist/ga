@@ -1,0 +1,25 @@
+#![total]
+
+// Bounded machine arithmetic model of transport on pitch classes.
+// Every u8 input is normalized to 0..11 before addition/subtraction.
+// The maximum intermediate sum is 23, so no mathematical overflow is necessary.
+// The Boolean goal is universal, not an empirical assertion about a corpus.
+pub fn directed_transport(a: u8, b: u8, t: u8) -> bool
+    ensures { result ≡ true }
+{
+    let a0 = a % 12;
+    let b0 = b % 12;
+    let t0 = t % 12;
+    let at = (a0 + t0) % 12;
+    let bt = (b0 + t0) % 12;
+    (at + 12 - bt) % 12 == (a0 + 12 - b0) % 12
+}
+
+pub fn inverse_transport(a: u8, t: u8) -> bool
+    ensures { result ≡ true }
+{
+    let a0 = a % 12;
+    let t0 = t % 12;
+    let at = (a0 + t0) % 12;
+    (at + 12 - t0) % 12 == a0
+}
