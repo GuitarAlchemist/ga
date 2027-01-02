@@ -96,6 +96,19 @@ public static class VoicingHarmonicAnalyzer
     }
 
     /// <summary>
+    ///     Counts the pitch-class pairs a tritone apart and a semitone apart (interval classes 6 and 1). Only the
+    ///     pitch classes matter: a major seventh and a minor ninth count as a semitone, and a doubling, an octave
+    ///     move or an inversion leaves both counts unchanged.
+    /// </summary>
+    public static (int Tritones, int Semitones) CountClashes(IReadOnlyCollection<int> midiNotes)
+    {
+        var pitchClasses = midiNotes.Select(note => note % 12).ToHashSet();
+
+        // Upper partner only (6 to 11 for a tritone, the next pitch class for a semitone), so a pair counts once
+        return (pitchClasses.Count(pc => pitchClasses.Contains(pc + 6)), pitchClasses.Count(pc => pitchClasses.Contains((pc + 1) % 12)));
+    }
+
+    /// <summary>
     ///     Phase D: Identifies a chord using the content-enumerated
     ///     <see cref="CanonicalChordRecognizer" /> instead of the legacy first-match-wins
     ///     template search. The returned <see cref="ChordIdentification" /> has both the

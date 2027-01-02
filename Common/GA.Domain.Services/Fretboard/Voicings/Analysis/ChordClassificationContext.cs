@@ -16,7 +16,19 @@ public sealed record ChordClassificationContext
     public bool HasSeventhOrBeyond { get; init; }
 
     public double Consonance { get; init; }
+
+    /// <summary>
+    ///     Count of dissonant note pairs, doublings included. The mood rule does not read it: see
+    ///     <see cref="TritoneCount" /> and <see cref="SemitoneCount" />.
+    /// </summary>
     public double DissonanceScore { get; init; }
+
+    /// <summary>Pitch-class pairs a tritone apart, whatever the octave, doubling or inversion.</summary>
+    public int TritoneCount { get; init; }
+
+    /// <summary>Pitch-class pairs a semitone apart (minor second, major seventh, minor ninth), whatever the octave.</summary>
+    public int SemitoneCount { get; init; }
+
     public bool IsRootless { get; init; }
     public bool IsOpenVoicing { get; init; }
     public string? DropVoicing { get; init; }

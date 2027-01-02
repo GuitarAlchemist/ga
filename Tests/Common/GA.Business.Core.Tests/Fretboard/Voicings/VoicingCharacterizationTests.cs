@@ -64,6 +64,68 @@ public class VoicingCharacterizationTests
         });
     }
 
+    // The notes go through the real analyzer: the score it computes and the rule that reads it must agree.
+    [TestCase(new[] { 60, 64, 67, 71 }, false, TestName = "Tense_Cmaj7_RootPosition_No")]
+    [TestCase(new[] { 59, 60, 64, 67 }, false, TestName = "Tense_Cmaj7_SeventhInBass_No")]
+    [TestCase(new[] { 67, 71, 72, 76 }, false, TestName = "Tense_Cmaj7_FifthInBass_No")]
+    [TestCase(new[] { 62, 65, 69, 72 }, false, TestName = "Tense_Dm7_No")]
+    [TestCase(new[] { 67, 71, 74, 77 }, true, TestName = "Tense_G7_Yes")]
+    [TestCase(new[] { 43, 47, 50, 55, 59, 65 }, true, TestName = "Tense_G7_OpenWithDoublings_Yes")]
+    [TestCase(new[] { 71, 74, 77, 81 }, true, TestName = "Tense_Bm7b5_Yes")]
+    [TestCase(new[] { 60, 63, 66, 69 }, true, TestName = "Tense_Cdim7_Yes")]
+    [TestCase(new[] { 60, 61, 62 }, true, TestName = "Tense_SemitoneCluster_Yes")]
+    [TestCase(new[] { 60, 61, 71 }, true, TestName = "Tense_ClusterSpreadToAMajorSeventh_Yes")]
+    [TestCase(new[] { 60, 61, 71, 72 }, true, TestName = "Tense_ClusterSpreadToAMajorSeventh_WithDoubling_Yes")]
+    [TestCase(new[] { 60, 64, 67, 71, 72 }, false, TestName = "Tense_Cmaj7_WithDoubledRoot_No")]
+    public void Tense_NeedsATritoneOrACluster(int[] midiValues, bool isTense)
+    {
+        var tags = VoicingAnalyzer.Analyze(BuildVoicingFromMidiValues(midiValues)).SemanticTags;
+        Assert.That(tags.Contains("tense"), Is.EqualTo(isTense), string.Join(", ", tags));
+    }
+
+    [Test]
+    public void Cmaj7_KeepsTheSameMoodInEveryInversion()
+    {
+        string[] moods = ["tense", "stable"];
+        int[][] inversions = [[60, 64, 67, 71], [64, 67, 71, 72], [67, 71, 72, 76], [59, 60, 64, 67]];
+        foreach (var notes in inversions)
+        {
+            var tags = VoicingAnalyzer.Analyze(BuildVoicingFromMidiValues(notes)).SemanticTags;
+            Assert.That(tags.Intersect(moods), Is.EqualTo(new[] { "stable" }), string.Join(" ", notes));
+        }
+    }
+
+    // Every pitch-class set, against counts read from its bit mask: a doubling, an octave move or an inversion keeps them.
+    [Test]
+    public void CountClashes_DependsOnThePitchClassesOnly()
+    {
+        var failures = new List<string>();
+        for (var mask = 1; mask < 4096; mask++)
+        {
+            var expected = (Tritones: SharedPitchClasses(mask, 6) / 2, Semitones: SharedPitchClasses(mask, 1));
+            var close = Enumerable.Range(0, 12).Where(pc => (mask >> pc & 1) == 1).Select(pc => 48 + pc).ToArray();
+            var doublings = close.SelectMany(note => new int[][] { [.. close, note + 12], [.. close, note + 24] });
+            var inversions = Enumerable.Range(0, close.Length).Select(k => close.Select((note, i) => i < k ? note + 12 : note).ToArray());
+            var spread = close.Select((note, i) => i % 2 == 0 ? note : note + 24).ToArray();
+            failures.AddRange(doublings.Concat(inversions).Append(spread)
+                .Where(notes => VoicingHarmonicAnalyzer.CountClashes(notes) != expected)
+                .Select(notes => $"{string.Join(" ", notes)}: {VoicingHarmonicAnalyzer.CountClashes(notes)}, expected {expected}"));
+        }
+
+        Assert.That(failures, Is.Empty, $"{failures.Count} voicings disagree with their pitch-class set");
+
+        // Pitch classes of the set that are also in the set moved up by this interval
+        static int SharedPitchClasses(int mask, int interval) =>
+            int.PopCount(mask & (mask << interval | mask >> (12 - interval)) & 0xFFF);
+    }
+
+    [Test]
+    public void TagEnricher_AcceptsAContextThatStillCarriesTheDissonanceScore()
+    {
+        var context = new ChordClassificationContext { Quality = "major", DissonanceScore = 3, Consonance = 0.5 };
+        Assert.That(ChordClassificationEngine.Classify(context), Has.No.Member("tense"), "the mood rule reads the counts, not the score");
+    }
+
     [Test]
     public void SlashChord_DetectsInversion_WhenAvailable()
     {
