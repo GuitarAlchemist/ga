@@ -35,7 +35,6 @@
     <PackageReference Include="ModelContextProtocol.AspNetCore" Version="1.1.0" />
     <PackageReference Include="MongoDB.Driver" Version="3.5.0" />
     <PackageReference Include="MudBlazor" Version="8.14.0" />
-    <PackageReference Include="OllamaSharp" Version="5.4.8" />
     <PackageReference Include="Plotly.NET" Version="4.1.0" />
     <PackageReference Include="Proto.Actor" Version="1.8.0" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.9.0" />

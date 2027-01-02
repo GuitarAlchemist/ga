@@ -87,12 +87,12 @@ public class SessionCorpusTests
 
     /// <summary>
     ///     Replays every session turn-by-turn and aggregates per-turn failures.
-    ///     Explicit because it drives the full orchestrator (Ollama + DI) once
+    ///     Explicit because it drives the full orchestrator (Claude + DI) once
     ///     per turn — too slow for inner-loop CI, but the oracle for the
     ///     multi-turn axis of the improvement loop and a release gate.
     /// </summary>
     [Test]
-    [Explicit("Slow — replays full multi-turn sessions against the live orchestrator (Ollama + DI). Run before releases and as the session-axis oracle for the improvement loop.")]
+    [Explicit("Slow — replays full multi-turn sessions against the live orchestrator (Claude + DI). Run before releases and as the session-axis oracle for the improvement loop.")]
     public async Task EverySession_SatisfiesItsInvariants()
     {
         var failures = new List<string>();

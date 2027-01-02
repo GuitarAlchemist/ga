@@ -1,13 +1,12 @@
 namespace GA.Business.Core.Orchestration.Clients;
 
 /// <summary>
-/// Single-prompt text generation for <see cref="Services.OllamaGroundedNarrator"/>,
+/// Single-prompt text generation for <see cref="Services.GroundedNarrator"/>,
 /// <see cref="Services.QueryUnderstandingService"/> and the performance-intent services, without
 /// naming the model provider.
 /// </summary>
 /// <remarks>
-/// <see cref="ChatClientTextGenerator"/> is the default adapter. <see cref="OllamaGenerateClient"/>
-/// is used only with <c>AI:Generate:Provider=ollama</c>, or when no chat client is registered.
+/// <see cref="ChatClientTextGenerator"/>, over the application's chat client, is the only adapter.
 /// </remarks>
 public interface ITextGenerator
 {

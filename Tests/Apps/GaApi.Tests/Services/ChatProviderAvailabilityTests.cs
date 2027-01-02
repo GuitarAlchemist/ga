@@ -9,26 +9,11 @@ using Moq;
 
 /// <summary>
 ///     Pins the provider availability checks that used to live in the IChatService
-///     implementations (OllamaChatService, DockerModelRunnerChatService, ClaudeChatService).
+///     implementations (DockerModelRunnerChatService, ClaudeChatService).
 /// </summary>
 [TestFixture]
 public class ChatProviderAvailabilityTests
 {
-    [TestCase("""{"models":[{"name":"llama3.2:3b"}]}""", ExpectedResult = true)]
-    [TestCase("""{"models":[{"name":"llama3.2:1b"}]}""", ExpectedResult = true)]
-    [TestCase("""{"models":[{"name":"qwen2.5:7b"}]}""", ExpectedResult = false)]
-    [TestCase("""{"models":[]}""", ExpectedResult = false)]
-    public async Task<bool> Ollama_IsAvailableWhenTagsListTheChatbotModelFamily(string tagsJson)
-    {
-        var handler = new StubHandler(HttpStatusCode.OK, tagsJson);
-        var availability = Create("ollama", handler);
-
-        var available = await availability.IsAvailableAsync();
-
-        Assert.That(handler.RequestedPaths, Is.EqualTo(new[] { "/api/tags" }));
-        return available;
-    }
-
     [TestCase("""{"data":[{"id":"docker.io/ai/llama3.2:latest"}]}""", ExpectedResult = true)]
     [TestCase("""{"data":[{"id":"docker.io/ai/qwen3:latest"}]}""", ExpectedResult = false)]
     public async Task<bool> Docker_IsAvailableWhenModelsMentionTheChatModelFamily(string modelsJson)
@@ -42,12 +27,11 @@ public class ChatProviderAvailabilityTests
         return available;
     }
 
-    [TestCase("ollama")]
-    [TestCase("docker")]
-    public async Task HttpFailureOrUnreachableProvider_IsUnavailable(string provider)
+    [Test]
+    public async Task HttpFailureOrUnreachableDocker_IsUnavailable()
     {
-        Assert.That(await Create(provider, new StubHandler(HttpStatusCode.ServiceUnavailable, "")).IsAvailableAsync(), Is.False);
-        Assert.That(await Create(provider, new StubHandler(new HttpRequestException("offline"))).IsAvailableAsync(), Is.False);
+        Assert.That(await Create("docker", new StubHandler(HttpStatusCode.ServiceUnavailable, "")).IsAvailableAsync(), Is.False);
+        Assert.That(await Create("docker", new StubHandler(new HttpRequestException("offline"))).IsAvailableAsync(), Is.False);
     }
 
     [Test]
@@ -59,26 +43,15 @@ public class ChatProviderAvailabilityTests
         Assert.That(handler.RequestedPaths, Is.Empty);
     }
 
-    [Test]
-    public async Task Ollama_UsesTheChatbotStreamTimeout()
-    {
-        var handler = new StubHandler(HttpStatusCode.OK, """{"models":[]}""");
-        var created = new List<HttpClient>();
-
-        await Create("ollama", handler, created, streamTimeoutSeconds: 7).IsAvailableAsync();
-
-        Assert.That(created.Select(client => client.Timeout), Is.EqualTo(new[] { TimeSpan.FromSeconds(7) }),
-            "/api/chatbot/status must stay bounded by Chatbot:StreamTimeoutSeconds, not the 100 s HttpClient default");
-    }
 
     [Test]
     public async Task Registration_SnapshotsTheProviderForStatusAndChatClient()
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["AI:ChatProvider"] = "ollama",
+            ["AI:ChatProvider"] = "docker",
             ["AI:EmbeddingProvider"] = "ollama",
-            ["Ollama:BaseUrl"] = "http://127.0.0.1:9"
+            ["DockerModelRunner:BaseUrl"] = "http://127.0.0.1:9/v1"
         }).Build();
         var services = new ServiceCollection();
         services.AddLogging();
@@ -90,35 +63,21 @@ public class ChatProviderAvailabilityTests
         configuration["AI:ChatProvider"] = "claude";
         using var container = services.BuildServiceProvider();
 
-        Assert.That(container.GetRequiredService<ChatProviderSelection>().Provider, Is.EqualTo("ollama"));
+        Assert.That(container.GetRequiredService<ChatProviderSelection>().Provider, Is.EqualTo("docker"));
         Assert.That(await container.GetRequiredService<IChatProviderAvailability>().IsAvailableAsync(), Is.False,
-            "the unreachable Ollama primary is reported, not an always-available claude");
+            "the unreachable Docker Model Runner primary is reported, not an always-available claude");
     }
 
-    private static ChatProviderAvailability Create(
-        string provider,
-        StubHandler handler,
-        List<HttpClient>? created = null,
-        int streamTimeoutSeconds = 60)
+    private static ChatProviderAvailability Create(string provider, StubHandler handler)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["AI:ChatProvider"] = provider,
-            ["Chatbot:Model"] = "llama3.2:3b",
-            ["Chatbot:StreamTimeoutSeconds"] = streamTimeoutSeconds.ToString()
+            ["AI:ChatProvider"] = provider
         }).Build();
         var factory = new Mock<IHttpClientFactory>();
-        factory.Setup(f => f.CreateClient("Ollama"))
-            .Returns(() => Track(new HttpClient(handler, disposeHandler: false) { BaseAddress = new Uri("http://localhost:11434") }));
         factory.Setup(f => f.CreateClient("DockerModelRunner"))
-            .Returns(() => Track(new HttpClient(handler, disposeHandler: false) { BaseAddress = new Uri("http://localhost:12434/v1") }));
+            .Returns(() => new HttpClient(handler, disposeHandler: false) { BaseAddress = new Uri("http://localhost:12434/v1") });
         return new ChatProviderAvailability(factory.Object, ChatProviderSelection.FromConfiguration(configuration));
-
-        HttpClient Track(HttpClient client)
-        {
-            created?.Add(client);
-            return client;
-        }
     }
 
     private sealed class StubHandler : HttpMessageHandler

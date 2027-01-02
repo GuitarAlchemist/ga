@@ -16,8 +16,7 @@ public class QueryUnderstandingService(
     ILogger<QueryUnderstandingService> logger)
 {
     // Every filter is a scalar: without the schema, a model may answer "Quality": ["Minor"] and
-    // deserialization then drops every filter. The Ollama adapter enforces the schema while
-    // decoding; the chat adapter writes it into the prompt.
+    // deserialization then drops every filter. The chat adapter writes the schema into the prompt.
     private static readonly JsonNode FiltersSchema =
         JsonSerializerOptions.Default.GetJsonSchemaAsNode(
             typeof(QueryFilters), new JsonSchemaExporterOptions { TreatNullObliviousAsNonNullable = true });

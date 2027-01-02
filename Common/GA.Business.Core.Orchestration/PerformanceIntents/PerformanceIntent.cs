@@ -49,7 +49,7 @@ public sealed record ArpeggioSuggestion
 }
 
 /// <summary>
-/// The JSON Schema handed to Ollama's native structured-output <c>format</c> field, plus the
+/// The JSON Schema handed to the text generator's structured output, plus the
 /// deserialisation options. Kept as a string constant so it is the single source of truth,
 /// mirrored verbatim to <c>docs/contracts/performance-intent.schema.json</c>.
 /// </summary>

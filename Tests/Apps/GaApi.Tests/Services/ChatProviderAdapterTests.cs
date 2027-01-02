@@ -24,7 +24,7 @@ public class ChatProviderAdapterTests
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["AI:ChatProvider"] = "ollama",
+            ["AI:ChatProvider"] = "docker",
             ["AI:EmbeddingProvider"] = "ollama",
             ["Chatbot:Readiness:ProviderCheck"] = providerCheck.ToString()
         }).Build();
@@ -41,11 +41,10 @@ public class ChatProviderAdapterTests
             "provider-free deterministic routes must not be blocked by the default registration");
     }
 
-    [TestCase("ollama")]
-    [TestCase("docker")]
-    public void Registration_ChatClient_HasFunctionInvocation(string chatProvider)
+    [Test]
+    public void Registration_DockerChatClient_HasFunctionInvocation()
     {
-        using var container = BuildAiContainer(chatProvider);
+        using var container = BuildAiContainer("docker");
 
         var client = container.GetRequiredService<IChatClient>();
 
@@ -78,19 +77,9 @@ public class ChatProviderAdapterTests
         }
     }
 
-    [Test]
-    public void Registration_OllamaChatClient_UsesChatbotModel()
-    {
-        using var container = BuildAiContainer("ollama", chatbotModel: "llama3.2:1b");
-
-        var client = container.GetRequiredService<IChatClient>();
-
-        Assert.That(client.GetService<ChatClientMetadata>()?.DefaultModelId, Is.EqualTo("llama3.2:1b"),
-            "Chatbot:Model selects the Ollama chat model, as OllamaChatService did");
-    }
 
     [TestCase(null, false)]
-    [TestCase("ollama", true)]
+    [TestCase("docker", true)]
     public void Registration_CascadeProvider_WrapsThePrimaryLikeGaChatbotApi(string? cascadeProvider, bool cascades)
     {
         using var container = BuildAiContainer("docker", extra: new() { ["AI:CascadeProvider"] = cascadeProvider });
@@ -105,7 +94,7 @@ public class ChatProviderAdapterTests
     [Test]
     public void Registration_RoutingEmbeddingOverride_TakesEffect()
     {
-        using var container = BuildAiContainer("ollama", extra: new() { ["AI:Embedding:Routing:Model"] = "bge-large" });
+        using var container = BuildAiContainer("docker", extra: new() { ["AI:Embedding:Routing:Model"] = "bge-large" });
 
         var factory = container.GetRequiredService<IEmbeddingGeneratorFactory>();
         var routing = factory.Create("routing");
@@ -118,15 +107,12 @@ public class ChatProviderAdapterTests
 
     private static ServiceProvider BuildAiContainer(
         string chatProvider,
-        string chatbotModel = "llama3.2:3b",
         Dictionary<string, string?>? extra = null)
     {
         var settings = new Dictionary<string, string?>
         {
             ["AI:ChatProvider"] = chatProvider,
-            ["AI:EmbeddingProvider"] = "ollama",
-            ["Chatbot:Model"] = chatbotModel,
-            ["Ollama:ChatModel"] = "ignored-when-chatbot-model-is-set"
+            ["AI:EmbeddingProvider"] = "ollama"
         };
         foreach (var (key, value) in extra ?? [])
             settings[key] = value;

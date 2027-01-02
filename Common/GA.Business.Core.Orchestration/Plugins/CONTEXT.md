@@ -22,7 +22,7 @@ The DI composition root for the chatbot's domain skills, hooks, MCP tools, and p
 
 - `GaPlugin.cs` (this folder) — the registration list. Read top-to-bottom; the comments document why each skill exists.
 - `../Intents/IntentRegistrationExtensions.cs` — defines `AddOrchestratorSkillIntent<T>()`. Three-service binding (concrete + `IOrchestratorSkill` + `IIntent`).
-- `../Extensions/ChatbotOrchestrationExtensions.cs` — `AddChatbotOrchestration()` — the outer entry that hosts call. Bootstraps the F# closure registry, wires `SemanticIntentRouter`, `ChatPluginHost`, Ollama HTTP client.
+- `../Extensions/ChatbotOrchestrationExtensions.cs` — `AddChatbotOrchestration()` — the outer entry that hosts call. Bootstraps the F# closure registry, wires `SemanticIntentRouter`, `ChatPluginHost`, the chat-client `ITextGenerator`.
 - `../../GA.Business.ML/Agents/IOrchestratorSkill.cs` — the contract every registration here implements.
 - `../../GA.Business.ML/Agents/Intents/SemanticIntentRouter.cs` — what the `IIntent` registrations feed into.
 - `../../GA.Business.ML/Agents/Hooks/MemoryHook.cs` + `MemoryWriteHook.cs` — the two hooks whose registration order is load-bearing.
