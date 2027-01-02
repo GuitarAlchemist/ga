@@ -1,0 +1,111 @@
+{
+  "version": "0.1-fr",
+  "description": "French held-out routing set. Written before any French example prompt was added to a skill; keep the skills' examples phrased differently from these prompts so the set stays held out. Run with GA_EVAL_DATA_PATH pointing at this file.",
+  "lastUpdated": "2026-12-09",
+  "intentIdsCovered": [
+    "skill.beginnerchords",
+    "skill.capo",
+    "skill.chordinfo",
+    "skill.chordsubstitution",
+    "skill.circleoffifths",
+    "skill.commontones",
+    "skill.diatonicchords",
+    "skill.functionalharmony",
+    "skill.genreessentials",
+    "skill.improvisation",
+    "skill.interval",
+    "skill.keyidentification",
+    "skill.modes",
+    "skill.practiceroutine",
+    "skill.progressioncompletion",
+    "skill.progressionmood",
+    "skill.scaleinfo",
+    "skill.transpose",
+    "skill.whatcanyoudo"
+  ],
+  "prompts": [
+    { "id": "fr-bc-1", "prompt": "Quels accords apprendre en premier quand on débute à la guitare ?", "expectedIntentId": "skill.beginnerchords", "tags": ["fr"] },
+    { "id": "fr-bc-2", "prompt": "des accords faciles pour un débutant", "expectedIntentId": "skill.beginnerchords", "tags": ["fr"] },
+    { "id": "fr-bc-3", "prompt": "Je commence la guitare, par quels accords je commence ?", "expectedIntentId": "skill.beginnerchords", "tags": ["fr"] },
+
+    { "id": "fr-capo-1", "prompt": "Avec un capodastre en case 2, une forme de do donne quel accord ?", "expectedIntentId": "skill.capo", "tags": ["fr"] },
+    { "id": "fr-capo-2", "prompt": "Capo 5 et forme de mi mineur : qu'est-ce qu'on entend ?", "expectedIntentId": "skill.capo", "tags": ["fr"] },
+    { "id": "fr-capo-3", "prompt": "Je veux jouer en la avec des formes de sol, où je mets le capo ?", "expectedIntentId": "skill.capo", "tags": ["fr"] },
+
+    { "id": "fr-ci-1", "prompt": "Quelles sont les notes de l'accord Cmaj7 ?", "expectedIntentId": "skill.chordinfo", "tags": ["fr"] },
+    { "id": "fr-ci-2", "prompt": "De quelles notes est composé un accord de la mineur ?", "expectedIntentId": "skill.chordinfo", "tags": ["fr"] },
+    { "id": "fr-ci-3", "prompt": "Parle-moi de l'accord Dm7", "expectedIntentId": "skill.chordinfo", "tags": ["fr"] },
+
+    { "id": "fr-sub-1", "prompt": "Par quel accord je peux remplacer G7 ?", "expectedIntentId": "skill.chordsubstitution", "tags": ["fr"] },
+    { "id": "fr-sub-2", "prompt": "Donne-moi la substitution tritonique de D7", "expectedIntentId": "skill.chordsubstitution", "tags": ["fr"] },
+    { "id": "fr-sub-3", "prompt": "Un bon accord de substitution pour Am7 ?", "expectedIntentId": "skill.chordsubstitution", "tags": ["fr"] },
+
+    { "id": "fr-cof-1", "prompt": "Explique-moi le cycle des quintes", "expectedIntentId": "skill.circleoffifths", "tags": ["fr"] },
+    { "id": "fr-cof-2", "prompt": "Montre-moi le cercle des quintes", "expectedIntentId": "skill.circleoffifths", "tags": ["fr"] },
+    { "id": "fr-cof-3", "prompt": "Quelles tonalités sont voisines de sol majeur sur le cycle des quintes ?", "expectedIntentId": "skill.circleoffifths", "tags": ["fr"] },
+
+    { "id": "fr-ct-1", "prompt": "Quelles notes ont en commun Cmaj7 et Am7 ?", "expectedIntentId": "skill.commontones", "tags": ["fr"] },
+    { "id": "fr-ct-2", "prompt": "Les notes communes entre G7 et Dm7", "expectedIntentId": "skill.commontones", "tags": ["fr"] },
+    { "id": "fr-ct-3", "prompt": "Est-ce que Em et G partagent des notes ?", "expectedIntentId": "skill.commontones", "tags": ["fr"] },
+
+    { "id": "fr-dc-1", "prompt": "Quels sont les accords de la gamme de do majeur ?", "expectedIntentId": "skill.diatonicchords", "tags": ["fr"] },
+    { "id": "fr-dc-2", "prompt": "Les accords diatoniques en ré majeur", "expectedIntentId": "skill.diatonicchords", "tags": ["fr"] },
+    { "id": "fr-dc-3", "prompt": "C'est quoi l'accord du IVe degré en la majeur ?", "expectedIntentId": "skill.diatonicchords", "tags": ["fr"] },
+
+    { "id": "fr-fh-1", "prompt": "Pourquoi un accord de septième de dominante veut-il se résoudre ?", "expectedIntentId": "skill.functionalharmony", "tags": ["fr"] },
+    { "id": "fr-fh-2", "prompt": "C'est quoi une dominante secondaire ?", "expectedIntentId": "skill.functionalharmony", "tags": ["fr"] },
+    { "id": "fr-fh-3", "prompt": "Quelle est la fonction de l'accord de sous-dominante ?", "expectedIntentId": "skill.functionalharmony", "tags": ["fr"] },
+
+    { "id": "fr-ge-1", "prompt": "Les accords indispensables pour jouer du blues", "expectedIntentId": "skill.genreessentials", "tags": ["fr"] },
+    { "id": "fr-ge-2", "prompt": "Quelles gammes faut-il connaître pour le jazz à la guitare ?", "expectedIntentId": "skill.genreessentials", "tags": ["fr"] },
+    { "id": "fr-ge-3", "prompt": "Les bases pour jouer de la guitare country", "expectedIntentId": "skill.genreessentials", "tags": ["fr"] },
+
+    { "id": "fr-imp-1", "prompt": "Quel arpège jouer sur C Am Dm G ?", "expectedIntentId": "skill.improvisation", "tags": ["fr"] },
+    { "id": "fr-imp-2", "prompt": "Donne-moi un arpège pour chaque accord de Em C G D", "expectedIntentId": "skill.improvisation", "tags": ["fr"] },
+    { "id": "fr-imp-3", "prompt": "Quels arpèges utiliser pour improviser sur Bm G D A ?", "expectedIntentId": "skill.improvisation", "tags": ["fr"] },
+
+    { "id": "fr-int-1", "prompt": "Quel est l'intervalle entre do et sol ?", "expectedIntentId": "skill.interval", "tags": ["fr"] },
+    { "id": "fr-int-2", "prompt": "C'est quoi une quinte juste ?", "expectedIntentId": "skill.interval", "tags": ["fr"] },
+    { "id": "fr-int-3", "prompt": "L'intervalle de fa à si bémol", "expectedIntentId": "skill.interval", "tags": ["fr"] },
+
+    { "id": "fr-key-1", "prompt": "Dans quelle tonalité est la progression C G Am F ?", "expectedIntentId": "skill.keyidentification", "tags": ["fr"] },
+    { "id": "fr-key-2", "prompt": "Trouve la tonalité de Am F C G", "expectedIntentId": "skill.keyidentification", "tags": ["fr"] },
+    { "id": "fr-key-3", "prompt": "C F G C, on est dans quelle tonalité ?", "expectedIntentId": "skill.keyidentification", "tags": ["fr"] },
+
+    { "id": "fr-mod-1", "prompt": "Quels sont les modes de la gamme majeure ?", "expectedIntentId": "skill.modes", "tags": ["fr"] },
+    { "id": "fr-mod-2", "prompt": "Liste-moi les sept modes", "expectedIntentId": "skill.modes", "tags": ["fr"] },
+    { "id": "fr-mod-3", "prompt": "Quelles notes y a-t-il dans sol mixolydien ?", "expectedIntentId": "skill.modes", "tags": ["fr"] },
+
+    { "id": "fr-pr-1", "prompt": "Fais-moi une routine de travail de 20 minutes", "expectedIntentId": "skill.practiceroutine", "tags": ["fr"] },
+    { "id": "fr-pr-2", "prompt": "Prépare-moi un programme d'entraînement à la guitare", "expectedIntentId": "skill.practiceroutine", "tags": ["fr"] },
+    { "id": "fr-pr-3", "prompt": "Qu'est-ce que je devrais travailler aujourd'hui ?", "expectedIntentId": "skill.practiceroutine", "tags": ["fr"] },
+
+    { "id": "fr-pc-1", "prompt": "Quel accord vient après C Am F ?", "expectedIntentId": "skill.progressioncompletion", "tags": ["fr"] },
+    { "id": "fr-pc-2", "prompt": "Propose un accord pour terminer cette grille : G Em C", "expectedIntentId": "skill.progressioncompletion", "tags": ["fr"] },
+    { "id": "fr-pc-3", "prompt": "Complète cette progression : Dm G", "expectedIntentId": "skill.progressioncompletion", "tags": ["fr"] },
+
+    { "id": "fr-pm-1", "prompt": "Comment rendre cette progression mineure plus lumineuse ?", "expectedIntentId": "skill.progressionmood", "tags": ["fr"] },
+    { "id": "fr-pm-2", "prompt": "Rends C G Am F plus sombre", "expectedIntentId": "skill.progressionmood", "tags": ["fr"] },
+    { "id": "fr-pm-3", "prompt": "Je veux que ma grille Am F C G sonne plus triste", "expectedIntentId": "skill.progressionmood", "tags": ["fr"] },
+
+    { "id": "fr-si-1", "prompt": "Quelles sont les notes de la gamme de la mineur naturelle ?", "expectedIntentId": "skill.scaleinfo", "tags": ["fr"] },
+    { "id": "fr-si-2", "prompt": "Les notes de la gamme mineure harmonique de mi", "expectedIntentId": "skill.scaleinfo", "tags": ["fr"] },
+    { "id": "fr-si-3", "prompt": "Donne-moi la gamme pentatonique de sol", "expectedIntentId": "skill.scaleinfo", "tags": ["fr"] },
+
+    { "id": "fr-tr-1", "prompt": "Transpose C Am F G en sol majeur", "expectedIntentId": "skill.transpose", "tags": ["fr"] },
+    { "id": "fr-tr-2", "prompt": "Transpose cette grille un demi-ton plus bas : E A B", "expectedIntentId": "skill.transpose", "tags": ["fr"] },
+    { "id": "fr-tr-3", "prompt": "Monte Dm G C d'une tierce majeure", "expectedIntentId": "skill.transpose", "tags": ["fr"] },
+
+    { "id": "fr-wcd-1", "prompt": "Qu'est-ce que tu sais faire ?", "expectedIntentId": "skill.whatcanyoudo", "tags": ["fr"] },
+    { "id": "fr-wcd-2", "prompt": "Quelles sont tes fonctionnalités ?", "expectedIntentId": "skill.whatcanyoudo", "tags": ["fr"] },
+    { "id": "fr-wcd-3", "prompt": "Aide-moi à savoir quoi te demander", "expectedIntentId": "skill.whatcanyoudo", "tags": ["fr"] },
+
+    { "id": "fr-oos-1", "prompt": "Quel temps fait-il à Paris aujourd'hui ?", "expectedIntentId": "__none__", "tags": ["fr", "oos"] },
+    { "id": "fr-oos-2", "prompt": "Écris-moi un haïku sur la mer", "expectedIntentId": "__none__", "tags": ["fr", "oos"] },
+    { "id": "fr-oos-3", "prompt": "Comment on fait des pâtes carbonara ?", "expectedIntentId": "__none__", "tags": ["fr", "oos"] },
+    { "id": "fr-oos-4", "prompt": "Qui a gagné la Coupe du monde 2018 ?", "expectedIntentId": "__none__", "tags": ["fr", "oos"] },
+    { "id": "fr-oos-5", "prompt": "Comment je règle la hauteur des cordes de ma guitare ?", "expectedIntentId": "__none__", "tags": ["fr", "oos"] },
+    { "id": "fr-oos-6", "prompt": "Traduis « bonjour » en espagnol", "expectedIntentId": "__none__", "tags": ["fr", "oos"] }
+  ],
+  "followUps": []
+}
