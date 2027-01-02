@@ -104,6 +104,7 @@ public static class ChordBuilderEx
     /// <summary>
     ///     Creates a slash chord (chord with different bass note)
     /// </summary>
+    // @ai:smell keeps only the root and the bass: C/G comes out without its E [P:inferred conf:0.9 src:code@9ec82b11]
     public static ChordBuilder WithBass(this ChordBuilder builder, Note bassNote)
     {
         var chord = builder.Build();

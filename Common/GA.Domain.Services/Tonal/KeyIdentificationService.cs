@@ -359,6 +359,8 @@ public static partial class KeyIdentificationService
     // "F# B" gave the sharp back and matched "F" (#771). ø and Δ are letters, so \b also skipped
     // Cø7 and CΔ7, and read C° as C. The boundaries are ChordMentionBoundary's, not \w-based, so a
     // chord that touches Chinese text ("和弦C、Am") is read too.
+    // @ai:contract finds "F#", "B" in "F# B"; finds "C/E", "Am" in "C/E Am"; rejects "I am composing" [T:test conf:1.0 src:examples]
+    // @ai:smell finds "A", "Am" in "A friend plays Am"; finds "C" in "C+"; rejects "CM7" [T:test conf:1.0 src:examples]
     [GeneratedRegex(ChordMentionBoundary.Start + @"[A-G][b#]?(?:maj|Maj|min|m|dim|aug|sus|add|ø|Δ|°)?\d*(?:b5|#5|b9|#9|#11|b13)?(?:/[A-G][b#]?)?" + ChordMentionBoundary.End, RegexOptions.None)]
     private static partial Regex ChordPattern();
 }

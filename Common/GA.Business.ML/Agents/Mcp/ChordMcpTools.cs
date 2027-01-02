@@ -78,6 +78,7 @@ public sealed partial class ChordMcpTools
     // tried before `dim` and `m7b5` before `m7`. Without this ordering, input
     // "Cdim7" matches `dim` and leaves "7" unconsumed, failing the ^...$ anchor
     // and the whole regex. Same for "Cm7b5" → matches `m` and fails on "7b5".
+    // @ai:contract splits "Cm7b5" into "C", "m7b5"; splits "bb" into "bb", ""; accepts "CM7", "cm"; rejects "C6", "C9", "Csus4", "C+", "C/E" [T:test conf:1.0 src:examples]
     [GeneratedRegex(@"^(?<root>[A-Ga-g][#b]?)(?<quality>maj7|min7b5|min7|m7b5|m7|maj|min|m|dim7|dim|aug|7|M7|M)?$",
         RegexOptions.CultureInvariant)]
     private static partial Regex ChordSymbolRegex();

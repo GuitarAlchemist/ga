@@ -765,6 +765,8 @@ public sealed partial class ImprovisationSkill(
     // Case-sensitive root: a lowercase "a"/"e" is an English article, never a
     // chord. Known edge case: "the E string and A string" yields [E, A]; the
     // improv-intent gate in CanHandle makes that combination rare in practice.
+    // @ai:contract finds "Am", "F", "C", "G" in "Am F C G"; finds "Bø", "E7" in "Bø E7" [T:test conf:1.0 src:examples]
+    // @ai:smell finds "F", "B", "E" in "F# B E"; finds "C", "F" in "C+ F"; finds "G" in "D7sus4 G" (\b fails after # and +: see ChordMentionBoundary) [T:test conf:1.0 src:examples]
     [GeneratedRegex(@"\b[A-G][#b]?(?:maj7#11|maj7\+11|maj7|maj9|maj13|maj|mmaj7|minmaj7|m7b5|m7#5|m7|m9|m11|m13|m6|min7|min|m|dim7|dim|aug|°7|°|ø|sus2|sus4|sus|add9|add11|7alt|alt|7b9|7#9|7b5|7#11|13b9|13|11|9|7|69|6|5|\+|Δ|-7|-)?\b")]
     private static partial Regex ChordTokenRegex();
 
