@@ -34,7 +34,7 @@ using Microsoft.Extensions.Logging;
 /// </remarks>
 public sealed class MemoryHook(
     MemoryStore memoryStore,
-    ChatTranscriptStore transcriptStore,
+    ITranscriptTurnWriter transcriptStore,
     IConfiguration configuration,
     ILogger<MemoryHook> logger) : IChatHook
 {
