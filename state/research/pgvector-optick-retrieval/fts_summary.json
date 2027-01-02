@@ -1,0 +1,41 @@
+{
+  "distinct_simple_tsqueries": 203,
+  "glossary_synthetic": {
+    "english": {
+      "macro_precision": 0.5811965811965811,
+      "macro_recall": 0.8333333333333334
+    },
+    "french": {
+      "macro_precision": 0.7243589743589743,
+      "macro_recall": 0.9743589743589745
+    },
+    "french_unaccent": {
+      "macro_precision": 0.7243589743589743,
+      "macro_recall": 0.9743589743589745
+    },
+    "simple": {
+      "macro_precision": 0.7307692307692307,
+      "macro_recall": 0.8333333333333334
+    },
+    "simple_unaccent": {
+      "macro_precision": 0.8269230769230769,
+      "macro_recall": 0.9743589743589745
+    }
+  },
+  "phraseto_tsquery": {
+    "macro_precision_over_symbols_with_hits": 0.8286114231375478,
+    "macro_recall": 0.3231810379488353,
+    "micro_precision": 0.726888149359806,
+    "micro_recall": 0.48098583372039017,
+    "symbols_with_any_fts_hit": 176
+  },
+  "plainto_tsquery": {
+    "macro_precision_over_symbols_with_hits": 0.8286114231375478,
+    "macro_recall": 0.3231810379488353,
+    "micro_precision": 0.726888149359806,
+    "micro_recall": 0.48098583372039017,
+    "symbols_with_any_fts_hit": 176
+  },
+  "symbols": 204,
+  "symbols_in_colliding_groups": 2
+}

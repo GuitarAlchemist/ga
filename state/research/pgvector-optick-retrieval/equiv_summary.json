@@ -1,0 +1,9 @@
+{
+  "float32_epsilon": 1.1920929e-7,
+  "max_abs_csharp_minus_pg": 2.384185791015625e-7,
+  "max_abs_wpc_f64_minus_dot_f64": 1.1332898042226702e-7,
+  "max_abs_wpc_f64_minus_pg": 1.6488062959396643e-7,
+  "random_pairs": 1000,
+  "truth_pairs": 50400,
+  "truth_pairs_bit_equal_as_float32": 35789
+}
