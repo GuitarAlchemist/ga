@@ -108,14 +108,9 @@ public sealed class IcvNeighborsSkill(
 
     private AgentResponse AnswerNeighbors(string chordLabel, PitchClassSet source)
     {
-        // We bypass the (n.Delta, n.Cost) values FindNearby returns because
-        // GrothendieckDelta.FromIcVs injects a synthetic Ic1=+1 when the
-        // true delta would be zero — see correctness-review 2026-05-14. That
-        // heuristic helps differentiate same-ICV transpositions in OTHER
-        // call sites, but it makes the neighbor table mis-label set-class
-        // equivalents as "L1=1". For this skill the user expects honest
-        // distances, so we recompute the per-component delta directly and
-        // derive L1 from that.
+        // FindNearby also returns the sets that share the source's vector (delta 0, e.g. the
+        // other major/minor triads). Those are the same set class, not neighbors, so they are
+        // skipped below; the remaining rows keep their honest per-component L1.
         var sourceIcv = source.IntervalClassVector;
         var rawNeighbors = grothendieck.FindNearby(source, DefaultMaxDistance + 1).ToList();
 
@@ -165,9 +160,7 @@ public sealed class IcvNeighborsSkill(
 
     /// <summary>
     /// Per-component honest delta: target − source, with L1 derived directly.
-    /// Returns (Δic1..Δic6, L1Norm) as a tuple to avoid carrying the upstream
-    /// GrothendieckDelta record (which would re-inject the +1 heuristic on
-    /// equal ICVs).
+    /// Returns (Δic1..Δic6, L1Norm) as a tuple.
     /// </summary>
     private static (int ic1, int ic2, int ic3, int ic4, int ic5, int ic6, int l1)
         ComputeTrueDelta(IntervalClassVector src, IntervalClassVector tgt)

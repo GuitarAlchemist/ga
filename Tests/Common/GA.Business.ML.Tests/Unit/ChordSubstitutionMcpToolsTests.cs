@@ -54,6 +54,62 @@ public class ChordSubstitutionMcpToolsTests
             "G7 (dom7) vs Db (triad) must NOT be flagged as Tritone Substitution — both sides must be dom7");
     }
 
+    // ── Issue #776: equal interval-class vectors are reported at L1 0, not 1 ──
+
+    [Test]
+    public void CompareChords_C_C_ReportsL1Zero_NotOneStepApart()
+    {
+        var result = MakeTool().CompareChords("C", "C");
+
+        Assert.That(result.Error, Is.Null);
+        Assert.That(result.IcvL1Distance, Is.EqualTo(0));
+        var icv = result.Relationships.Single(r => r.Type.StartsWith("ICV Neighbor"));
+        Assert.That(icv.Type, Is.EqualTo("ICV Neighbor (L1 = 0)"));
+        Assert.That(icv.Explanation, Does.Not.Contain("1 step(s) apart"));
+        Assert.That(icv.Explanation, Does.Contain("0 steps apart"));
+    }
+
+    [TestCase("C", "Am")]
+    [TestCase("C", "F#")]
+    [TestCase("G7", "Db7")]
+    public void CompareChords_SameVectorDifferentChords_ReportL1Zero_AndStayDistinctChords(string a, string b)
+    {
+        var result = MakeTool().CompareChords(a, b);
+
+        Assert.That(result.Error, Is.Null);
+        Assert.That(result.IcvL1Distance, Is.EqualTo(0));
+        Assert.That(result.ChordA, Is.Not.EqualTo(result.ChordB));
+        Assert.That(result.Relationships.Select(r => r.Type), Does.Contain("ICV Neighbor (L1 = 0)"));
+        Assert.That(result.Relationships.Single(r => r.Type == "ICV Neighbor (L1 = 0)").Explanation,
+            Does.Contain("not interchangeable"));
+    }
+
+    [Test]
+    public void CompareChords_C_Cmaj7_StillReportsRealNonZeroDistance()
+    {
+        // <0,0,1,1,1,0> -> <1,0,1,2,2,0>: delta <+1,0,0,+1,+1,0>, L1 = 3.
+        var result = MakeTool().CompareChords("C", "Cmaj7");
+
+        Assert.That(result.Error, Is.Null);
+        Assert.That(result.IcvL1Distance, Is.EqualTo(3));
+        Assert.That(result.Relationships.Select(r => r.Type), Has.None.StartsWith("ICV Neighbor"));
+    }
+
+    [Test]
+    public void GetSubstitutions_ExcludesSameVectorSets_AndCostIsExactly0Point6TimesL1()
+    {
+        // C's 11 other-root major/minor triads share its vector (delta 0); they are not substitutes.
+        var result = MakeTool().GetSubstitutions("C");
+
+        Assert.That(result.Error, Is.Null);
+        Assert.That(result.Substitutions, Is.Not.Empty);
+        Assert.That(result.Substitutions.All(s => s.L1Delta > 0), Is.True);
+        Assert.That(result.Substitutions.Select(s => s.Cost), Is.Ordered.Ascending);
+        Assert.That(result.Substitutions.All(s => s.Cost == (float)(s.L1Delta * 0.6)), Is.True,
+            "cost is exactly 0.6 x L1 (no synthetic floor)");
+        Assert.That(result.Substitutions.Select(s => s.Name), Does.Not.Contain("C").And.Not.Contain("Am"));
+    }
+
     // ── CompareChords: secondary dominant ─────────────────────────────────────
 
     [Test]

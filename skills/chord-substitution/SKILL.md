@@ -65,7 +65,7 @@ Returns a list of named relationships and the ICV L1 distance. Possible relation
 | `Secondary Dominant` | A is a perfect 5th above B (A functions as V of B) |
 | `Backdoor Dominant` | A is bVII7 of B (resolves up a whole step) |
 | `Set-Class Equivalent` | Same prime form under T/I equivalence |
-| `ICV Neighbor (L1 = N)` | Grothendieck L1 distance ≤ 2 |
+| `ICV Neighbor (L1 = N)` | Grothendieck L1 distance ≤ 2 (L1 = 0 when both chords share one interval-class vector) |
 | `Harmonic Distance` | Catch-all when no specific relationship triggered |
 
 Multiple relationships can co-fire on the same pair (a tritone sub is also typically an ICV neighbor).
@@ -97,15 +97,17 @@ Extended / altered chords (sus, 9, 11, 13, slash chords) are out of scope — th
 
 ## Phrasing the answer
 
-For substitutions, list the candidates with cost, e.g.:
+For substitutions, list the candidates with cost (always 0.6 × L1), e.g. the first two returned for `Cmaj7`:
 
 > Harmonic substitutions for **Cmaj7** (ranked by ICV distance):
-> - **Am7** — cost 0.50 (L1 = 1)
-> - **Em7** — cost 0.83 (L1 = 2)
+> - **0 1 4 5** — cost 1.2 (L1 = 2)
+> - **1 2 5 6** — cost 1.2 (L1 = 2)
+
+Candidates are other pitch-class sets of the same size. Sets with the same interval-class vector as the source (L1 = 0 — e.g. every other-root `maj7` for `Cmaj7`) are excluded: same interval content is not a substitution. A candidate with no chord name is shown by its pitch classes.
 
 For comparisons, lead with the strongest relationship, then mention secondary ones:
 
-> **G7 → Db7** are a **Tritone Substitution**: roots 6 semitones apart, both dominant 7ths. M3 of G7 = m7 of Db7 — guide tones shared. (Also flagged as ICV Neighbor with L1 = 0.)
+> **G7 → Db7** are a **Tritone Substitution**: roots 6 semitones apart, both dominant 7ths. M3 of G7 = m7 of Db7 — guide tones shared. (Also flagged as ICV Neighbor with L1 = 0: same interval-class vector, not the same chord.)
 
 If `Error` is non-null, surface the message verbatim and ask the user to clarify.
 

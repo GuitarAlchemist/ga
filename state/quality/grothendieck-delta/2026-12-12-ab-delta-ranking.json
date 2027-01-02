@@ -1,0 +1,2076 @@
+{
+  "issue": 776,
+  "weights": {
+    "A": 0,
+    "B": 1,
+    "exploratory": 10
+  },
+  "scoring": "A = sum PhysicalCostService static \u002B transition cost (default profile, no ML ranker); B = A \u002B w x GrothendieckService.ComputeHarmonicCost(consecutive pitch-class sets)",
+  "pool": "deterministic fretboard enumeration, standard tuning, frets 0-12, 4-6 contiguous strings, fretted span \u003C= 3, top 20 per variant by (static cost, diagram); NOT the OPTIC-K index",
+  "runs": [
+    {
+      "progression": [
+        "Dm9",
+        "G13",
+        "Cmaj9"
+      ],
+      "slice": "exact-voicings",
+      "poolSizes": [
+        20,
+        20,
+        20
+      ],
+      "completePaths": 8000,
+      "distinctPathDeltaTerms": [
+        4.8
+      ],
+      "distinctEdgeHarmonicCostsPerEdge": [
+        [
+          2.4
+        ],
+        [
+          2.4
+        ]
+      ],
+      "A": {
+        "score": 9.0744,
+        "playabilityA": 9.0744,
+        "deltaTerm": 0,
+        "voiceMovementSemitones": 11,
+        "steps": [
+          {
+            "diagram": "1-1-2-0-0-0",
+            "midi": [
+              65,
+              60,
+              57,
+              50,
+              45,
+              40
+            ],
+            "variant": "exact",
+            "staticCost": -0.413
+          },
+          {
+            "diagram": "1-0-0-2-0-0",
+            "midi": [
+              65,
+              59,
+              55,
+              52,
+              45,
+              40
+            ],
+            "variant": "exact",
+            "staticCost": -0.641
+          },
+          {
+            "diagram": "0-0-0-0-3-0",
+            "midi": [
+              64,
+              59,
+              55,
+              50,
+              48,
+              40
+            ],
+            "variant": "exact",
+            "staticCost": -0.872
+          }
+        ]
+      },
+      "B": {
+        "score": 13.8744,
+        "playabilityA": 9.0744,
+        "deltaTerm": 4.8,
+        "voiceMovementSemitones": 11,
+        "steps": [
+          {
+            "diagram": "1-1-2-0-0-0",
+            "midi": [
+              65,
+              60,
+              57,
+              50,
+              45,
+              40
+            ],
+            "variant": "exact",
+            "staticCost": -0.413
+          },
+          {
+            "diagram": "1-0-0-2-0-0",
+            "midi": [
+              65,
+              59,
+              55,
+              52,
+              45,
+              40
+            ],
+            "variant": "exact",
+            "staticCost": -0.641
+          },
+          {
+            "diagram": "0-0-0-0-3-0",
+            "midi": [
+              64,
+              59,
+              55,
+              50,
+              48,
+              40
+            ],
+            "variant": "exact",
+            "staticCost": -0.872
+          }
+        ]
+      },
+      "samePathAandB": true,
+      "rankOfBBestUnderA": 1,
+      "rankOfABestUnderB": 1,
+      "top10OverlapAB": 10,
+      "sensitivityW10": {
+        "samePathAsA": true,
+        "best": {
+          "score": 57.0744,
+          "playabilityA": 9.0744,
+          "deltaTerm": 48,
+          "voiceMovementSemitones": 11,
+          "steps": [
+            {
+              "diagram": "1-1-2-0-0-0",
+              "midi": [
+                65,
+                60,
+                57,
+                50,
+                45,
+                40
+              ],
+              "variant": "exact",
+              "staticCost": -0.413
+            },
+            {
+              "diagram": "1-0-0-2-0-0",
+              "midi": [
+                65,
+                59,
+                55,
+                52,
+                45,
+                40
+              ],
+              "variant": "exact",
+              "staticCost": -0.641
+            },
+            {
+              "diagram": "0-0-0-0-3-0",
+              "midi": [
+                64,
+                59,
+                55,
+                50,
+                48,
+                40
+              ],
+              "variant": "exact",
+              "staticCost": -0.872
+            }
+          ]
+        },
+        "rankUnderA": 1
+      },
+      "warmMedianMs": {
+        "A": 3.44,
+        "B": 3.39
+      }
+    },
+    {
+      "progression": [
+        "Dm9",
+        "G13",
+        "Cmaj9"
+      ],
+      "slice": "variant-pool (rootless \u002B no-fifth added)",
+      "poolSizes": [
+        60,
+        40,
+        60
+      ],
+      "completePaths": 144000,
+      "distinctPathDeltaTerms": [
+        4.8,
+        6,
+        7.2
+      ],
+      "distinctEdgeHarmonicCostsPerEdge": [
+        [
+          2.4,
+          3.6
+        ],
+        [
+          2.4,
+          3.6
+        ]
+      ],
+      "A": {
+        "score": 5.8451,
+        "playabilityA": 5.8451,
+        "deltaTerm": 0,
+        "voiceMovementSemitones": 8,
+        "steps": [
+          {
+            "diagram": "0-1-2-3-0-0",
+            "midi": [
+              64,
+              60,
+              57,
+              53,
+              45,
+              40
+            ],
+            "variant": "rootless",
+            "staticCost": -0.414
+          },
+          {
+            "diagram": "0-0-0-3-0-0",
+            "midi": [
+              64,
+              59,
+              55,
+              53,
+              45,
+              40
+            ],
+            "variant": "exact",
+            "staticCost": -0.876
+          },
+          {
+            "diagram": "0-0-0-0-2-0",
+            "midi": [
+              64,
+              59,
+              55,
+              50,
+              47,
+              40
+            ],
+            "variant": "rootless",
+            "staticCost": -0.865
+          }
+        ]
+      },
+      "B": {
+        "score": 10.8744,
+        "playabilityA": 6.0744,
+        "deltaTerm": 4.8,
+        "voiceMovementSemitones": 8,
+        "steps": [
+          {
+            "diagram": "0-1-2-3-0-0",
+            "midi": [
+              64,
+              60,
+              57,
+              53,
+              45,
+              40
+            ],
+            "variant": "rootless",
+            "staticCost": -0.414
+          },
+          {
+            "diagram": "0-0-2-3-0-0",
+            "midi": [
+              64,
+              59,
+              57,
+              53,
+              45,
+              40
+            ],
+            "variant": "rootless",
+            "staticCost": -0.646
+          },
+          {
+            "diagram": "0-0-0-0-2-0",
+            "midi": [
+              64,
+              59,
+              55,
+              50,
+              47,
+              40
+            ],
+            "variant": "rootless",
+            "staticCost": -0.865
+          }
+        ]
+      },
+      "samePathAandB": false,
+      "rankOfBBestUnderA": 2,
+      "rankOfABestUnderB": 4,
+      "top10OverlapAB": 8,
+      "sensitivityW10": {
+        "samePathAsA": false,
+        "best": {
+          "score": 54.0744,
+          "playabilityA": 6.0744,
+          "deltaTerm": 48,
+          "voiceMovementSemitones": 8,
+          "steps": [
+            {
+              "diagram": "0-1-2-3-0-0",
+              "midi": [
+                64,
+                60,
+                57,
+                53,
+                45,
+                40
+              ],
+              "variant": "rootless",
+              "staticCost": -0.414
+            },
+            {
+              "diagram": "0-0-2-3-0-0",
+              "midi": [
+                64,
+                59,
+                57,
+                53,
+                45,
+                40
+              ],
+              "variant": "rootless",
+              "staticCost": -0.646
+            },
+            {
+              "diagram": "0-0-0-0-2-0",
+              "midi": [
+                64,
+                59,
+                55,
+                50,
+                47,
+                40
+              ],
+              "variant": "rootless",
+              "staticCost": -0.865
+            }
+          ]
+        },
+        "rankUnderA": 2
+      },
+      "warmMedianMs": {
+        "A": 62.4,
+        "B": 57.85
+      }
+    },
+    {
+      "progression": [
+        "Em9",
+        "A13",
+        "Dmaj9"
+      ],
+      "slice": "exact-voicings",
+      "poolSizes": [
+        20,
+        20,
+        20
+      ],
+      "completePaths": 8000,
+      "distinctPathDeltaTerms": [
+        4.8
+      ],
+      "distinctEdgeHarmonicCostsPerEdge": [
+        [
+          2.4
+        ],
+        [
+          2.4
+        ]
+      ],
+      "A": {
+        "score": 17.2268,
+        "playabilityA": 17.2268,
+        "deltaTerm": 0,
+        "voiceMovementSemitones": 34,
+        "steps": [
+          {
+            "diagram": "0-3-0-4-2-0",
+            "midi": [
+              64,
+              62,
+              55,
+              54,
+              47,
+              40
+            ],
+            "variant": "exact",
+            "staticCost": -0.427
+          },
+          {
+            "diagram": "2-2-4-5-0-x",
+            "midi": [
+              66,
+              61,
+              59,
+              55,
+              45
+            ],
+            "variant": "exact",
+            "staticCost": -0.045
+          },
+          {
+            "diagram": "0-3-6-4-0-x",
+            "midi": [
+              64,
+              62,
+              61,
+              54,
+              45
+            ],
+            "variant": "exact",
+            "staticCost": -0.302
+          }
+        ]
+      },
+      "B": {
+        "score": 22.0268,
+        "playabilityA": 17.2268,
+        "deltaTerm": 4.8,
+        "voiceMovementSemitones": 34,
+        "steps": [
+          {
+            "diagram": "0-3-0-4-2-0",
+            "midi": [
+              64,
+              62,
+              55,
+              54,
+              47,
+              40
+            ],
+            "variant": "exact",
+            "staticCost": -0.427
+          },
+          {
+            "diagram": "2-2-4-5-0-x",
+            "midi": [
+              66,
+              61,
+              59,
+              55,
+              45
+            ],
+            "variant": "exact",
+            "staticCost": -0.045
+          },
+          {
+            "diagram": "0-3-6-4-0-x",
+            "midi": [
+              64,
+              62,
+              61,
+              54,
+              45
+            ],
+            "variant": "exact",
+            "staticCost": -0.302
+          }
+        ]
+      },
+      "samePathAandB": true,
+      "rankOfBBestUnderA": 1,
+      "rankOfABestUnderB": 1,
+      "top10OverlapAB": 10,
+      "sensitivityW10": {
+        "samePathAsA": true,
+        "best": {
+          "score": 65.2268,
+          "playabilityA": 17.2268,
+          "deltaTerm": 48,
+          "voiceMovementSemitones": 34,
+          "steps": [
+            {
+              "diagram": "0-3-0-4-2-0",
+              "midi": [
+                64,
+                62,
+                55,
+                54,
+                47,
+                40
+              ],
+              "variant": "exact",
+              "staticCost": -0.427
+            },
+            {
+              "diagram": "2-2-4-5-0-x",
+              "midi": [
+                66,
+                61,
+                59,
+                55,
+                45
+              ],
+              "variant": "exact",
+              "staticCost": -0.045
+            },
+            {
+              "diagram": "0-3-6-4-0-x",
+              "midi": [
+                64,
+                62,
+                61,
+                54,
+                45
+              ],
+              "variant": "exact",
+              "staticCost": -0.302
+            }
+          ]
+        },
+        "rankUnderA": 1
+      },
+      "warmMedianMs": {
+        "A": 1.69,
+        "B": 1.69
+      }
+    },
+    {
+      "progression": [
+        "Em9",
+        "A13",
+        "Dmaj9"
+      ],
+      "slice": "variant-pool (rootless \u002B no-fifth added)",
+      "poolSizes": [
+        60,
+        40,
+        60
+      ],
+      "completePaths": 144000,
+      "distinctPathDeltaTerms": [
+        4.8,
+        6,
+        7.2
+      ],
+      "distinctEdgeHarmonicCostsPerEdge": [
+        [
+          2.4,
+          3.6
+        ],
+        [
+          2.4,
+          3.6
+        ]
+      ],
+      "A": {
+        "score": 10.0504,
+        "playabilityA": 10.0504,
+        "deltaTerm": 0,
+        "voiceMovementSemitones": 9,
+        "steps": [
+          {
+            "diagram": "x-0-0-4-5-x",
+            "midi": [
+              59,
+              55,
+              54,
+              50
+            ],
+            "variant": "rootless",
+            "staticCost": -0.353
+          },
+          {
+            "diagram": "x-0-0-4-4-x",
+            "midi": [
+              59,
+              55,
+              54,
+              49
+            ],
+            "variant": "rootless",
+            "staticCost": -0.34
+          },
+          {
+            "diagram": "0-2-2-4-0-x",
+            "midi": [
+              64,
+              61,
+              57,
+              54,
+              45
+            ],
+            "variant": "rootless",
+            "staticCost": -0.257
+          }
+        ]
+      },
+      "B": {
+        "score": 14.8504,
+        "playabilityA": 10.0504,
+        "deltaTerm": 4.8,
+        "voiceMovementSemitones": 9,
+        "steps": [
+          {
+            "diagram": "x-0-0-4-5-x",
+            "midi": [
+              59,
+              55,
+              54,
+              50
+            ],
+            "variant": "rootless",
+            "staticCost": -0.353
+          },
+          {
+            "diagram": "x-0-0-4-4-x",
+            "midi": [
+              59,
+              55,
+              54,
+              49
+            ],
+            "variant": "rootless",
+            "staticCost": -0.34
+          },
+          {
+            "diagram": "0-2-2-4-0-x",
+            "midi": [
+              64,
+              61,
+              57,
+              54,
+              45
+            ],
+            "variant": "rootless",
+            "staticCost": -0.257
+          }
+        ]
+      },
+      "samePathAandB": true,
+      "rankOfBBestUnderA": 1,
+      "rankOfABestUnderB": 1,
+      "top10OverlapAB": 7,
+      "sensitivityW10": {
+        "samePathAsA": true,
+        "best": {
+          "score": 58.0504,
+          "playabilityA": 10.0504,
+          "deltaTerm": 48,
+          "voiceMovementSemitones": 9,
+          "steps": [
+            {
+              "diagram": "x-0-0-4-5-x",
+              "midi": [
+                59,
+                55,
+                54,
+                50
+              ],
+              "variant": "rootless",
+              "staticCost": -0.353
+            },
+            {
+              "diagram": "x-0-0-4-4-x",
+              "midi": [
+                59,
+                55,
+                54,
+                49
+              ],
+              "variant": "rootless",
+              "staticCost": -0.34
+            },
+            {
+              "diagram": "0-2-2-4-0-x",
+              "midi": [
+                64,
+                61,
+                57,
+                54,
+                45
+              ],
+              "variant": "rootless",
+              "staticCost": -0.257
+            }
+          ]
+        },
+        "rankUnderA": 1
+      },
+      "warmMedianMs": {
+        "A": 60.21,
+        "B": 55.37
+      }
+    },
+    {
+      "progression": [
+        "Am9",
+        "D13",
+        "Gmaj9"
+      ],
+      "slice": "exact-voicings",
+      "poolSizes": [
+        20,
+        20,
+        20
+      ],
+      "completePaths": 8000,
+      "distinctPathDeltaTerms": [
+        4.8
+      ],
+      "distinctEdgeHarmonicCostsPerEdge": [
+        [
+          2.4
+        ],
+        [
+          2.4
+        ]
+      ],
+      "A": {
+        "score": 9.6888,
+        "playabilityA": 9.6888,
+        "deltaTerm": 0,
+        "voiceMovementSemitones": 11,
+        "steps": [
+          {
+            "diagram": "3-0-5-2-0-0",
+            "midi": [
+              67,
+              59,
+              60,
+              52,
+              45,
+              40
+            ],
+            "variant": "exact",
+            "staticCost": -0.446
+          },
+          {
+            "diagram": "2-0-5-0-2-0",
+            "midi": [
+              66,
+              59,
+              60,
+              50,
+              47,
+              40
+            ],
+            "variant": "exact",
+            "staticCost": -0.435
+          },
+          {
+            "diagram": "2-0-4-0-0-3",
+            "midi": [
+              66,
+              59,
+              59,
+              50,
+              45,
+              43
+            ],
+            "variant": "exact",
+            "staticCost": -0.431
+          }
+        ]
+      },
+      "B": {
+        "score": 14.4888,
+        "playabilityA": 9.6888,
+        "deltaTerm": 4.8,
+        "voiceMovementSemitones": 11,
+        "steps": [
+          {
+            "diagram": "3-0-5-2-0-0",
+            "midi": [
+              67,
+              59,
+              60,
+              52,
+              45,
+              40
+            ],
+            "variant": "exact",
+            "staticCost": -0.446
+          },
+          {
+            "diagram": "2-0-5-0-2-0",
+            "midi": [
+              66,
+              59,
+              60,
+              50,
+              47,
+              40
+            ],
+            "variant": "exact",
+            "staticCost": -0.435
+          },
+          {
+            "diagram": "2-0-4-0-0-3",
+            "midi": [
+              66,
+              59,
+              59,
+              50,
+              45,
+              43
+            ],
+            "variant": "exact",
+            "staticCost": -0.431
+          }
+        ]
+      },
+      "samePathAandB": true,
+      "rankOfBBestUnderA": 1,
+      "rankOfABestUnderB": 1,
+      "top10OverlapAB": 10,
+      "sensitivityW10": {
+        "samePathAsA": true,
+        "best": {
+          "score": 57.6888,
+          "playabilityA": 9.6888,
+          "deltaTerm": 48,
+          "voiceMovementSemitones": 11,
+          "steps": [
+            {
+              "diagram": "3-0-5-2-0-0",
+              "midi": [
+                67,
+                59,
+                60,
+                52,
+                45,
+                40
+              ],
+              "variant": "exact",
+              "staticCost": -0.446
+            },
+            {
+              "diagram": "2-0-5-0-2-0",
+              "midi": [
+                66,
+                59,
+                60,
+                50,
+                47,
+                40
+              ],
+              "variant": "exact",
+              "staticCost": -0.435
+            },
+            {
+              "diagram": "2-0-4-0-0-3",
+              "midi": [
+                66,
+                59,
+                59,
+                50,
+                45,
+                43
+              ],
+              "variant": "exact",
+              "staticCost": -0.431
+            }
+          ]
+        },
+        "rankUnderA": 1
+      },
+      "warmMedianMs": {
+        "A": 1.44,
+        "B": 1.41
+      }
+    },
+    {
+      "progression": [
+        "Am9",
+        "D13",
+        "Gmaj9"
+      ],
+      "slice": "variant-pool (rootless \u002B no-fifth added)",
+      "poolSizes": [
+        60,
+        40,
+        60
+      ],
+      "completePaths": 144000,
+      "distinctPathDeltaTerms": [
+        4.8,
+        6,
+        7.2
+      ],
+      "distinctEdgeHarmonicCostsPerEdge": [
+        [
+          2.4,
+          3.6
+        ],
+        [
+          2.4,
+          3.6
+        ]
+      ],
+      "A": {
+        "score": 5.875,
+        "playabilityA": 5.875,
+        "deltaTerm": 0,
+        "voiceMovementSemitones": 18,
+        "steps": [
+          {
+            "diagram": "0-0-5-5-x-x",
+            "midi": [
+              64,
+              59,
+              60,
+              55
+            ],
+            "variant": "rootless",
+            "staticCost": -0.375
+          },
+          {
+            "diagram": "0-0-5-4-x-x",
+            "midi": [
+              64,
+              59,
+              60,
+              54
+            ],
+            "variant": "rootless",
+            "staticCost": -0.363
+          },
+          {
+            "diagram": "x-0-7-4-0-x",
+            "midi": [
+              59,
+              62,
+              54,
+              45
+            ],
+            "variant": "rootless",
+            "staticCost": -0.387
+          }
+        ]
+      },
+      "B": {
+        "score": 10.675,
+        "playabilityA": 5.875,
+        "deltaTerm": 4.8,
+        "voiceMovementSemitones": 18,
+        "steps": [
+          {
+            "diagram": "0-0-5-5-x-x",
+            "midi": [
+              64,
+              59,
+              60,
+              55
+            ],
+            "variant": "rootless",
+            "staticCost": -0.375
+          },
+          {
+            "diagram": "0-0-5-4-x-x",
+            "midi": [
+              64,
+              59,
+              60,
+              54
+            ],
+            "variant": "rootless",
+            "staticCost": -0.363
+          },
+          {
+            "diagram": "x-0-7-4-0-x",
+            "midi": [
+              59,
+              62,
+              54,
+              45
+            ],
+            "variant": "rootless",
+            "staticCost": -0.387
+          }
+        ]
+      },
+      "samePathAandB": true,
+      "rankOfBBestUnderA": 1,
+      "rankOfABestUnderB": 1,
+      "top10OverlapAB": 7,
+      "sensitivityW10": {
+        "samePathAsA": true,
+        "best": {
+          "score": 53.875,
+          "playabilityA": 5.875,
+          "deltaTerm": 48,
+          "voiceMovementSemitones": 18,
+          "steps": [
+            {
+              "diagram": "0-0-5-5-x-x",
+              "midi": [
+                64,
+                59,
+                60,
+                55
+              ],
+              "variant": "rootless",
+              "staticCost": -0.375
+            },
+            {
+              "diagram": "0-0-5-4-x-x",
+              "midi": [
+                64,
+                59,
+                60,
+                54
+              ],
+              "variant": "rootless",
+              "staticCost": -0.363
+            },
+            {
+              "diagram": "x-0-7-4-0-x",
+              "midi": [
+                59,
+                62,
+                54,
+                45
+              ],
+              "variant": "rootless",
+              "staticCost": -0.387
+            }
+          ]
+        },
+        "rankUnderA": 1
+      },
+      "warmMedianMs": {
+        "A": 60.79,
+        "B": 56.48
+      }
+    },
+    {
+      "progression": [
+        "Gm9",
+        "C13",
+        "Fmaj9"
+      ],
+      "slice": "exact-voicings",
+      "poolSizes": [
+        20,
+        20,
+        20
+      ],
+      "completePaths": 8000,
+      "distinctPathDeltaTerms": [
+        4.8
+      ],
+      "distinctEdgeHarmonicCostsPerEdge": [
+        [
+          2.4
+        ],
+        [
+          2.4
+        ]
+      ],
+      "A": {
+        "score": 11.9909,
+        "playabilityA": 11.9909,
+        "deltaTerm": 0,
+        "voiceMovementSemitones": 13,
+        "steps": [
+          {
+            "diagram": "6-6-3-0-0-3",
+            "midi": [
+              70,
+              65,
+              58,
+              50,
+              45,
+              43
+            ],
+            "variant": "exact",
+            "staticCost": -0.253
+          },
+          {
+            "diagram": "6-5-5-0-0-0",
+            "midi": [
+              70,
+              64,
+              60,
+              50,
+              45,
+              40
+            ],
+            "variant": "exact",
+            "staticCost": -0.495
+          },
+          {
+            "diagram": "5-6-5-5-0-0",
+            "midi": [
+              69,
+              65,
+              60,
+              55,
+              45,
+              40
+            ],
+            "variant": "exact",
+            "staticCost": -0.261
+          }
+        ]
+      },
+      "B": {
+        "score": 16.7909,
+        "playabilityA": 11.9909,
+        "deltaTerm": 4.8,
+        "voiceMovementSemitones": 13,
+        "steps": [
+          {
+            "diagram": "6-6-3-0-0-3",
+            "midi": [
+              70,
+              65,
+              58,
+              50,
+              45,
+              43
+            ],
+            "variant": "exact",
+            "staticCost": -0.253
+          },
+          {
+            "diagram": "6-5-5-0-0-0",
+            "midi": [
+              70,
+              64,
+              60,
+              50,
+              45,
+              40
+            ],
+            "variant": "exact",
+            "staticCost": -0.495
+          },
+          {
+            "diagram": "5-6-5-5-0-0",
+            "midi": [
+              69,
+              65,
+              60,
+              55,
+              45,
+              40
+            ],
+            "variant": "exact",
+            "staticCost": -0.261
+          }
+        ]
+      },
+      "samePathAandB": true,
+      "rankOfBBestUnderA": 1,
+      "rankOfABestUnderB": 1,
+      "top10OverlapAB": 10,
+      "sensitivityW10": {
+        "samePathAsA": true,
+        "best": {
+          "score": 59.9909,
+          "playabilityA": 11.9909,
+          "deltaTerm": 48,
+          "voiceMovementSemitones": 13,
+          "steps": [
+            {
+              "diagram": "6-6-3-0-0-3",
+              "midi": [
+                70,
+                65,
+                58,
+                50,
+                45,
+                43
+              ],
+              "variant": "exact",
+              "staticCost": -0.253
+            },
+            {
+              "diagram": "6-5-5-0-0-0",
+              "midi": [
+                70,
+                64,
+                60,
+                50,
+                45,
+                40
+              ],
+              "variant": "exact",
+              "staticCost": -0.495
+            },
+            {
+              "diagram": "5-6-5-5-0-0",
+              "midi": [
+                69,
+                65,
+                60,
+                55,
+                45,
+                40
+              ],
+              "variant": "exact",
+              "staticCost": -0.261
+            }
+          ]
+        },
+        "rankUnderA": 1
+      },
+      "warmMedianMs": {
+        "A": 1.47,
+        "B": 1.53
+      }
+    },
+    {
+      "progression": [
+        "Gm9",
+        "C13",
+        "Fmaj9"
+      ],
+      "slice": "variant-pool (rootless \u002B no-fifth added)",
+      "poolSizes": [
+        60,
+        40,
+        60
+      ],
+      "completePaths": 144000,
+      "distinctPathDeltaTerms": [
+        4.8,
+        6,
+        7.2
+      ],
+      "distinctEdgeHarmonicCostsPerEdge": [
+        [
+          2.4,
+          3.6
+        ],
+        [
+          2.4,
+          3.6
+        ]
+      ],
+      "A": {
+        "score": 5.535,
+        "playabilityA": 5.535,
+        "deltaTerm": 0,
+        "voiceMovementSemitones": 7,
+        "steps": [
+          {
+            "diagram": "x-x-3-0-0-1",
+            "midi": [
+              58,
+              50,
+              45,
+              41
+            ],
+            "variant": "rootless",
+            "staticCost": -0.29
+          },
+          {
+            "diagram": "x-x-3-0-0-0",
+            "midi": [
+              58,
+              50,
+              45,
+              40
+            ],
+            "variant": "rootless",
+            "staticCost": -0.59
+          },
+          {
+            "diagram": "x-x-0-3-0-0",
+            "midi": [
+              55,
+              53,
+              45,
+              40
+            ],
+            "variant": "no-fifth",
+            "staticCost": -0.585
+          }
+        ]
+      },
+      "B": {
+        "score": 10.335,
+        "playabilityA": 5.535,
+        "deltaTerm": 4.8,
+        "voiceMovementSemitones": 7,
+        "steps": [
+          {
+            "diagram": "x-x-3-0-0-1",
+            "midi": [
+              58,
+              50,
+              45,
+              41
+            ],
+            "variant": "rootless",
+            "staticCost": -0.29
+          },
+          {
+            "diagram": "x-x-3-0-0-0",
+            "midi": [
+              58,
+              50,
+              45,
+              40
+            ],
+            "variant": "rootless",
+            "staticCost": -0.59
+          },
+          {
+            "diagram": "x-x-0-3-0-0",
+            "midi": [
+              55,
+              53,
+              45,
+              40
+            ],
+            "variant": "no-fifth",
+            "staticCost": -0.585
+          }
+        ]
+      },
+      "samePathAandB": true,
+      "rankOfBBestUnderA": 1,
+      "rankOfABestUnderB": 1,
+      "top10OverlapAB": 6,
+      "sensitivityW10": {
+        "samePathAsA": true,
+        "best": {
+          "score": 53.535,
+          "playabilityA": 5.535,
+          "deltaTerm": 48,
+          "voiceMovementSemitones": 7,
+          "steps": [
+            {
+              "diagram": "x-x-3-0-0-1",
+              "midi": [
+                58,
+                50,
+                45,
+                41
+              ],
+              "variant": "rootless",
+              "staticCost": -0.29
+            },
+            {
+              "diagram": "x-x-3-0-0-0",
+              "midi": [
+                58,
+                50,
+                45,
+                40
+              ],
+              "variant": "rootless",
+              "staticCost": -0.59
+            },
+            {
+              "diagram": "x-x-0-3-0-0",
+              "midi": [
+                55,
+                53,
+                45,
+                40
+              ],
+              "variant": "no-fifth",
+              "staticCost": -0.585
+            }
+          ]
+        },
+        "rankUnderA": 1
+      },
+      "warmMedianMs": {
+        "A": 56.66,
+        "B": 57.51
+      }
+    },
+    {
+      "progression": [
+        "Dm7",
+        "G7",
+        "Cmaj7"
+      ],
+      "slice": "exact-voicings",
+      "poolSizes": [
+        20,
+        20,
+        20
+      ],
+      "completePaths": 8000,
+      "distinctPathDeltaTerms": [
+        4.8
+      ],
+      "distinctEdgeHarmonicCostsPerEdge": [
+        [
+          1.2
+        ],
+        [
+          3.6
+        ]
+      ],
+      "A": {
+        "score": 7.8037,
+        "playabilityA": 7.8037,
+        "deltaTerm": 0,
+        "voiceMovementSemitones": 9,
+        "steps": [
+          {
+            "diagram": "1-1-2-0-0-x",
+            "midi": [
+              65,
+              60,
+              57,
+              50,
+              45
+            ],
+            "variant": "exact",
+            "staticCost": -0.235
+          },
+          {
+            "diagram": "1-0-0-0-2-x",
+            "midi": [
+              65,
+              59,
+              55,
+              50,
+              47
+            ],
+            "variant": "exact",
+            "staticCost": -0.479
+          },
+          {
+            "diagram": "0-0-0-2-3-x",
+            "midi": [
+              64,
+              59,
+              55,
+              52,
+              48
+            ],
+            "variant": "exact",
+            "staticCost": -0.483
+          }
+        ]
+      },
+      "B": {
+        "score": 12.6037,
+        "playabilityA": 7.8037,
+        "deltaTerm": 4.8,
+        "voiceMovementSemitones": 9,
+        "steps": [
+          {
+            "diagram": "1-1-2-0-0-x",
+            "midi": [
+              65,
+              60,
+              57,
+              50,
+              45
+            ],
+            "variant": "exact",
+            "staticCost": -0.235
+          },
+          {
+            "diagram": "1-0-0-0-2-x",
+            "midi": [
+              65,
+              59,
+              55,
+              50,
+              47
+            ],
+            "variant": "exact",
+            "staticCost": -0.479
+          },
+          {
+            "diagram": "0-0-0-2-3-x",
+            "midi": [
+              64,
+              59,
+              55,
+              52,
+              48
+            ],
+            "variant": "exact",
+            "staticCost": -0.483
+          }
+        ]
+      },
+      "samePathAandB": true,
+      "rankOfBBestUnderA": 1,
+      "rankOfABestUnderB": 1,
+      "top10OverlapAB": 10,
+      "sensitivityW10": {
+        "samePathAsA": true,
+        "best": {
+          "score": 55.8037,
+          "playabilityA": 7.8037,
+          "deltaTerm": 48,
+          "voiceMovementSemitones": 9,
+          "steps": [
+            {
+              "diagram": "1-1-2-0-0-x",
+              "midi": [
+                65,
+                60,
+                57,
+                50,
+                45
+              ],
+              "variant": "exact",
+              "staticCost": -0.235
+            },
+            {
+              "diagram": "1-0-0-0-2-x",
+              "midi": [
+                65,
+                59,
+                55,
+                50,
+                47
+              ],
+              "variant": "exact",
+              "staticCost": -0.479
+            },
+            {
+              "diagram": "0-0-0-2-3-x",
+              "midi": [
+                64,
+                59,
+                55,
+                52,
+                48
+              ],
+              "variant": "exact",
+              "staticCost": -0.483
+            }
+          ]
+        },
+        "rankUnderA": 1
+      },
+      "warmMedianMs": {
+        "A": 1.56,
+        "B": 1.49
+      }
+    },
+    {
+      "progression": [
+        "Dm7",
+        "G7",
+        "Cmaj7"
+      ],
+      "slice": "variant-pool (rootless \u002B no-fifth added)",
+      "poolSizes": [
+        60,
+        60,
+        60
+      ],
+      "completePaths": 216000,
+      "distinctPathDeltaTerms": [
+        3,
+        3.6,
+        4.2,
+        4.8,
+        5.4,
+        6,
+        6.6,
+        7.2
+      ],
+      "distinctEdgeHarmonicCostsPerEdge": [
+        [
+          1.2,
+          1.8,
+          2.4,
+          3
+        ],
+        [
+          1.8,
+          2.4,
+          3,
+          3.6,
+          4.2
+        ]
+      ],
+      "A": {
+        "score": 6.1264,
+        "playabilityA": 6.1264,
+        "deltaTerm": 0,
+        "voiceMovementSemitones": 19,
+        "steps": [
+          {
+            "diagram": "1-1-2-3-0-x",
+            "midi": [
+              65,
+              60,
+              57,
+              53,
+              45
+            ],
+            "variant": "rootless",
+            "staticCost": 0.009
+          },
+          {
+            "diagram": "1-0-0-3-x-x",
+            "midi": [
+              65,
+              59,
+              55,
+              53
+            ],
+            "variant": "no-fifth",
+            "staticCost": -0.31
+          },
+          {
+            "diagram": "0-0-0-2-x-x",
+            "midi": [
+              64,
+              59,
+              55,
+              52
+            ],
+            "variant": "rootless",
+            "staticCost": -0.572
+          }
+        ]
+      },
+      "B": {
+        "score": 9.6177,
+        "playabilityA": 6.6177,
+        "deltaTerm": 3,
+        "voiceMovementSemitones": 20,
+        "steps": [
+          {
+            "diagram": "1-1-2-0-0-x",
+            "midi": [
+              65,
+              60,
+              57,
+              50,
+              45
+            ],
+            "variant": "exact",
+            "staticCost": -0.235
+          },
+          {
+            "diagram": "1-0-0-0-x-x",
+            "midi": [
+              65,
+              59,
+              55,
+              50
+            ],
+            "variant": "exact",
+            "staticCost": -0.575
+          },
+          {
+            "diagram": "0-0-0-2-x-x",
+            "midi": [
+              64,
+              59,
+              55,
+              52
+            ],
+            "variant": "rootless",
+            "staticCost": -0.572
+          }
+        ]
+      },
+      "samePathAandB": false,
+      "rankOfBBestUnderA": 4,
+      "rankOfABestUnderB": 6,
+      "top10OverlapAB": 7,
+      "sensitivityW10": {
+        "samePathAsA": false,
+        "best": {
+          "score": 36.6177,
+          "playabilityA": 6.6177,
+          "deltaTerm": 30,
+          "voiceMovementSemitones": 20,
+          "steps": [
+            {
+              "diagram": "1-1-2-0-0-x",
+              "midi": [
+                65,
+                60,
+                57,
+                50,
+                45
+              ],
+              "variant": "exact",
+              "staticCost": -0.235
+            },
+            {
+              "diagram": "1-0-0-0-x-x",
+              "midi": [
+                65,
+                59,
+                55,
+                50
+              ],
+              "variant": "exact",
+              "staticCost": -0.575
+            },
+            {
+              "diagram": "0-0-0-2-x-x",
+              "midi": [
+                64,
+                59,
+                55,
+                52
+              ],
+              "variant": "rootless",
+              "staticCost": -0.572
+            }
+          ]
+        },
+        "rankUnderA": 4
+      },
+      "warmMedianMs": {
+        "A": 86.64,
+        "B": 84.02
+      }
+    },
+    {
+      "progression": [
+        "Bm7b5",
+        "E7",
+        "Am7"
+      ],
+      "slice": "exact-voicings",
+      "poolSizes": [
+        20,
+        20,
+        20
+      ],
+      "completePaths": 8000,
+      "distinctPathDeltaTerms": [
+        1.2
+      ],
+      "distinctEdgeHarmonicCostsPerEdge": [
+        [
+          0
+        ],
+        [
+          1.2
+        ]
+      ],
+      "A": {
+        "score": 6.654,
+        "playabilityA": 6.654,
+        "deltaTerm": 0,
+        "voiceMovementSemitones": 19,
+        "steps": [
+          {
+            "diagram": "1-0-2-0-x-x",
+            "midi": [
+              65,
+              59,
+              57,
+              50
+            ],
+            "variant": "exact",
+            "staticCost": -0.302
+          },
+          {
+            "diagram": "0-0-1-0-x-x",
+            "midi": [
+              64,
+              59,
+              56,
+              50
+            ],
+            "variant": "exact",
+            "staticCost": -0.565
+          },
+          {
+            "diagram": "0-1-0-2-0-x",
+            "midi": [
+              64,
+              60,
+              55,
+              52,
+              45
+            ],
+            "variant": "exact",
+            "staticCost": -0.479
+          }
+        ]
+      },
+      "B": {
+        "score": 7.854,
+        "playabilityA": 6.654,
+        "deltaTerm": 1.2,
+        "voiceMovementSemitones": 19,
+        "steps": [
+          {
+            "diagram": "1-0-2-0-x-x",
+            "midi": [
+              65,
+              59,
+              57,
+              50
+            ],
+            "variant": "exact",
+            "staticCost": -0.302
+          },
+          {
+            "diagram": "0-0-1-0-x-x",
+            "midi": [
+              64,
+              59,
+              56,
+              50
+            ],
+            "variant": "exact",
+            "staticCost": -0.565
+          },
+          {
+            "diagram": "0-1-0-2-0-x",
+            "midi": [
+              64,
+              60,
+              55,
+              52,
+              45
+            ],
+            "variant": "exact",
+            "staticCost": -0.479
+          }
+        ]
+      },
+      "samePathAandB": true,
+      "rankOfBBestUnderA": 1,
+      "rankOfABestUnderB": 1,
+      "top10OverlapAB": 10,
+      "sensitivityW10": {
+        "samePathAsA": true,
+        "best": {
+          "score": 18.654,
+          "playabilityA": 6.654,
+          "deltaTerm": 12,
+          "voiceMovementSemitones": 19,
+          "steps": [
+            {
+              "diagram": "1-0-2-0-x-x",
+              "midi": [
+                65,
+                59,
+                57,
+                50
+              ],
+              "variant": "exact",
+              "staticCost": -0.302
+            },
+            {
+              "diagram": "0-0-1-0-x-x",
+              "midi": [
+                64,
+                59,
+                56,
+                50
+              ],
+              "variant": "exact",
+              "staticCost": -0.565
+            },
+            {
+              "diagram": "0-1-0-2-0-x",
+              "midi": [
+                64,
+                60,
+                55,
+                52,
+                45
+              ],
+              "variant": "exact",
+              "staticCost": -0.479
+            }
+          ]
+        },
+        "rankUnderA": 1
+      },
+      "warmMedianMs": {
+        "A": 1.39,
+        "B": 1.4
+      }
+    },
+    {
+      "progression": [
+        "Bm7b5",
+        "E7",
+        "Am7"
+      ],
+      "slice": "variant-pool (rootless \u002B no-fifth added)",
+      "poolSizes": [
+        40,
+        60,
+        60
+      ],
+      "completePaths": 144000,
+      "distinctPathDeltaTerms": [
+        1.2,
+        1.8,
+        3,
+        3.6,
+        4.2,
+        4.8,
+        5.4
+      ],
+      "distinctEdgeHarmonicCostsPerEdge": [
+        [
+          0,
+          1.8,
+          2.4
+        ],
+        [
+          1.2,
+          1.8,
+          2.4,
+          3
+        ]
+      ],
+      "A": {
+        "score": 4.84,
+        "playabilityA": 4.84,
+        "deltaTerm": 0,
+        "voiceMovementSemitones": 6,
+        "steps": [
+          {
+            "diagram": "1-0-2-0-x-x",
+            "midi": [
+              65,
+              59,
+              57,
+              50
+            ],
+            "variant": "exact",
+            "staticCost": -0.302
+          },
+          {
+            "diagram": "0-0-1-0-x-x",
+            "midi": [
+              64,
+              59,
+              56,
+              50
+            ],
+            "variant": "exact",
+            "staticCost": -0.565
+          },
+          {
+            "diagram": "0-1-0-2-x-x",
+            "midi": [
+              64,
+              60,
+              55,
+              52
+            ],
+            "variant": "rootless",
+            "staticCost": -0.292
+          }
+        ]
+      },
+      "B": {
+        "score": 6.64,
+        "playabilityA": 4.84,
+        "deltaTerm": 1.8,
+        "voiceMovementSemitones": 6,
+        "steps": [
+          {
+            "diagram": "1-0-2-0-x-x",
+            "midi": [
+              65,
+              59,
+              57,
+              50
+            ],
+            "variant": "exact",
+            "staticCost": -0.302
+          },
+          {
+            "diagram": "0-0-1-0-x-x",
+            "midi": [
+              64,
+              59,
+              56,
+              50
+            ],
+            "variant": "exact",
+            "staticCost": -0.565
+          },
+          {
+            "diagram": "0-1-0-2-x-x",
+            "midi": [
+              64,
+              60,
+              55,
+              52
+            ],
+            "variant": "rootless",
+            "staticCost": -0.292
+          }
+        ]
+      },
+      "samePathAandB": true,
+      "rankOfBBestUnderA": 1,
+      "rankOfABestUnderB": 1,
+      "top10OverlapAB": 6,
+      "sensitivityW10": {
+        "samePathAsA": false,
+        "best": {
+          "score": 18.654,
+          "playabilityA": 6.654,
+          "deltaTerm": 12,
+          "voiceMovementSemitones": 19,
+          "steps": [
+            {
+              "diagram": "1-0-2-0-x-x",
+              "midi": [
+                65,
+                59,
+                57,
+                50
+              ],
+              "variant": "exact",
+              "staticCost": -0.302
+            },
+            {
+              "diagram": "0-0-1-0-x-x",
+              "midi": [
+                64,
+                59,
+                56,
+                50
+              ],
+              "variant": "exact",
+              "staticCost": -0.565
+            },
+            {
+              "diagram": "0-1-0-2-0-x",
+              "midi": [
+                64,
+                60,
+                55,
+                52,
+                45
+              ],
+              "variant": "exact",
+              "staticCost": -0.479
+            }
+          ]
+        },
+        "rankUnderA": 4
+      },
+      "warmMedianMs": {
+        "A": 58.71,
+        "B": 57.71
+      }
+    }
+  ]
+}
